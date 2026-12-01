@@ -469,6 +469,8 @@
     .md-ul li,.md-ol li{margin:1px 0}
     .md-hr{border:none;border-top:1px solid #323c52;margin:6px 0}
     .mention-role{background:rgba(88,101,242,.28);color:#c9cdfb;padding:0 3px;border-radius:3px;font-weight:700}
+    .mention-user{background:rgba(88,101,242,.28);color:#c9cdfb;padding:0 3px;border-radius:3px;font-weight:600;cursor:pointer}
+    .mention-user:hover{background:rgba(88,101,242,.45);color:#fff}
     .unread-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#f23f43;margin-left:5px;vertical-align:middle;flex-shrink:0}
     .chan-unread .chan-name{color:#fff!important;font-weight:700}
     .msg-edit-input{width:100%;background:#050608;border:1px solid #0AC18E;border-radius:6px;color:#fff;font-size:12px;padding:6px 8px;outline:none;resize:vertical;min-height:34px;font-family:inherit;line-height:1.4}
@@ -486,6 +488,22 @@
     .lp-body{min-width:0}
     .lp-title{font-size:11px;font-weight:700;color:#e3e5e8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .lp-desc{font-size:10px;color:#949ba4;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    /* Discord-style reply preview line above a message */
+    .msg-reply{display:flex;align-items:center;gap:6px;margin-bottom:2px;margin-left:2px;cursor:pointer;max-width:100%;color:#949ba4;font-size:11px;line-height:1.3}
+    .msg-reply:hover .msg-reply-name,.msg-reply:hover .msg-reply-snippet{color:#dbdee1}
+    .msg-reply-avatar{width:18px;height:18px;border-radius:50%;object-fit:cover;flex-shrink:0}
+    .msg-reply-hook{color:#4e5058;font-size:10px;flex-shrink:0;transform:scaleX(-1)}
+    .msg-reply-name{font-weight:700;flex-shrink:0}
+    .msg-reply-snippet{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;opacity:.85}
+    @keyframes msgFlash{0%{background:rgba(12,163,142,.28)}100%{background:transparent}}
+    .msg-flash{animation:msgFlash 1.6s ease-out}
+    /* @mention autocomplete menu */
+    #mentionMenu{min-width:280px}
+    .mention-item{display:flex;align-items:center;gap:8px;padding:6px 10px;cursor:pointer;font-size:12px;color:#dbdee1}
+    .mention-item.sel{background:rgba(88,101,242,.35)}
+    .mention-item-icon{width:24px;height:24px;border-radius:6px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+    .mention-item-label{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .mention-item-sub{margin-left:auto;font-size:10px;color:#949ba4;flex-shrink:0;padding-left:8px}
     #callOverlay{position:fixed;inset:0;background:rgba(5,6,8,.92);z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px}
     #callOverlay video{max-width:70vw;max-height:55vh;border-radius:12px;background:#000}
     .call-btn{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;transition:transform .15s}
@@ -735,6 +753,7 @@
       <div id="newMsgPill" onclick="jumpToLatest()">New messages</div>
       <div class="px-4 pb-4 pt-2 bg-dark-900/80 border-t border-dark-700 shrink-0">
         <div id="replyBar" class="hidden"></div>
+        <div id="mentionMenu" class="hidden fixed z-[80] w-72 max-h-60 overflow-y-auto bg-dark-900 border border-dark-700 rounded-xl shadow-2xl py-1"></div>
         <form id="msgForm" onsubmit="sendMsg(event)" class="bg-dark-800 border border-dark-700 focus-within:border-bch rounded-xl px-3 py-2.5 flex items-center gap-2">
           <button type="button" id="imgUploadBtn" onclick="triggerImageUpload()" class="hidden text-slate-500 hover:text-bch-bright p-1.5 rounded" title="Image URL"><i class="fa-brands fa-image"></i></button>
           <button type="button" id="fileBtn" onclick="document.getElementById('fileInput').click()" class="hidden text-slate-500 hover:text-bch-bright p-1.5 rounded" title="Attach file"><i class="fa-solid fa-paperclip"></i></button>
@@ -785,7 +804,7 @@
       </div>
     </div>
 
-    <!-- AD SPACE — banner below the chat composer + click-to-watch rewarded video -->
+    <!-- AD SPACE — banner below the chat composer -->
     <div class="ad-banner shrink-0 border-t border-dark-700 bg-dark-950/70 relative flex items-center justify-center gap-3 px-4 py-2" style="min-height:90px">
       <img src="adhavoc.png" onerror="this.onerror=null;this.src='HAVOC.png'" class="absolute inset-0 w-full h-full object-fill z-0" alt="Advertisement">
       <div id="houseAd" class="absolute inset-0 hidden items-center justify-center z-20 overflow-hidden" style="background:#0b0f19">
@@ -1366,8 +1385,8 @@
       </div>
     </div>
 
-    <!-- SATOSHI BALANCE / REWARDED ADS -->
-    <div class="bg-dark-950/50 border border-dark-700 rounded-xl p-3 mb-4">
+    <!-- SATOSHI BALANCE / REWARDED ADS (hidden while SATS_ENABLED=false) -->
+    <div id="satsPanel" class="bg-dark-950/50 border border-dark-700 rounded-xl p-3 mb-4">
       <div class="flex items-center justify-between gap-3">
         <div class="min-w-0">
           <div class="text-[10px] mono text-slate-500 uppercase tracking-widest font-bold">Balance</div>
@@ -1381,12 +1400,11 @@
           <div class="text-[9px] text-slate-500 mono mt-0.5">Havoc Total Cashouts: <span id="havocTotalCashouts" class="text-slate-300">—</span></div>
           <div id="havocPayoutAge" class="text-[9px] text-slate-600 mono"></div>
         </div>
-        <button id="watchAdBtn" onclick="watchRewardedAd()" class="shrink-0 px-3 py-1.5 btn-primary text-[10px] font-bold rounded-lg"><i class="fa-solid fa-play mr-1"></i>Watch Ad</button>
       </div>
     </div>
 
     <!-- CASHOUT -->
-    <div class="bg-dark-950/50 border border-dark-700 rounded-xl p-3 mb-4 space-y-2">
+    <div id="cashoutPanel" class="bg-dark-950/50 border border-dark-700 rounded-xl p-3 mb-4 space-y-2">
       <div class="flex items-center justify-between">
         <div class="text-[10px] mono text-slate-500 uppercase tracking-widest font-bold">Cash Out</div>
         <div id="cashoutMinLabel" class="text-[9px] text-slate-600 mono">min 42,000 sats</div>
@@ -1428,7 +1446,7 @@
     </div>
     <label class="flex items-center gap-2 cursor-pointer -mt-2 mb-4">
       <input type="checkbox" id="adsEnabledToggle" checked onchange="setAdsEnabled(this.checked)" class="w-3.5 h-3.5 rounded border-dark-600 bg-dark-800 accent-[#0AC18E]">
-      <span class="text-[10px] text-slate-400">Ad Area (banner + rewarded ads)</span>
+      <span class="text-[10px] text-slate-400">Ad Area (banner)</span>
     </label>
 
     <div class="flex gap-2 mt-6">
@@ -1820,31 +1838,6 @@
         </div>
         <div id="cashoutList" class="space-y-2"></div>
       </div>
-    </div>
-  </div>
-</div>
-
-<!-- REWARDED VIDEO AD (direct-sold) — viewers earn +1 sat on completed view -->
-<div id="modal-videoAd" oncontextmenu="event.preventDefault()" class="fixed inset-0 z-[600] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-  <div class="bg-dark-900 border border-dark-700 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl">
-    <div class="flex items-center justify-between px-4 py-2.5 border-b border-dark-700">
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="text-[9px] font-bold mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0">SPONSORED</span>
-        <span id="videoAdMeta" class="text-[10px] text-slate-400 mono truncate"></span>
-      </div>
-      <button id="videoAdCloseBtn" onclick="closeVideoAd(false)" class="text-slate-500 hover:text-white text-sm shrink-0"><i class="fa-solid fa-xmark"></i></button>
-    </div>
-    <div class="relative bg-black">
-      <video id="rewardedVideo" class="w-full aspect-video" playsinline></video>
-      <div id="imaAdContainer" class="hidden w-full aspect-video bg-black"></div>
-      <button id="videoAdTapPlay" onclick="window._videoAdTapPlay && window._videoAdTapPlay()" class="hidden absolute inset-0 z-10 flex items-center justify-center bg-black/60">
-        <span class="flex items-center gap-2 bg-bch text-black font-bold mono text-xs px-4 py-2 rounded-full"><i class="fa-solid fa-play"></i> TAP FOR SOUND</span>
-      </button>
-      <div class="absolute bottom-0 left-0 right-0 h-1 bg-white/10"><div id="videoAdProgress" class="h-full bg-bch transition-all" style="width:0%"></div></div>
-    </div>
-    <div class="px-4 py-3 flex items-center justify-between gap-3">
-      <div id="videoAdStatus" class="text-[10px] text-slate-500 mono">Watch to the end to earn <span id="videoAdRewardAmt" class="text-bch font-bold">sats</span> · closing early earns nothing</div>
-      <button id="videoAdDoneBtn" onclick="closeVideoAd(true)" class="hidden text-[10px] font-bold mono px-3 py-1.5 rounded bg-bch text-black hover:brightness-110 shrink-0">DONE — CLAIM SATS</button>
     </div>
   </div>
 </div>
@@ -2989,17 +2982,16 @@ S.profileStyle = {
   avatarCrop: { x: 0, y: 0, zoom: 1 }
 };
 
-// ===== SATOSHIS + GAM REWARDED ADS =====
-// TODO: fill these from your GAM network (GAM → Inventory → Ad units → rewarded unit path)
+// ===== MONETIZATION (sats / cashout / payout accounts) =====
+// DISABLED for ad-network compliance: Google AdSense prohibits ads that
+// reward users with monetary items (cash, crypto, gift cards). All sats
+// earning, cashout, payout, and rewarded-video paths are gated behind this
+// flag and hidden in the UI. Flip to true ONLY if you remove AdSense first.
+const SATS_ENABLED = false;
+
+// ===== ADS (display banner only — no rewarded/monetary rewards) =====
 const GAM_NETWORK_CODE = '22101006229';
-const GAM_REWARDED_UNIT = 'havoc_rewarded'; // GPT rewarded — display creatives only (video needs IMA)
-const GAM_VIDEO_UNIT = 'havoc_rewarded_video'; // IMA SDK video rewarded unit
 const GAM_BANNER_UNIT = 'havoc_bottom_banner';
-const REWARDED_AD_SATS = 2;  // sats granted per fully-watched rewarded video
-// Fallback "house" video when GAM rewarded has no fill — clearly labeled,
-// pays 0 sats (house placeholder only). See the 'house' check in closeVideoAd.
-const HOUSE_VIDEO_AD = { id:'house', title:'Havoc', advertiser:'Havoc (house ad)', videoUrl:'https://raw.githubusercontent.com/ProfessorJ17/covah/main/test-ad-video-720p.mp4' };
-const AD_REWARD_COOLDOWN_MS = 60000; // min 60s between sat-granting ad completions (anti-farm)
 
 // Sats are stored in Firestore XOR-encoded with a uid-derived key (field `satsX`)
 // so the balance isn't a readable/hand-editable plaintext number in the console.
@@ -3039,6 +3031,7 @@ function fmtFiat(sats){
   return `≈ ${FIAT_CURRENCIES[cur.toLowerCase()] || cur + ' '}${v.toFixed(2)}`;
 }
 function updateSatsDisplay(){
+  if(!SATS_ENABLED) return;
   const el = $('profileSatsBtc');
   if(el) el.textContent = satsToBtc(rawSats()) + ' BTC';
   const earnedEl = $('profileSatsEarned');
@@ -3062,16 +3055,8 @@ function rawEarned(){
   if(typeof S.profile.earnedX === 'number') return decSats(S.profile.earnedX, S.user?.uid);
   return typeof S.profile.earned === 'number' ? S.profile.earned : 0;
 }
-// Reward tiers (sats) by ad duration — survey-site style randomized payouts.
-// ~30s and ~90s+ ads → flat 2 sats each.
-const REWARD_30S = [2, 2];
-const REWARD_90S = [2, 2];
-function rewardForDuration(sec){
-  const [lo, hi] = (sec > 45 ? REWARD_90S : REWARD_30S);
-  return lo + Math.floor(Math.random() * (hi - lo + 1));
-}
 async function addSats(n, countAsEarned = true){
-  if(!S.user || !n) return;
+  if(!SATS_ENABLED || !S.user || !n) return;
   const cur = rawSats() + n;
   const upd = {satsX: encSats(cur, S.user.uid), sats: null};
   if(countAsEarned && n > 0){
@@ -3087,7 +3072,7 @@ async function addSats(n, countAsEarned = true){
 }
 // Adjust balance without touching lifetime earnings (cashout escrow/refunds)
 async function adjustSats(n){
-  if(!S.user || !n) return;
+  if(!SATS_ENABLED || !S.user || !n) return;
   const cur = rawSats() + n;
   const upd = {satsX: encSats(cur, S.user.uid), sats: null};
   if(S.profile){ S.profile.satsX = upd.satsX; delete S.profile.sats; }
@@ -3100,7 +3085,7 @@ async function adjustSats(n){
 // Runs as a Firestore transaction so the count + reward are atomic —
 // two tabs/devices can't double-grant or lose counts.
 async function trackBannerView(){
-  if(!S.user) return;
+  if(!SATS_ENABLED || !S.user) return;
   const uid = S.user.uid;
   try{
     const ref = doc(db,'users',uid);
@@ -3168,6 +3153,7 @@ function payoutAccounts(){
   return list;
 }
 async function savePayoutAccounts(list, selectedId){
+  if(!SATS_ENABLED) return;
   if(selectedId === undefined) selectedId = $('payoutAccountSel')?.value || list[0]?.id || '';
   const upd = {payoutAccounts: list, payoutAccountId: selectedId};
   try{ await updateDoc(doc(db,'users',S.user.uid), upd); }catch(e){ console.warn('save payout accounts failed:', e); }
@@ -3191,13 +3177,14 @@ function renderPayoutAccountSelect(){
 }
 let _payoutEditId = null;
 window.selectPayoutAccount = async id => {
-  if(!S.user || !S.profile) return;
+  if(!SATS_ENABLED || !S.user || !S.profile) return;
   _payoutEditId = null;
   S.profile.payoutAccountId = id;
   try{ await updateDoc(doc(db,'users',S.user.uid), {payoutAccountId: id}); }catch(e){}
   updatePayoutConnected(); updateCashoutBtn();
 };
 window.editPayoutAccount = () => {
+  if(!SATS_ENABLED) return;
   const id = $('payoutAccountSel')?.value;
   const acct = payoutAccounts().find(a => a.id === id);
   if(!acct) return alert('Select a saved payout account to edit.');
@@ -3206,7 +3193,7 @@ window.editPayoutAccount = () => {
   if(inp){ inp.value = acct.target; inp.focus(); }
 };
 window.connectPayout = async (method) => {
-  if(!S.user || !S.profile) return alert('Sign in first');
+  if(!SATS_ENABLED || !S.user || !S.profile) return alert('Sign in first');
   method = PAYOUT_METHODS[method] ? method : 'bitcoin';
   const target = ($(PAYOUT_INPUT_IDS[method])?.value || '').trim();
   if(!validPayoutTarget(method, target)) return alert(method === 'bitcoin' ? 'Enter a valid Bitcoin address (bc1… or 1…/3…).' : method === 'paypal' ? 'Enter a valid PayPal email or @username.' : 'Enter a valid Cash App $tag (e.g. $username).');
@@ -3240,7 +3227,7 @@ window.connectPayout = async (method) => {
   updatePayoutConnected(); updateCashoutBtn();
 };
 window.removePayoutAccount = async () => {
-  if(!S.user || !S.profile) return;
+  if(!SATS_ENABLED || !S.user || !S.profile) return;
   const id = $('payoutAccountSel')?.value;
   if(!id) return alert('Select a saved payout account to remove.');
   const list = payoutAccounts().filter(a => a.id !== id);
@@ -3273,6 +3260,7 @@ function updateCashoutBtn(){
 window.updateCashoutBtn = updateCashoutBtn;
 
 async function requestCashout(){
+  if(!SATS_ENABLED) return;
   if(!S.user || !S.profile) return alert('Sign in first');
   if(!_btcPrices) await loadBtcPrices();
   const bal = rawSats();
@@ -3316,6 +3304,7 @@ window.requestCashout = requestCashout;
 
 // Public stat: total BTC paid out across all users + time since first payout
 async function loadPayoutStats(){
+  if(!SATS_ENABLED) return;
   const el = $('havocTotalCashouts'), age = $('havocPayoutAge');
   if(!el) return;
   try{
@@ -3345,6 +3334,7 @@ function timeAgo(ts){
   return Math.floor(mo/12) + 'y ago';
 }
 async function loadPayoutFeed(){
+  if(!SATS_ENABLED) return;
   const el = $('payoutFeedList'); if(!el) return;
   try{
     const snap = await getDocs(query(collection(db,'payoutFeed'), orderBy('paidAt','desc'), limit(15)));
@@ -3365,6 +3355,7 @@ async function loadPayoutFeed(){
 }
 
 async function loadMyCashout(){
+  if(!SATS_ENABLED) return;
   const box = $('cashoutStatus'); if(!box) return;
   try{
     const snap = await getDocs(query(collection(db,'cashouts'), where('uid','==',S.user.uid)));
@@ -3423,11 +3414,9 @@ function scheduleBannerBreak(){
 }
 scheduleBannerBreak();
 
-// Preloaded rewarded-slot state (populated by initGam)
-let _rewardedSlot = null, _rewardedReady = false, _rewardedPending = false, _rewardedEmpty = false;
-
-// GPT requires ALL slots defined before a single enableServices() — define the
-// banner and rewarded slots together in one cmd batch, then display both.
+// GPT requires all slots defined before a single enableServices() call.
+// Only the display banner slot is defined — rewarded/monetary ad units are
+// intentionally absent (incompatible with ad-network reward policies).
 function initGam(){
   console.log('[ads] initGam() called');
   if($('gamBanner') == null){ console.warn('[ads] #gamBanner not found'); return; }
@@ -3453,102 +3442,17 @@ function initGam(){
           // Skip our own GAM house creatives — only count verified non-house line items
           const liId = bslot.getResponseInformation?.()?.lineItemId;
           if(!liId || HOUSE_LINE_ITEM_IDS.has(String(liId))) return;
-          // Third-party banner impressions are tracked (not rewarded per-view);
-          // every 100 counted views grants 100 sats — see trackBannerView()
-          if(adsEnabled() && S.user && !document.hidden) trackBannerView();
+          // Third-party banner impressions were previously tracked for sats
+          // rewards — disabled while SATS_ENABLED=false (see trackBannerView).
+          if(SATS_ENABLED && adsEnabled() && S.user && !document.hidden) trackBannerView();
         });
       } else { console.warn('[ads] banner slot null — check GAM_BANNER_UNIT'); }
 
-      // ---- Rewarded slot (preloaded; shown only after user opt-in) ----
-      const rslot = googletag.defineOutOfPageSlot(`/${GAM_NETWORK_CODE}/${GAM_REWARDED_UNIT}`, googletag.enums.OutOfPageFormat.REWARDED);
-      if(rslot){
-        _rewardedSlot = rslot;
-        rslot.addService(pubads);
-        pubads.addEventListener('rewardedSlotReady', e => {
-          if(e.slot !== rslot) return;
-          _rewardedReady = true;
-          console.log('[ads] rewardedSlotReady — ad preloaded, waiting for user opt-in');
-          if(_rewardedPending){ _rewardedPending = false; e.slot.makeRewardedVisible(); }
-        });
-        pubads.addEventListener('rewardedSlotGranted', e => {
-          const liId = e.slot?.getResponseInformation?.()?.lineItemId;
-          if(liId && HOUSE_LINE_ITEM_IDS.has(String(liId))){ console.log('[ads] house rewarded creative — no sats'); return; }
-          console.log(`[ads] REWARDED — granting +${REWARDED_AD_SATS} sats`); addSats(REWARDED_AD_SATS);
-        });
-        pubads.addEventListener('rewardedSlotClosed', () => console.log('[ads] rewarded slot closed'));
-        pubads.addEventListener('slotRenderEnded', e => {
-          if(e.slot !== rslot) return;
-          const ri = e.slot.getResponseInformation?.() || {};
-          console.log('[ads] rewarded slotRenderEnded — isEmpty:', e.isEmpty, '| lineItem:', ri.lineItemId, '| creative:', ri.creativeId, '| advertiser:', ri.advertiserId, '| keys:', Object.keys(ri).join(','));
-          if(e.isEmpty){ _rewardedEmpty = true; console.log('[ads] rewarded no-fill — GAM has no demand for this unit yet'); }
-        });
-      } else { console.warn('[ads] rewarded slot null — check GAM unit path'); }
-
       googletag.enableServices();
       if(bslot){ googletag.display(bslot); console.log('[ads] banner slot displayed:', `/${GAM_NETWORK_CODE}/${GAM_BANNER_UNIT}`); }
-      if(rslot){ googletag.display(rslot); console.log('[ads] rewarded slot preloaded:', `/${GAM_NETWORK_CODE}/${GAM_REWARDED_UNIT}`); }
     });
   }).catch(e => console.warn('[ads] GAM init failed:', e));
 }
-// Ad funnel analytics — fire-and-forget writes to the adEvents collection
-// so the admin can see Watch Ad clicks vs completed claims per ad.
-function trackAdEvent(action, extra = {}){
-  try{
-    console.log('[ads] event:', action, extra);
-    if(S.user?.uid) addDoc(collection(db,'adEvents'), {
-      uid: S.user.uid, action, ...extra, ts: Date.now()
-    }).catch(e => console.warn('[ads] event write failed:', e));
-  }catch(e){}
-}
-window.watchRewardedAd = async () => {
-  if(!S.user || !S.profile) return alert('Sign in first');
-  trackAdEvent('watch_ad_click');
-  // Direct-sold video ads take priority — advertiser paid the admin upfront,
-  // viewer earns +1 sat on completed view (survey-style).
-  const directAds = await getActiveVideoAds();
-  console.log('[ads] direct-sold inventory:', directAds.length, directAds.map(a=>a.id));
-  if(directAds.length){
-    if(!confirm('Watch an ad to earn sats?')) return;
-    _videoAdFailed = new Set();
-    const ad = pickVideoAd(directAds);
-    if(!ad) return alert('No ads available right now — try again later.');
-    _wireVideoAd();
-    showRewardedVideoAd(ad);
-    return;
-  }
-  if(GAM_NETWORK_CODE === 'YOUR_NETWORK_CODE') return alert('No ads available right now — check back later.');
-  // GAM policy: explicit user opt-in before any rewarded ad
-  if(!confirm('Watch an ad to earn sats?')) return;
-  // GAM video creatives can't render in GPT rewarded slots ("Rendering not
-  // supported") — they need the IMA SDK path. GPT rewarded stays as fallback.
-  if(await tryGamVideoAd()) return;
-  // GPT rewarded slot reported no-fill — go straight to the house video
-  if(_rewardedEmpty){
-    console.log('[ads] GAM rewarded no-fill — playing house video fallback');
-    _wireVideoAd(); showRewardedVideoAd(HOUSE_VIDEO_AD);
-    return;
-  }
-  if(!_rewardedSlot){
-    // Slot still loading — try again in a moment
-    return alert('Ad is still loading — try again in a few seconds.');
-  }
-  if(_rewardedReady){
-    console.log('[ads] showing preloaded rewarded ad');
-    _rewardedSlot.makeRewardedVisible();
-  }else{
-    // Ad requested but not rendered yet — show it the moment it becomes ready,
-    // otherwise fall back to the house video after 10s
-    _rewardedPending = true;
-    console.log('[ads] rewarded not ready yet — will show when loaded');
-    setTimeout(() => {
-      if(_rewardedPending){
-        _rewardedPending = false;
-        console.log('[ads] rewarded never became ready — playing house video fallback');
-        _wireVideoAd(); showRewardedVideoAd(HOUSE_VIDEO_AD);
-      }
-    }, 10000);
-  }
-};
 
 // ===== AD AREA TOGGLE (per-device) =====
 function adsEnabled(){ return localStorage.getItem('havoc_ads_enabled') !== '0'; }
@@ -3590,7 +3494,7 @@ function showAdBlockerNotice(){
     <div class="flex-1 min-w-0">
       <div class="text-[11px] font-bold text-white mb-1">Ads are on</div>
       <div class="text-[10px] text-slate-400 leading-relaxed">
-        ${name}'s ad blocker can block Google ads. For the full Havoc ad experience (including rewarded video), ${how} — Havoc and direct-sold ads always play either way.
+        ${name}'s ad blocker can block Google ads. For the best ad experience, ${how} — banner ads will simply not appear otherwise.
       </div>
     </div>
     <button class="text-slate-500 hover:text-white text-xs shrink-0" title="Dismiss"><i class="fa-solid fa-xmark"></i></button>`;
@@ -3604,368 +3508,26 @@ window.setAdsEnabled = (on) => {
 };
 function applyAdToggle(){
   updateAdBanner();
-  const b = $('watchAdBtn'); if(b) b.disabled = !adsEnabled();
   const t = $('adsEnabledToggle'); if(t) t.checked = adsEnabled();
 }
+// Hide every sats/cashout/rewarded surface while the monetization flag is off.
+function applySatsVisibility(){
+  if(SATS_ENABLED) return;
+  ['satsPanel','cashoutPanel','at-ads','at-payouts','ap-ads','ap-payouts'].forEach(id => {
+    const el = $(id); if(el) el.style.display = 'none';
+  });
+}
 applyAdToggle();
+applySatsVisibility();
 initGam();
 
-// ===== DIRECT-SOLD VIDEO ADS =====
-// Survey-style model: advertisers pay the admin a CPM upfront; their videos
-// rotate as rewarded ads; viewers earn +1 sat per completed view; admin
-// settles with advertisers from the tracked `views` counter.
-let _videoAdsCache = null;
-async function getActiveVideoAds(){
-  if(_videoAdsCache) return _videoAdsCache;
-  try{
-    const snap = await getDocs(collection(db,'videoAds'));
-    _videoAdsCache = snap.docs.map(d => ({id:d.id, ...d.data()})).filter(a => a.active !== false && a.videoUrl);
-  }catch(e){ console.warn('videoAds load failed:', e); _videoAdsCache = []; }
-  return _videoAdsCache;
-}
-window.invalidateVideoAds = () => { _videoAdsCache = null; };
-
-let _videoAdFinished = false;
-let _videoAdIsHouse = false;
-let _videoAdReward = 1;
-let _videoAdFailed = new Set(); // ads that errored this session — skipped on retry
-function pickVideoAd(ads){
-  const pool = ads.filter(a => !_videoAdFailed.has(a.id));
-  if(!pool.length) return null;
-  const total = pool.reduce((s,a) => s + (+a.weight > 0 ? +a.weight : 1), 0);
-  let r = Math.random() * total;
-  for(const a of pool){ r -= (+a.weight > 0 ? +a.weight : 1); if(r <= 0) return a; }
-  return pool[pool.length - 1];
-}
-// On video error: hide modal quietly, try the next ad, alert if exhausted
-async function onVideoAdError(){
-  const v = $('rewardedVideo');
-  if(v?.dataset.adId) _videoAdFailed.add(v.dataset.adId);
-  const modal = $('modal-videoAd');
-  if(modal){ v?.pause(); v?.removeAttribute('src'); v?.load(); modal.classList.add('hidden'); modal.classList.remove('flex'); }
-  const pool = (await getActiveVideoAds()).filter(a => !_videoAdFailed.has(a.id));
-  if(pool.length){ _wireVideoAd(); showRewardedVideoAd(pickVideoAd(pool)); }
-  else alert('Ad failed to load — no more ads available right now. Try again later.');
-}
-function _wireVideoAd(){
-  const v = $('rewardedVideo'); if(!v || v.dataset.wired) return; v.dataset.wired = '1';
-  v.addEventListener('loadedmetadata', () => {
-    if(!_videoAdIsHouse){
-      _videoAdReward = rewardForDuration(v.duration || 0);
-      const amt = $('videoAdRewardAmt'); if(amt) amt.textContent = '+' + _videoAdReward + ' sat' + (_videoAdReward === 1 ? '' : 's');
-    }else{
-      const amt = $('videoAdRewardAmt'); if(amt) amt.textContent = 'house ad — no sats';
-    }
-  });
-  v.addEventListener('timeupdate', () => {
-    if(v.duration) $('videoAdProgress').style.width = (v.currentTime / v.duration * 100) + '%';
-  });
-  v.addEventListener('ended', () => {
-    _videoAdFinished = true;
-    trackAdEvent('ad_complete', { adId: v.dataset.adId || '' });
-    const done = $('videoAdDoneBtn'); if(done) done.classList.remove('hidden');
-    const st = $('videoAdStatus'); if(st) st.innerHTML = 'Ad complete — claim your reward below';
-  });
-  v.addEventListener('error', () => { console.warn('[ads] video error code:', v.error?.code, v.error?.message); onVideoAdError(); });
-  // Browsers may reject unmuted autoplay — offer a tap-to-play-with-sound overlay
-  window._videoAdTapPlay = () => {
-    v.muted = false; v.volume = 1;
-    const p = v.play(); if(p && p.catch) p.catch(() => {});
-    $('videoAdTapPlay')?.classList.add('hidden');
-  };
-}
-window.showRewardedVideoAd = (ad) => {
-  const modal = $('modal-videoAd'); if(!modal){ console.error('[ads] modal-videoAd missing'); return; }
-  console.log('[ads] playing direct-sold ad:', ad.id, ad.videoUrl);
-  _videoAdIsHouse = (ad.id === 'house');
-  _videoAdFinished = false;
-  _videoAdReward = _videoAdIsHouse ? 0 : 1;
-  $('videoAdProgress').style.width = '0%';
-  $('videoAdMeta').textContent = `${ad.title || 'Sponsored'}${ad.advertiser ? ' · ' + ad.advertiser : ''}`;
-  const doneBtn = $('videoAdDoneBtn'); if(doneBtn) doneBtn.classList.add('hidden');
-  const st = $('videoAdStatus'); if(st) st.innerHTML = 'Watch to the end to earn <span id="videoAdRewardAmt" class="text-bch font-bold">sats</span> · closing early earns nothing';
-  // Lock the modal while the ad plays — no X button, audio forced on
-  const x = $('videoAdCloseBtn'); if(x) x.classList.add('hidden');
-  $('videoAdTapPlay')?.classList.add('hidden');
-  const v = $('rewardedVideo');
-  v.dataset.adId = ad.id || '';
-  v.src = ad.videoUrl;
-  v.currentTime = 0;
-  v.muted = false; v.volume = 1; // audio always on — browsers may still require a tap
-  modal.classList.remove('hidden'); modal.classList.add('flex');
-  const p = v.play();
-  if(p && p.catch) p.catch(() => { $('videoAdTapPlay')?.classList.remove('hidden'); });
-};
-window.closeVideoAd = async (completed) => {
-  if(_imaActive){ closeImaAd(); return; } // IMA ad — X button = no reward
-  const modal = $('modal-videoAd'); if(!modal) return;
-  const v = $('rewardedVideo');
-  const adId = v.dataset.adId || '';
-  const reward = completed && _videoAdFinished;
-  if(completed) trackAdEvent('ad_claim_click', { adId, finished: _videoAdFinished });
-  v.pause(); v.removeAttribute('src'); v.load();
-  modal.classList.add('hidden'); modal.classList.remove('flex');
-  if(reward){
-    const amt = $('videoAdRewardAmt');
-    if(adId === 'house'){
-      // House placeholder video pays nothing — real ads only
-      if(amt) amt.textContent = 'House ad — no sats earned';
-      updateSatsDisplay();
-      return;
-    }
-    if(amt) amt.textContent = '+' + _videoAdReward + ' sat' + (_videoAdReward === 1 ? '' : 's') + ' earned';
-    // Anti-farm: sats grant at most once per AD_REWARD_COOLDOWN_MS; the view
-    // itself still counts for advertiser billing either way.
-    const last = +localStorage.getItem('havoc_last_ad_reward') || 0;
-    if(Date.now() - last >= AD_REWARD_COOLDOWN_MS){
-      localStorage.setItem('havoc_last_ad_reward', String(Date.now()));
-      await addSats(_videoAdReward || 1);
-    }else{
-      console.log('[ads] reward on cooldown — view counted, sats skipped');
-      if(amt) amt.textContent = 'Reward cooldown — try again in a minute';
-    }
-    if(adId && adId !== 'house'){ try{ await updateDoc(doc(db,'videoAds',adId), {views: increment(1), lastViewAt: Date.now()}); invalidateVideoAds(); }catch(e){} }
-    updateSatsDisplay();
-  }
-};
-window.toggleVideoAdMute = () => {}; // mute removed — audio is always on for rewarded ads
-
-// ===== IMA SDK — GAM rewarded VIDEO ads =====
-// Real video ads served through GAM's VAST pipeline. Reward is granted
-// client-side on the COMPLETE event (watch to the end) with the same
-// anti-farm cooldown as direct-sold ads.
-let _imaLoader = null, _imaAdsManager = null, _imaActive = false, _imaRequesting = false, _imaProgressTimer = null;
-function loadIMA(){
-  if(window.google?.ima?.AdsLoader) return Promise.resolve();
-  if(_imaLoader) return _imaLoader;
-  _imaLoader = new Promise((res, rej) => {
-    const s = document.createElement('script');
-    s.src = 'https://imasdk.googleapis.com/js/sdkloader/ima3.js';
-    s.async = true; s.onload = res; s.onerror = rej;
-    document.head.appendChild(s);
-  });
-  return _imaLoader;
-}
-function imaAdTagUrl(){
-  // localStorage override for testing — set havoc_ima_tag in console to any VAST URL
-  const override = localStorage.getItem('havoc_ima_tag');
-  if(override) return override;
-  return 'https://pubads.g.doubleclick.net/gampad/ads?' +
-    `iu=/${GAM_NETWORK_CODE}/${GAM_VIDEO_UNIT}` +
-    `&description_url=${encodeURIComponent(location.origin + '/')}` +
-    '&tfcd=0&npa=0&sz=640x480&gdfp_req=1&output=vast' +
-    '&unviewed_position_start=1&env=vp&impl=s' +
-    `&correlator=${Math.floor(Math.random()*1e15)}`;
-}
-function closeImaAd(){
-  if(_imaProgressTimer){ clearInterval(_imaProgressTimer); _imaProgressTimer = null; }
-  $('imaTapOverlay')?.remove();
-  try{ _imaAdsManager?.destroy(); }catch(e){}
-  _imaAdsManager = null; _imaActive = false;
-  const c = $('imaAdContainer'); if(c){ c.innerHTML=''; c.classList.add('hidden'); }
-  const v = $('rewardedVideo'); if(v) v.style.display = '';
-  const mb = $('videoAdMuteBtn'); if(mb) mb.style.display = '';
-  const x = $('videoAdCloseBtn'); if(x) x.classList.remove('hidden');
-  const db = $('videoAdDoneBtn'); if(db) db.classList.add('hidden');
-  const st = $('videoAdStatus'); if(st) st.innerHTML = 'Watch to the end to earn <span id="videoAdRewardAmt" class="text-bch font-bold">sats</span> · closing early earns nothing';
-  const modal = $('modal-videoAd');
-  if(modal){ modal.classList.add('hidden'); modal.classList.remove('flex'); }
-}
-// Returns true if a GAM video ad is playing; false → caller falls through
-// to the GPT display rewarded / house fallback chain.
-async function tryGamVideoAd(){
-  if(GAM_NETWORK_CODE === 'YOUR_NETWORK_CODE' || _imaRequesting) return false;
-  _imaRequesting = true;
-  try{
-    await loadIMA();
-    // Inline playback on iOS — without this the SDK forces fullscreen
-    try{ google.ima.settings.setDisableCustomPlaybackForIOS10Plus(true); }catch(e){}
-    const container = $('imaAdContainer'), modal = $('modal-videoAd');
-    if(!container || !modal || !window.google?.ima) return false;
-
-    return await new Promise(resolve => {
-      let settled = false;
-      const done = ok => { if(settled) return; settled = true; _imaRequesting = false; if(!ok) closeImaAd(); resolve(ok); };
-      // Show a loading state BEFORE requesting — the SDK measures the ad
-      // container at request time and a display:none/0x0 container yields
-      // ads that load but never render (Google's sample keeps it visible)
-      modal.classList.remove('hidden'); modal.classList.add('flex');
-      container.classList.remove('hidden');
-      $('videoAdMeta').textContent = 'Loading ad…';
-      $('videoAdStatus').innerHTML = 'Fetching ad — this can take a few seconds';
-      // Google's sample passes the content <video> as the 2nd arg — the SDK
-      // uses it for pause/resume plumbing and ad-video wiring
-      const contentVideo = $('rewardedVideo');
-      const displayContainer = new google.ima.AdDisplayContainer(container, contentVideo);
-      // initialize() BEFORE requestAds — calling it after ADS_MANAGER_LOADED
-      // resets the container and wipes the creative the SDK already rendered
-      displayContainer.initialize();
-      const adsLoader = new google.ima.AdsLoader(displayContainer);
-      // Outer no-fill timeout — cleared once the ad manager loads; the inner
-      // never-started timeout covers post-load playback stalls instead
-      const reqTimeout = setTimeout(() => { if(!settled) done(false); }, 10000);
-
-      adsLoader.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, e => {
-        console.log('[ads] IMA video no-fill/error:', e.getError?.()?.getMessage?.() || e);
-        done(false);
-      });
-      adsLoader.addEventListener(google.ima.AdsManagerLoadedEvent.Type.ADS_MANAGER_LOADED, e => {
-        clearTimeout(reqTimeout);
-        console.log('[ads] ADS_MANAGER_LOADED fired');
-        // getAdsManager() takes the content <video> element + rendering
-        // settings (per Google's official sample), NOT the AdDisplayContainer
-        const adsRenderingSettings = new google.ima.AdsRenderingSettings();
-        adsRenderingSettings.restoreCustomPlaybackStateOnAdBreakComplete = true;
-        const adsManager = e.getAdsManager(contentVideo, adsRenderingSettings);
-        _imaAdsManager = adsManager; _imaActive = true;
-
-        adsManager.addEventListener(google.ima.AdEvent.Type.COMPLETE, (adEvent) => {
-          // Identify the advertiser — house creatives (our own $0 uploads)
-          // must pay 0 sats; sats are backed by real ad revenue only
-          const adObj = adEvent?.getAd?.();
-          const advertiser = adObj?.getAdvertiser?.() || '';
-          const adSystem = adObj?.getAdSystem?.() || '';
-          console.log('[ads] IMA ad complete — advertiser:', JSON.stringify(advertiser), '| adSystem:', adSystem);
-          trackAdEvent('ima_ad_complete', { advertiser, adSystem });
-          const isHouse = !advertiser || /house/i.test(advertiser);
-          const amt = $('videoAdRewardAmt');
-          const st = $('videoAdStatus');
-          if(isHouse){
-            if(amt) amt.textContent = 'House ad — no sats earned';
-            if(st) st.innerHTML = '<span class="text-slate-400 font-bold">Ad complete — house ad, no reward</span> · press OK to close';
-            const db = $('videoAdDoneBtn'); if(db){ db.textContent = 'OK'; db.classList.remove('hidden'); }
-            const x = $('videoAdCloseBtn'); if(x) x.classList.remove('hidden');
-            return;
-          }
-          // Watched to the end — grant sats (same cooldown as direct-sold)
-          const last = +localStorage.getItem('havoc_last_ad_reward') || 0;
-          if(Date.now() - last >= AD_REWARD_COOLDOWN_MS){
-            localStorage.setItem('havoc_last_ad_reward', String(Date.now()));
-            addSats(REWARDED_AD_SATS);
-            if(amt) amt.textContent = '+' + REWARDED_AD_SATS + ' sats earned';
-          }else{
-            if(amt) amt.textContent = 'Reward cooldown — try again in a minute';
-            console.log('[ads] IMA reward on cooldown — view counted, sats skipped');
-          }
-          updateSatsDisplay();
-          // Ad complete — require explicit OK before closing so the user
-          // confirms they watched to the end
-          if(st) st.innerHTML = '<span class="text-emerald-400 font-bold">Ad complete — reward earned</span> · press OK to close';
-          const db = $('videoAdDoneBtn'); if(db){ db.textContent = 'OK'; db.classList.remove('hidden'); }
-          const x = $('videoAdCloseBtn'); if(x) x.classList.remove('hidden');
-        });
-        adsManager.addEventListener(google.ima.AdEvent.Type.SKIPPED, () => { console.log('[ads] IMA ad skipped — no reward'); closeImaAd(); });
-        // Only count as shown once playback actually starts — a loaded-but-blocked
-        // ad (black player, ad blockers) never fires this and falls back instead
-        adsManager.addEventListener(google.ima.AdEvent.Type.STARTED, () => {
-          console.log('[ads] IMA ad started — playing');
-          $('imaTapOverlay')?.remove();
-          done(true);
-        });
-        adsManager.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, err => {
-          const ge = err.getError?.() || {};
-          console.log('[ads] IMA ad error:', ge.getMessage?.() || err, '| code:', ge.getErrorCode?.(), '| inner:', ge.getInnerError?.()?.getErrorCode?.(), ge.getInnerError?.()?.getMessage?.());
-          closeImaAd();
-        });
-        adsManager.addEventListener(google.ima.AdEvent.Type.LOADED, (adEvent) => {
-          // Update the reward label as soon as the creative is known —
-          // house ads pay 0, so don't promise sats that won't come
-          const adObj = adEvent?.getAd?.();
-          const advertiser = adObj?.getAdvertiser?.() || '';
-          const isHouse = !advertiser || /house/i.test(advertiser);
-          const rAmt = $('videoAdRewardAmt');
-          if(rAmt) rAmt.textContent = isHouse ? 'house ad — no sats' : '+' + REWARDED_AD_SATS + ' sats';
-          // Notify during playback too — don't let users think a house ad pays
-          const st = $('videoAdStatus');
-          if(isHouse && st) st.innerHTML = 'House ad — this is our own promo, <span class="text-slate-400">watching earns no sats</span> · press OK when done · <span id="videoAdRewardAmt" class="text-bch font-bold">house ad — no sats</span>';
-          console.log('[ads] IMA LOADED — advertiser:', JSON.stringify(advertiser), '| house:', isHouse);
-        });
-        // Debug: log every IMA lifecycle event to see where playback stalls
-        ['LOADED','STARTED','FIRST_QUARTILE','MIDPOINT','THIRD_QUARTILE','COMPLETE','PAUSED','RESUMED','SKIPPED','ALL_ADS_COMPLETED','CONTENT_PAUSE_REQUESTED','CONTENT_RESUME_REQUESTED','USER_CLOSE','LOG','AD_BREAK_FETCH_ERROR'].forEach(t => {
-          try{ adsManager.addEventListener(google.ima.AdEvent.Type[t], () => console.log('[ads] IMA event:', t)); }catch(x){}
-        });
-
-        // Show the modal only once a real ad is loaded
-        modal.classList.remove('hidden'); modal.classList.add('flex');
-        $('videoAdMeta').textContent = 'Google video ad';
-        const rAmt = $('videoAdRewardAmt'); if(rAmt) rAmt.textContent = '+' + REWARDED_AD_SATS + ' sats';
-        $('videoAdProgress').style.width = '0%';
-        const v = $('rewardedVideo'); if(v){ v.style.display='none'; v.pause(); v.removeAttribute('src'); v.load(); }
-        const mb = $('videoAdMuteBtn'); if(mb) mb.style.display = 'none';
-        const x = $('videoAdCloseBtn'); if(x) x.classList.add('hidden'); // no click-away mid-ad
-        const st = $('videoAdStatus'); if(st) st.innerHTML = 'Watch to the end to earn <span id="videoAdRewardAmt" class="text-bch font-bold">+' + REWARDED_AD_SATS + ' sats</span> · closing early earns nothing';
-        const db = $('videoAdDoneBtn'); if(db) db.classList.add('hidden');
-        container.classList.remove('hidden'); // NO innerHTML wipe — SDK pre-renders the creative here; wiping it caused total silence
-
-        // IMA needs the container visible & laid out before playback init —
-        // it was display:none when the AdDisplayContainer was constructed
-        requestAnimationFrame(() => requestAnimationFrame(async () => {
-          try{
-            console.log('[ads] ima container size:', container.offsetWidth, 'x', container.offsetHeight);
-            // initialize() already ran before requestAds — do NOT call again
-            adsManager.init(640, 360);
-            // setAdWillPlayMuted is only a signal — actually mute the ad
-            try{ adsManager.setVolume(0); }catch(e){}
-            adsManager.start();
-            // Autoplay policy: the ad <video> is created seconds after the
-            // click, when user activation has expired — play() gets rejected
-            // and IMA stalls silently (0 events, empty container). A click on
-            // the ad surface is a fresh activation, so wire tap-to-play.
-            const playAdVideos = () => container.querySelectorAll('video').forEach(v => {
-              v.muted = true; v.volume = 0; v.setAttribute('muted',''); v.setAttribute('playsinline','');
-              const p = v.play(); if(p && p.catch) p.catch(()=>{});
-            });
-            container.addEventListener('click', playAdVideos);
-            // If playback doesn't start on its own, surface a tap-to-play
-            // overlay instead of silently stalling for 10s
-            const tapOverlay = document.createElement('div');
-            tapOverlay.id = 'imaTapOverlay';
-            tapOverlay.className = 'absolute inset-0 z-10 hidden items-center justify-center bg-black/60 cursor-pointer';
-            tapOverlay.innerHTML = '<span class="flex items-center gap-2 bg-bch text-black font-bold mono text-xs px-4 py-2 rounded-full"><i class="fa-solid fa-play"></i> TAP TO PLAY AD</span>';
-            tapOverlay.onclick = () => { playAdVideos(); tapOverlay.classList.add('hidden'); tapOverlay.classList.remove('flex'); };
-            const relBox = container.parentElement;
-            if(relBox){ relBox.style.position = 'relative'; relBox.appendChild(tapOverlay); }
-            setTimeout(() => { if(!settled && tapOverlay.parentElement) tapOverlay.classList.remove('hidden'), tapOverlay.classList.add('flex'); }, 3000);
-            // Chrome blocks unmuted autoplay once user activation expires —
-            // the async IMA load outlives the click. Mute the ad video so
-            // playback can start (mute button is hidden anyway).
-            const muteAdVideos = () => container.querySelectorAll('video').forEach(v => {
-              v.muted = true; v.volume = 0; v.setAttribute('muted',''); v.setAttribute('playsinline','');
-            });
-            muteAdVideos();
-            new MutationObserver(muteAdVideos).observe(container, { childList:true, subtree:true });
-            // Progress bar from IMA's ad progress API
-            _imaProgressTimer = setInterval(() => {
-              try{
-                const p = adsManager.getAdProgress?.();
-                if(p?.duration){ $('videoAdProgress').style.width = Math.min(100,(1 - p.remainingTime/p.duration)*100) + '%'; }
-              }catch(e){}
-            }, 500);
-            // If playback never starts (blocked media, dead stream) bail to fallback
-            setTimeout(() => { if(!settled){ console.log('[ads] IMA ad never started — falling back'); closeImaAd(); done(false); } }, 10000);
-          }catch(err){ console.warn('[ads] IMA init failed:', err); closeImaAd(); done(false); }
-        }));
-      });
-
-      const adsRequest = new google.ima.AdsRequest();
-      adsRequest.adTagUrl = imaAdTagUrl();
-      console.log('[ads] IMA request tag:', adsRequest.adTagUrl.slice(0, 140));
-      // Signals to the SDK/server: ad autoplays AND plays muted. These don't
-      // mute anything themselves — adsManager.setVolume(0) does that below.
-      try{ adsRequest.setAdWillAutoPlay(true); }catch(e){}
-      try{ adsRequest.setAdWillPlayMuted(true); }catch(e){}
-      try{ adsRequest.linearAdSlotWidth = 640; adsRequest.linearAdSlotHeight = 360; }catch(e){}
-      try{ adsRequest.nonLinearAdSlotWidth = 640; adsRequest.nonLinearAdSlotHeight = 150; }catch(e){}
-      adsLoader.requestAds(adsRequest);
-    });
-  }catch(e){
-    console.warn('[ads] IMA setup failed:', e);
-    _imaRequesting = false;
-    return false;
-  }
-}
+// Rewarded video ads (direct-sold inventory + GAM/IMA rewarded units) were
+// removed entirely — ad networks prohibit ads that pay users in money/crypto.
+// The admin videoAds CRUD below remains for legacy data but has no viewer.
+window.invalidateVideoAds = () => {};
 
 window.initProfileEditor = () => {
+  if(SATS_ENABLED){
   updateSatsDisplay();
   loadBtcPrices().then(updateSatsDisplay);
   const fcs = $('fiatCurrencySel');
@@ -3980,6 +3542,7 @@ window.initProfileEditor = () => {
   loadMyCashout();
   loadPayoutStats();
   loadPayoutFeed();
+  }
   const fp = $('fontPicker');
   if(fp) {
     fp.innerHTML = '';
@@ -6493,6 +6056,35 @@ async function renderInviteList(){
 window.revokeInvite = async code => { if(!confirm(`Revoke ${code}?`)) return; await updateDoc(doc(db,'invites',code), {active:false}); renderInviteList(); };
 
 // ========== MESSAGES + REACTIONS ==========
+// Member mentions (nick or handle) — Discord-style. Result is cached against
+// the membersCache/friends array identities so it only rebuilds on snapshot.
+function memberMentionMap(){
+  if(S._mmCache && S._mmCache.members === S.membersCache && S._mmCache.friends === S.friends) return S._mmCache.map;
+  const map = new Map();
+  const add = (name, uid, avatar) => {
+    if(!name || typeof name !== 'string') return;
+    name = name.trim();
+    if(name.length < 2 || name.length > 32 || /[@\n\r]/.test(name)) return;
+    if(/^(everyone|here)$/i.test(name)) return;
+    const k = name.toLowerCase();
+    if(!map.has(k)) map.set(k, {name, uid: uid || '', avatar: avatar || (uid ? userAvatar(uid) : '')});
+  };
+  (S.membersCache||[]).forEach(m => {
+    const pc = S.profileCache?.[m.uid] || {};
+    const disp = m.nick || pc.handle || m.handle || '';
+    add(disp, m.uid, pc.avatar || m.avatar);
+    const h = pc.handle || m.handle || '';
+    if(h && h !== disp) add(h, m.uid, pc.avatar || m.avatar);
+  });
+  (S.friends||[]).forEach(f => {
+    if(!f?.uid) return;
+    const disp = f.nick || f.handle || '';
+    add(disp, f.uid, f.avatar);
+    if(f.handle && f.handle !== disp) add(f.handle, f.uid, f.avatar);
+  });
+  S._mmCache = {members: S.membersCache, friends: S.friends, map};
+  return map;
+}
 function parseMentions(text){
   // Stash generated mention spans so later regexes can't re-match inside them
   const stash = [];
@@ -6507,6 +6099,21 @@ function parseMentions(text){
       const role = S.roles.find(r=>r.name===name);
       const col = role?.color || '#5865F2';
       text = text.replace(re, keep(`<span class="mention mention-role" style="color:${esc(col)};background:${esc(col)}33;border:1px solid ${esc(col)}55">@${esc(name)}</span>`));
+    }
+  }
+  // Member mentions (nick or handle) — one alternation, longest names first so
+  // "@Admin Team"-style nicks win over shorter prefixes. Clickable → profile.
+  const mmap = memberMentionMap();
+  if(mmap.size){
+    const names = [...mmap.values()].sort((a,b)=>b.name.length-a.name.length);
+    const alt = names.map(n=>n.name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
+    if(alt){
+      const re = new RegExp('@('+alt+')(?![\\w])','gi');
+      text = text.replace(re, (whole, nm) => {
+        const hit = mmap.get(String(nm).toLowerCase());
+        if(!hit) return whole;
+        return keep(`<span class="mention mention-user" data-uid="${esc(hit.uid)}" data-handle="${esc(hit.name)}" data-avatar="${esc(hit.avatar)}">@${esc(hit.name)}</span>`);
+      });
     }
   }
   text = text.replace(/@([a-zA-Z0-9_]+)/g, (m,name) => keep(`<span class="mention">@${esc(name)}</span>`));
@@ -6654,10 +6261,42 @@ function fileChipHtml(m){
   </a>`;
 }
 
+// Discord-style reply snippet rendered above a message's content. Clicking it
+// jumps to the original message. Works for channel + DM messages.
+function replyLineHtml(m, byId){
+  const orig = byId?.get(m.replyTo);
+  const rUid = m.replyUid || orig?.uid || orig?.from || null;
+  const rMember = (rUid && !S.inDMs) ? (S.membersCache||[]).find(x=>x.uid===rUid) : null;
+  const rLive = rUid ? (S.profileCache?.[rUid]||{}) : {};
+  const rName = rMember?.nick || rLive.handle || orig?.handle || m.replyHandle || 'someone';
+  const rAvatar = rLive.avatar || orig?.avatar || m.replyAvatar || (rUid ? userAvatar(rUid) : '');
+  const rColor = getMemberColor(rMember) || (rUid && rUid === S.server?.ownerUid ? '#F7931A' : null);
+  const raw = m.replySnippet || (orig ? (S.msgText?.[orig.id] ?? (typeof orig.content === 'string' ? orig.content : '')) : '');
+  const rSnippet = String(raw || '').replace(/\s+/g,' ').trim().slice(0,140);
+  return `<div class="msg-reply" onclick="jumpToMessage('${esc(String(m.replyTo||''))}')" title="Jump to original message">
+    ${rAvatar ? `<img class="msg-reply-avatar" src="${esc(rAvatar)}" alt="" loading="lazy">` : ''}
+    <i class="fa-solid fa-reply msg-reply-hook"></i>
+    <span class="msg-reply-name"${rColor ? ` style="color:${esc(rColor)}"` : ''}>${esc(rName)}</span>
+    ${rSnippet ? `<span class="msg-reply-snippet">${esc(rSnippet)}</span>` : ''}
+  </div>`;
+}
+window.jumpToMessage = (id) => {
+  const el = document.querySelector(`#msgFeed [data-mid="${String(id).replace(/["\\]/g,'')}"]`);
+  if(!el){
+    const pill = $('newMsgPill');
+    if(pill){ pill.textContent = 'Original message not loaded'; pill.style.display='block'; setTimeout(()=>pill.style.display='none', 1800); }
+    return;
+  }
+  el.scrollIntoView({behavior:'smooth', block:'center'});
+  el.classList.remove('msg-flash'); void el.offsetWidth; el.classList.add('msg-flash');
+  setTimeout(()=>el.classList.remove('msg-flash'), 1700);
+};
+
 async function renderMsgs(msgs){
   const feed = $('msgFeed'); feed.innerHTML = '';
   if(!msgs.length){ feed.innerHTML = '<div class="text-center py-12 text-slate-600 mono text-xs">No messages yet.</div>'; return; }
   await resolveProfiles(msgs.map(m => m.uid));
+  const msgById = new Map(msgs.map(x => [x.id, x]));
   let lastDay = '';
   for (const m of msgs) {
     // Discord-style date divider whenever the day changes (e.g. after midnight)
@@ -6746,7 +6385,7 @@ async function renderMsgs(msgs){
     div.innerHTML = `
       <div class="relative shrink-0 avatar-wrapper msg-avatar-wrap cursor-pointer"
            onclick="showUserProfile(event,'${esc(m.uid)}','${esc(displayHandle)}','${esc(displayAvatar)}')"
-           oncontextmenu="showMessageContext(event,'${esc(m.id)}','${esc(displayHandle)}','${esc(contentStr.replace(/'/g,"").slice(0,80))}')">
+           oncontextmenu="showMessageContext(event,'${esc(m.id)}','${esc(displayHandle)}','${esc(contentStr.replace(/'/g,"").slice(0,80))}','${esc(m.uid)}','${esc(displayAvatar)}')">
         <img src="${esc(displayAvatar)}" class="rounded-full object-cover" style="${avatarStyle}">
         ${renderStatusDot(live)}
       </div>
@@ -6758,15 +6397,13 @@ async function renderMsgs(msgs){
           ${isNewMember(m.uid)?'<span class="new-member-leaf" title="New member (joined within the last week)"><i class="fa-solid fa-seedling"></i></span>':''}
           ${isOwner?'<span class="badge-owner">OWNER</span>':''}
           <span class="text-[10px] text-slate-600 mono">${shortTime(m.ts)}${m.edited?' <span class="italic">(edited)</span>':''}</span>
-          <button onclick="startReply('${esc(m.id)}','${esc(displayHandle)}','${esc(contentStr.slice(0,80))}')" class="hidden group-hover:inline text-slate-500 hover:text-bch text-[11px] ml-1" title="Reply"><i class="fa-solid fa-reply"></i></button>
+          <button onclick="startReply('${esc(m.id)}','${esc(displayHandle)}','${esc(contentStr.slice(0,80))}','${esc(m.uid)}','${esc(displayAvatar)}')" class="hidden group-hover:inline text-slate-500 hover:text-bch text-[11px] ml-1" title="Reply"><i class="fa-solid fa-reply"></i></button>
           <button onclick="showReactionPicker(event,'${esc(m.id)}')" class="hidden group-hover:inline text-slate-500 hover:text-bch text-[11px] ml-1" title="Add reaction"><i class="fa-regular fa-face-smile"></i></button>
           <button onclick="pinMessage('${esc(m.id)}','${esc(contentStr.replace(/'/g,"").slice(0,150))}','${esc(displayHandle)}')" class="hidden group-hover:inline text-slate-500 hover:text-bch text-[11px] ml-1" title="Pin Message"><i class="fa-solid fa-thumbtack"></i></button>
           ${m.uid === S.user?.uid || S.canManage ? `<button onclick="startEditMsg('${esc(m.id)}')" class="hidden group-hover:inline text-slate-500 hover:text-bch text-[11px] ml-1" title="Edit Message"><i class="fa-solid fa-pen"></i></button>` : ''}
           ${m.uid === S.user?.uid || S.canManage ? `<button onclick="deleteChannelMessage('${esc(m.id)}')" class="hidden group-hover:inline text-red-500 text-[10px] ml-auto" title="Delete Message"><i class="fa-solid fa-trash"></i></button>` : ''}
         </div>
-        ${m.replyTo ? `<div class="text-[10px] text-slate-500 mb-1 flex items-center gap-1">
-          <i class="fa-solid fa-reply"></i> replying to <span class="text-bch">${esc(m.replyHandle || 'someone')}</span>
-        </div>` : ''}
+        ${m.replyTo ? replyLineHtml(m, msgById) : ''}
         <div class="msg-content text-xs text-slate-200 mt-0.5 break-words leading-relaxed">${contentHtml}</div>
         ${reactHtml}
       </div>`;
@@ -7143,7 +6780,9 @@ async function actuallySendMessage(content, imageUrl, audioUrl, fileMeta){
         fileSize: fileMeta?.size || null,
         ts: Date.now(),
         replyTo: S.replyingTo ? S.replyingTo.msgId : null,
-        replyHandle: S.replyingTo ? S.replyingTo.handle : null
+        replyHandle: S.replyingTo ? S.replyingTo.handle : null,
+        replyUid: S.replyingTo ? S.replyingTo.uid : null,
+        replySnippet: S.replyingTo ? S.replyingTo.preview : null
       };
       console.log('Sending DM message:', messageData);
       await addDoc(collection(db,'dms',dmId,'messages'), messageData);
@@ -7166,7 +6805,9 @@ async function actuallySendMessage(content, imageUrl, audioUrl, fileMeta){
     fileUrl: fileMeta?.url || null, fileName: fileMeta?.name || null, fileSize: fileMeta?.size || null,
     reactions: {}, ts: Date.now(),
     replyTo: S.replyingTo ? S.replyingTo.msgId : null,
-    replyHandle: S.replyingTo ? S.replyingTo.handle : null
+    replyHandle: S.replyingTo ? S.replyingTo.handle : null,
+    replyUid: S.replyingTo ? S.replyingTo.uid : null,
+    replySnippet: S.replyingTo ? S.replyingTo.preview : null
   };
   
   // Sign message with post-quantum signature
@@ -7232,16 +6873,18 @@ window.playAudioMsg = (url, aid) => {
 
 S.replyingTo = null;
 
-window.startReply = (msgId, handle, preview) => {
-  S.replyingTo = { msgId, handle, preview };
+window.startReply = (msgId, handle, preview, uid, avatar) => {
+  S.replyingTo = { msgId, handle, preview, uid: uid || null, avatar: avatar || null };
   const bar = document.getElementById('replyBar');
   if (bar) {
+    const av = avatar || (uid ? (S.profileCache?.[uid]?.avatar || userAvatar(uid)) : '');
     bar.innerHTML = `
-      <div class="flex items-center gap-2 text-xs text-slate-400 px-3 py-1.5 bg-dark-800 border-b border-dark-700">
-        <i class="fa-solid fa-reply text-bch"></i>
-        Replying to <strong class="text-white">${esc(handle)}</strong>
-        <span class="truncate opacity-60">${esc(preview)}</span>
-        <button onclick="cancelReply()" class="ml-auto text-slate-500 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      <div class="flex items-center gap-2 text-xs text-slate-400 px-3 py-1.5 bg-dark-800/70 border border-dark-700 rounded-lg mb-1.5">
+        ${av ? `<img src="${esc(av)}" class="w-5 h-5 rounded-full object-cover shrink-0" alt="">` : ''}
+        <i class="fa-solid fa-reply text-bch shrink-0"></i>
+        <span class="shrink-0">Replying to <strong class="text-white">@${esc(handle)}</strong></span>
+        ${preview ? `<span class="truncate opacity-60 min-w-0">${esc(preview)}</span>` : ''}
+        <button onclick="cancelReply()" class="ml-auto text-slate-500 hover:text-white shrink-0"><i class="fa-solid fa-xmark"></i></button>
       </div>`;
     bar.classList.remove('hidden');
   }
@@ -7535,11 +7178,11 @@ window.copyMsgText = (msgId) => {
   navigator.clipboard.writeText(txt).catch(()=>{});
 };
 window.copyMsgId = (msgId) => { navigator.clipboard.writeText(msgId).catch(()=>{}); };
-window.showMessageContext = (e, msgId, handle, content) => {
+window.showMessageContext = (e, msgId, handle, content, uid, avatar) => {
   e.preventDefault(); e.stopPropagation();
   const menu = $('ctxMenu');
   menu.innerHTML = `
-    <div class="ctx-item" onclick="startReply('${esc(msgId)}', '${esc(handle)}', '${esc(content.replace(/'/g,"").slice(0,80))}');hideCtx()"><i class="fa-solid fa-reply w-4"></i> Reply</div>
+    <div class="ctx-item" onclick="startReply('${esc(msgId)}', '${esc(handle)}', '${esc(content.replace(/'/g,"").slice(0,80))}', '${esc(uid||'')}','${esc(avatar||'')}');hideCtx()"><i class="fa-solid fa-reply w-4"></i> Reply</div>
     <div class="ctx-item" onclick="copyMsgText('${esc(msgId)}');hideCtx()"><i class="fa-solid fa-copy w-4"></i> Copy Text</div>
     <div class="ctx-item" onclick="copyMsgId('${esc(msgId)}');hideCtx()"><i class="fa-solid fa-fingerprint w-4"></i> Copy Message ID</div>
     ${S.canManage ? `<div class="ctx-item text-red-400" onclick="deleteChannelMessage('${esc(msgId)}');hideCtx()"><i class="fa-solid fa-trash w-4"></i> Delete</div>` : ''}
@@ -8185,6 +7828,7 @@ function loadDms(targetUid){
       feed.innerHTML = `<div class="text-center py-12 text-slate-600 mono text-xs">This is the beginning of your direct message history with <strong>${esc(S.dmTarget?.handle || 'User')}</strong>.</div>`;
       return;
     }
+    const dmById = new Map(msgs.map(x => [x.id, x]));
     let lastDay = '';
     for (const m of msgs) {
       // Discord-style date divider whenever the day changes (e.g. after midnight)
@@ -8240,8 +7884,8 @@ function loadDms(targetUid){
     const editBtn = mine ? `<button onclick="startEditMsg('${m.id}')" class="ml-1 text-slate-500 hover:text-bch text-[10px]" title="Edit Message"><i class="fa-solid fa-pen"></i></button>` : '';
     const editedMark = m.edited ? ' <span class="italic">(edited)</span>' : '';
     const dmContentStr = String(content||'');
-    const replyBtn = `<button onclick="startReply('${m.id}','${esc((m.handle||'User').replace(/'/g,''))}','${esc(dmContentStr.replace(/'/g,'').slice(0,80))}')" class="hidden group-hover:inline text-slate-400 hover:text-bch mr-1 align-middle" title="Reply"><i class="fa-solid fa-reply"></i></button>`;
-    const replyLine = m.replyTo ? `<div class="text-[9px] text-slate-400 mb-1 flex items-center gap-1"><i class="fa-solid fa-reply"></i><span class="truncate">replying to ${esc(m.replyHandle||'someone')}</span></div>` : '';
+    const replyBtn = `<button onclick="startReply('${m.id}','${esc((m.handle||'User').replace(/'/g,''))}','${esc(dmContentStr.replace(/'/g,'').slice(0,80))}','${esc(m.from||'')}','${esc(m.avatar||'')}')" class="hidden group-hover:inline text-slate-400 hover:text-bch mr-1 align-middle" title="Reply"><i class="fa-solid fa-reply"></i></button>`;
+    const replyLine = m.replyTo ? replyLineHtml(m, dmById) : '';
 
     div.dataset.mid = m.id;
     div.innerHTML = `<div class="max-w-[70%] px-3 py-2 rounded-xl text-xs ${mine?'bg-bch/20 text-bch-bright':'bg-dark-800 text-slate-200'} group">${replyLine}<div class="msg-content">${contentHtml}</div><div class="text-[9px] text-slate-500 mt-1 ${mine?'text-right':''}">${replyBtn}${shortTime(m.ts)}${editedMark}${editBtn}${deleteBtn}</div></div>`;
@@ -9003,6 +8647,7 @@ window.adminDeleteImage = async id => {
 
 // ===== DIRECT-SOLD VIDEO ADS (admin inventory) =====
 window.loadVideoAds = async () => {
+  if(!SATS_ENABLED) return;
   const el = $('videoAdList'); if(!el) return;
   el.innerHTML = '<p class="text-[10px] text-slate-500 py-2">Loading…</p>';
   let snap;
@@ -9035,6 +8680,7 @@ window.loadVideoAds = async () => {
 };
 
 window.addVideoAd = async () => {
+  if(!SATS_ENABLED) return;
   const videoUrl = ($('adVideoUrlInput').value || '').trim();
   if(!videoUrl || !/^https?:\/\//.test(videoUrl)) return alert('Enter a valid http(s) video URL');
   try{
@@ -9053,16 +8699,19 @@ window.addVideoAd = async () => {
 };
 
 window.toggleVideoAd = async (id, activate) => {
+  if(!SATS_ENABLED) return;
   try{ await updateDoc(doc(db,'videoAds',id), {active: activate}); }
   catch(e){ return alert('Update failed: ' + e.message); }
   invalidateVideoAds(); loadVideoAds();
 };
 window.markVideoAdPaid = async id => {
+  if(!SATS_ENABLED) return;
   if(!confirm('Mark this advertiser as paid? Their view counter stays for records.')) return;
   await updateDoc(doc(db,'videoAds',id), {paid: true, paidAt: Date.now()});
   loadVideoAds();
 };
 window.deleteVideoAd = async id => {
+  if(!SATS_ENABLED) return;
   if(!confirm('Delete this ad?')) return;
   await deleteDoc(doc(db,'videoAds',id));
   invalidateVideoAds(); loadVideoAds();
@@ -9070,6 +8719,7 @@ window.deleteVideoAd = async id => {
 
 // ===== CASHOUT ADMIN + BLOCKCHAIN WATCHER =====
 window.loadCashouts = async () => {
+  if(!SATS_ENABLED) return;
   const el = $('cashoutList'); if(!el) return;
   el.innerHTML = '<p class="text-[10px] text-slate-500 py-2">Loading…</p>';
   try{
@@ -9104,6 +8754,7 @@ window.loadCashouts = async () => {
 };
 
 window.approveCashout = async id => {
+  if(!SATS_ENABLED) return;
   try{ await updateDoc(doc(db,'cashouts',id), {status:'approved', updatedAt:Date.now()}); }
   catch(e){ return alert('Approve failed: ' + e.message); }
   checkPayouts(false);
@@ -9113,6 +8764,7 @@ window.approveCashout = async id => {
 // Manual "Mark paid" for non-BTC payouts (PayPal/Cash App) — no chain to watch,
 // admin confirms they sent it. Mirrors the watcher's totals + public feed writes.
 window.markCashoutPaid = async id => {
+  if(!SATS_ENABLED) return;
   const snap = await getDoc(doc(db,'cashouts',id)); if(!snap.exists()) return;
   const c = snap.data();
   if(c.status !== 'approved') return alert('Only approved cashouts can be marked paid.');
@@ -9139,6 +8791,7 @@ window.markCashoutPaid = async id => {
 };
 
 window.denyCashout = async id => {
+  if(!SATS_ENABLED) return;
   const snap = await getDoc(doc(db,'cashouts',id)); if(!snap.exists()) return;
   const c = snap.data();
   const note = prompt(`Deny ${c.handle || 'user'}'s cashout of ${c.amountSats} sats?\nReason (optional, shown to user):`, '') ?? '';
@@ -9159,6 +8812,7 @@ window.denyCashout = async id => {
 };
 
 window.savePayoutAddress = async () => {
+  if(!SATS_ENABLED) return;
   const addr = ($('payoutAddrInput')?.value || '').trim();
   if(!satAddrRe.test(addr)) return alert('Enter a valid Bitcoin address.');
   try{ await setDoc(doc(db,'config','site'), {payoutBtcAddress: addr}, {merge:true}); }
@@ -9171,6 +8825,7 @@ let _cashoutWatchIv = null;
 // marks approved cashouts paid. Runs on the admin's browser — best practice is
 // server-side, but this keeps everything client-side for now.
 window.checkPayouts = async (manual) => {
+  if(!SATS_ENABLED) return;
   const addr = ($('payoutAddrInput')?.value || '').trim() || (await (async()=>{ try{ const s = await getDoc(doc(db,'config','site')); return s.exists()? s.data().payoutBtcAddress||'' : ''; }catch(e){ return ''; } })());
   if(!addr){ if(manual) alert('Set and save your Bitcoin payout address first.'); return; }
   let snap;
@@ -9605,8 +9260,11 @@ document.addEventListener('DOMContentLoaded', () => {
   loadRemember();
   setupTypingInput();
   applyChatTheme();
-  // Spoiler click-to-reveal (delegated — keeps generated HTML attribute-free)
+  // Spoiler click-to-reveal + mention click-to-profile (delegated — keeps
+  // generated HTML attribute-free)
   document.addEventListener('click', e => {
+    const mu = e.target.closest?.('.mention-user');
+    if(mu){ if(mu.dataset.uid) window.showUserProfile(e, mu.dataset.uid, mu.dataset.handle, mu.dataset.avatar); return; }
     const s = e.target.closest?.('.md-spoiler');
     if(s) s.classList.toggle('revealed');
   });
@@ -9862,9 +9520,129 @@ function showSelfTyping(isTyping, forceHide = false) {
   }
 }
 
+// ===== @MENTION AUTOCOMPLETE (Discord-style) =====
+// Typing @ in the composer opens a member/role picker above the input.
+// Arrow keys navigate, Enter/Tab inserts, Escape closes.
+let _mentionItems = [], _mentionSel = 0, _mentionRange = null;
+function mentionCandidates(q){
+  const out = [];
+  const lc = String(q||'').toLowerCase();
+  const hit = s => !lc || String(s||'').toLowerCase().includes(lc);
+  if(!S.inDMs){
+    if(hit('everyone')) out.push({kind:'tag', insert:'@everyone ', label:'everyone', sub:'Mention everyone', icon:'fa-solid fa-users', color:'#FEE75C'});
+    if(hit('here')) out.push({kind:'tag', insert:'@here ', label:'here', sub:'Mention online members', icon:'fa-solid fa-users-viewfinder', color:'#FEE75C'});
+  }
+  (S.roles||[]).forEach(r => {
+    if(r?.name && hit(r.name)) out.push({kind:'role', insert:'@'+r.name+' ', label:r.name, sub:'Role', icon:'fa-solid fa-shield-halved', color:r.color||'#5865F2'});
+  });
+  const seen = new Set();
+  const pushUser = (uid, disp, handle, avatar) => {
+    if(!uid || !disp) return;
+    if(!(hit(disp) || (handle && hit(handle)))) return;
+    const key = String(disp).toLowerCase();
+    if(seen.has(key)) return;
+    seen.add(key);
+    out.push({kind:'user', insert:'@'+disp+' ', label:disp, sub:(handle && handle!==disp) ? '@'+handle : 'Member', uid, avatar:avatar||userAvatar(uid)});
+  };
+  if(S.inDMs && S.dmTarget){
+    const t = S.dmTarget, uid = typeof t==='string' ? t : t.uid;
+    const pc = S.profileCache?.[uid] || {};
+    const h = (typeof t==='object' && t.handle) || pc.handle || 'User';
+    pushUser(uid, h, h, (typeof t==='object' ? t.avatar : null) || pc.avatar);
+  }else{
+    (S.membersCache||[]).forEach(m => {
+      const pc = S.profileCache?.[m.uid] || {};
+      const disp = m.nick || pc.handle || m.handle || 'User';
+      const handle = pc.handle || m.handle || disp;
+      pushUser(m.uid, disp, handle, pc.avatar || m.avatar);
+    });
+  }
+  return out.slice(0, 30);
+}
+function renderMentionMenu(){
+  const menu = $('mentionMenu'); if(!menu) return;
+  menu.innerHTML = _mentionItems.map((it,i) => `
+    <div class="mention-item ${i===_mentionSel?'sel':''}" data-i="${i}">
+      ${it.kind==='user'
+        ? `<img src="${esc(it.avatar)}" class="w-6 h-6 rounded-full object-cover shrink-0" alt="" loading="lazy">`
+        : `<span class="mention-item-icon" style="color:${esc(it.color||'#fff')}"><i class="${esc(it.icon||'fa-solid fa-at')}"></i></span>`}
+      <span class="mention-item-label">${esc(it.label)}</span>
+      <span class="mention-item-sub">${esc(it.sub||'')}</span>
+    </div>`).join('');
+}
+function hideMentionMenu(){
+  _mentionItems = []; _mentionSel = 0; _mentionRange = null;
+  const menu = $('mentionMenu'); if(menu) menu.classList.add('hidden');
+}
+function updateMentionMenu(){
+  const menu = $('mentionMenu'), input = $('chatInput');
+  if(!menu || !input) return;
+  const pos = input.selectionStart ?? input.value.length;
+  const before = input.value.slice(0, pos);
+  // Discord-style trigger: @ at start of input or right after whitespace/bracket
+  const m = before.match(/(^|[\s(\[{])@([^\n@]{0,32})$/);
+  if(!m){ hideMentionMenu(); return; }
+  const query = m[2] || '';
+  _mentionItems = mentionCandidates(query);
+  if(!_mentionItems.length){ hideMentionMenu(); return; }
+  _mentionSel = 0;
+  _mentionRange = {start: pos - query.length - 1, end: pos};
+  const r = input.getBoundingClientRect();
+  menu.style.left = Math.max(8, r.left) + 'px';
+  menu.style.width = Math.min(r.width, 420) + 'px';
+  menu.style.top = 'auto';
+  menu.style.bottom = (window.innerHeight - r.top + 6) + 'px';
+  renderMentionMenu();
+  menu.classList.remove('hidden');
+}
+function pickMention(i){
+  const it = _mentionItems[i]; const input = $('chatInput');
+  if(!it || !input || !_mentionRange) return;
+  input.setRangeText(it.insert, _mentionRange.start, _mentionRange.end, 'end');
+  hideMentionMenu();
+  input.dispatchEvent(new Event('input', {bubbles:true}));
+  input.focus();
+}
+function setupMentionMenu(){
+  const input = $('chatInput');
+  if(!input || input.dataset.mentionInit) return;
+  input.dataset.mentionInit = '1';
+  const menu = $('mentionMenu');
+  input.addEventListener('input', updateMentionMenu);
+  input.addEventListener('keyup', e => {
+    if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) updateMentionMenu();
+  });
+  input.addEventListener('click', updateMentionMenu);
+  input.addEventListener('blur', () => setTimeout(hideMentionMenu, 150));
+  input.addEventListener('keydown', e => {
+    const open = menu && !menu.classList.contains('hidden') && _mentionItems.length;
+    if(open){
+      if(e.key === 'ArrowDown'){ e.preventDefault(); _mentionSel = (_mentionSel+1) % _mentionItems.length; renderMentionMenu(); return; }
+      if(e.key === 'ArrowUp'){ e.preventDefault(); _mentionSel = (_mentionSel-1+_mentionItems.length) % _mentionItems.length; renderMentionMenu(); return; }
+      if(e.key === 'Enter' || e.key === 'Tab'){ e.preventDefault(); pickMention(_mentionSel); return; }
+      if(e.key === 'Escape'){ e.preventDefault(); hideMentionMenu(); return; }
+    }
+    if(e.key === 'Escape' && S.replyingTo){ e.preventDefault(); window.cancelReply(); }
+  });
+  if(menu){
+    menu.addEventListener('mousedown', e => e.preventDefault()); // keep input focused
+    menu.addEventListener('click', e => {
+      const item = e.target.closest?.('.mention-item');
+      if(item){ pickMention(+item.dataset.i); }
+    });
+    menu.addEventListener('mousemove', e => {
+      const item = e.target.closest?.('.mention-item');
+      if(item && +item.dataset.i !== _mentionSel){ _mentionSel = +item.dataset.i; renderMentionMenu(); }
+    });
+  }
+  window.addEventListener('resize', hideMentionMenu);
+  document.addEventListener('scroll', hideMentionMenu, true);
+}
+
 function setupTypingInput() {
   const input = $('chatInput');
   if (!input) return;
+  setupMentionMenu();
 
   input.addEventListener('input', () => {
     if (input.value.trim().length > 0) {
@@ -9892,6 +9670,7 @@ function setupTypingInput() {
   const form = $('msgForm');
   if (form) {
     form.addEventListener('submit', () => {
+      hideMentionMenu();
       // Clear the self-typing timer and hide indicator immediately
       if (typingTimer) {
         clearTimeout(typingTimer);
@@ -10074,21 +9853,14 @@ document.querySelectorAll('[id^="modal-"]').forEach(m => {
   let clickTarget = null;
   m.addEventListener('mousedown', e => { if(e.button !== 0){ clickTarget = null; return; } clickTarget = e.target; });
   m.addEventListener('mouseup', e => {
-    // Left-click on backdrop dismisses — EXCEPT the ad modal, which only
-    // closes via its own buttons (right-click must never kill a playing ad)
-    if(e.button === 0 && e.target === m && clickTarget === m && m.id !== 'modal-videoAd') m.classList.add('hidden');
+    // Left-click on backdrop dismisses the modal
+    if(e.button === 0 && e.target === m && clickTarget === m) m.classList.add('hidden');
     clickTarget = null;
   });
 });
 document.addEventListener('keydown', e => {
   if(e.key === 'Escape'){
-    // Never let Escape dismiss the ad modal mid-play — the video keeps
-    // playing audio otherwise. closeVideoAd handles teardown properly.
-    const va = $('modal-videoAd');
-    const v = $('rewardedVideo');
-    const adPlaying = (v && v.src && !v.paused && !_videoAdFinished) || _imaActive;
-    if(va && !va.classList.contains('hidden') && adPlaying) return;
-    document.querySelectorAll('[id^="modal-"]').forEach(m => { if(m.id !== 'modal-videoAd') m.classList.add('hidden'); });
+    document.querySelectorAll('[id^="modal-"]').forEach(m => m.classList.add('hidden'));
     hideCtx();
   }
 });
