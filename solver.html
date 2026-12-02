@@ -128,7 +128,7 @@ async function renderMine(){
     if(m.name)$('idname').value=m.name;
     if(m.email!=null)$('idemail').value=m.email||'';
     const s=m.stats||{};
-    $('mycard').innerHTML=`<b style="color:var(--acc)">${m.name}</b> — rank by seeds · chunks <b>${s.chunks||0}</b> · seeds <b>${fmt(s.seeds||0)}</b> (${s.share||0}% of swarm) · best pmax <b>${s.best_pmax?s.best_pmax.toFixed(3):'–'}</b> · ${s.online?'● online':'○ idle'}<br><span class="muted">first seen ${tstr(m.first_seen)} · resubmit to change email</span>`;
+    $('mycard').innerHTML=`<b style="color:var(--acc)">${m.name}</b>${m.email?` · ${m.email}`:''} — rank by seeds · chunks <b>${s.chunks||0}</b> · seeds <b>${fmt(s.seeds||0)}</b> (${s.share||0}% of swarm) · best pmax <b>${s.best_pmax?s.best_pmax.toFixed(3):'–'}</b> · ${s.online?'● online':'○ idle'}<br><span class="muted">first seen ${tstr(m.first_seen)} · resubmit to change email</span>`;
     $('mycard').style.display='block';
   }catch(e){/* token stale */}
 }
