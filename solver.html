@@ -62,9 +62,24 @@
   <div class="card"><div class="v" id="c-hits">0</div><div class="k">flagged hits</div></div>
 </div>
 
-<div class="panel"><h2>lanes — 6 reducers × 2³² each</h2><div id="lanes"></div></div>
+<div class="panel"><h2>lanes — S2 tail + 6 reducers × 2³²</h2><div id="lanes"></div></div>
 
-<div class="panel"><h2>swarm workers</h2><div class="workers" id="workers"><span class="muted">waiting…</span></div></div>
+<div class="panel"><h2>solver leaderboard — all-time</h2>
+  <table id="lb"><tr><th>#</th><th>solver</th><th>email</th><th>machine</th><th>status</th><th>chunks</th><th>seeds</th><th>share</th><th>best pmax</th><th>last seen</th></tr>
+  <tr><td colspan="10" class="muted">waiting…</td></tr></table>
+</div>
+
+<div class="panel"><h2>claim your solver tag</h2>
+  <div class="joinbox">
+    <div class="muted">Pick a name + optional email — it's yours forever on the leaderboard. Same name+email on any machine = same solver. Change your email anytime by resubmitting.</div>
+    <div style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap">
+      <input id="idname" placeholder="solver name" size="20">
+      <input id="idemail" placeholder="email (optional)" size="24">
+      <button onclick="claim()">Claim / update</button>
+    </div>
+    <div id="mycard" class="muted" style="display:none"></div>
+  </div>
+</div>
 
 <div class="panel"><h2>join the swarm</h2>
   <div class="joinbox">
@@ -73,7 +88,7 @@
     <code id="cmd-unix">curl -sL https://raw.githubusercontent.com/ProfessorJ17/lp2-swarm/main/join.sh | bash -s -- SERVER_URL</code>
     <div class="muted">Windows (PowerShell):</div>
     <code id="cmd-win">irm https://raw.githubusercontent.com/ProfessorJ17/lp2-swarm/main/join.ps1 -OutFile $env:TEMP\lp2join.ps1; &amp; $env:TEMP\lp2join.ps1 -Server SERVER_URL</code>
-    <div class="muted">Or manually: download worker.py, run <b>python worker.py --server SERVER_URL</b> — it downloads the engine, compiles, self-tests, and starts grinding. Press Ctrl+C to leave; your lease requeues automatically.</div>
+    <div class="muted">Or manually: download worker.py, run <b>python worker.py --server SERVER_URL --name YOURTAG --email you@mail.com</b> — it downloads the engine, compiles, self-tests, and starts grinding. Press Ctrl+C to leave; your lease requeues automatically.</div>
   </div>
 </div>
 
@@ -81,7 +96,7 @@
 
 <script>
 // ====== EDIT THIS ONE LINE before uploading to GitHub Pages ======
-const DEFAULT_SERVER = '';   // e.g. 'https://xxx.trycloudflare.com' or your VPS URL
+const DEFAULT_SERVER = 'https://lp2.caimeo-ai.online';   // coordinator URL (named Cloudflare tunnel)
 // ==================================================================
 const $=id=>document.getElementById(id);
 let SRV=localStorage.getItem('lp2srv')||DEFAULT_SERVER;
@@ -92,6 +107,32 @@ function eta(s){if(s==null)return'–';s=Math.round(s);if(s<60)return s+'s';if(s
 function tstr(t){return t?new Date(t*1000).toLocaleTimeString():'–';}
 
 async function jget(p){const r=await fetch(SRV+p);if(!r.ok)throw 0;return r.json();}
+async function jpost(p,d){const r=await fetch(SRV+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});const j=await r.json().catch(()=>({}));if(!r.ok)throw j;return j;}
+
+let MY=null; try{MY=JSON.parse(localStorage.getItem('lp2id')||'null');}catch(e){}
+async function claim(){
+  const name=$('idname').value.trim(), email=$('idemail').value.trim();
+  if(!name){$('mycard').textContent='enter a name first';$('mycard').style.display='block';return;}
+  try{
+    const r=await jpost('/register',{name,email:email||null});
+    MY={token:r.token,name:r.name,email:r.email};
+    localStorage.setItem('lp2id',JSON.stringify(MY));
+    $('mycard').textContent='claimed: '+r.name+(r.email?' · '+r.email:'')+' — token saved in this browser. Use the same name+email in the join script on each machine.';
+    $('mycard').style.display='block'; tick();
+  }catch(e){$('mycard').textContent='claim failed: '+(e&&e.error||'server unreachable');$('mycard').style.display='block';}
+}
+async function renderMine(){
+  if(!MY||!MY.token)return;
+  try{
+    const m=await jget('/me?token='+MY.token);
+    if(m.name)$('idname').value=m.name;
+    if(m.email!=null)$('idemail').value=m.email||'';
+    const s=m.stats||{};
+    $('mycard').innerHTML=`<b style="color:var(--acc)">${m.name}</b> — rank by seeds · chunks <b>${s.chunks||0}</b> · seeds <b>${fmt(s.seeds||0)}</b> (${s.share||0}% of swarm) · best pmax <b>${s.best_pmax?s.best_pmax.toFixed(3):'–'}</b> · ${s.online?'● online':'○ idle'}<br><span class="muted">first seen ${tstr(m.first_seen)} · resubmit to change email</span>`;
+    $('mycard').style.display='block';
+  }catch(e){/* token stale */}
+}
+
 async function tick(){
   if(!SRV){$('conn').textContent='set coordinator URL above';return;}
   try{
@@ -102,19 +143,22 @@ async function tick(){
     $('c-rate').textContent=fmt(s.rate_seeds_s);
     $('c-eta').textContent=eta(s.eta_s);
     const wl=Object.entries(s.workers||{});
-    $('c-workers').textContent=wl.filter(([n,w])=>w.online).length+' / '+wl.length;
+    $('c-workers').textContent=wl.filter(([n,w])=>w.online).length+' / '+wl.length+(s.solvers?' · '+s.solvers+' solvers':'');
     $('c-hits').textContent=s.hits||0;
     $('hitbar').style.display=s.hits?'block':'none';
     $('lanes').innerHTML=Object.entries(s.lanes).map(([k,l])=>
       `<div class="lane"><div class="lbl"><span>${k} · ${l.reducer} · ${l.done?'':'pending'} ${l.done}/${l.total}</span><span>${l.pct}%</span></div>
        <div class="track"><div class="fill ${l.pct>=100?'done':''}" style="width:${l.pct}%"></div></div></div>`).join('');
-    $('workers').innerHTML=wl.length?wl.map(([n,w])=>{
-      const sp=w.specs||{};
-      return `<div class="wk"><span class="dot ${w.online?'on':'off'}"></span><span class="nm">${n}</span>
-        <div class="sp">${sp.cpu||'?'} threads · ${sp.os||'?'} · ${sp.ram||''}</div>
-        <div>chunks <b>${w.chunks}</b> · seeds <b>${fmt(w.seeds)}</b>${w.best_pmax?` · best <b>${w.best_pmax.toFixed(2)}</b>`:''}</div>
-        <div class="sp">seen ${tstr(w.last_seen)} ${w.online?'· online':'· idle'}</div></div>`;
-    }).join(''):'<span class="muted">no workers yet</span>';
+    $('lb').innerHTML='<tr><th>#</th><th>solver</th><th>email</th><th>machine</th><th>status</th><th>chunks</th><th>seeds</th><th>share</th><th>best pmax</th><th>last seen</th></tr>'+
+      (wl.length?wl.map(([n,w])=>{
+        const sp=w.specs||{};
+        const mach=[sp.cpu?sp.cpu+'c':'',sp.os?sp.os.split(' ')[0]:'',sp.ram||''].filter(Boolean).join(' · ')||'–';
+        return `<tr><td>${w.rank}</td><td><b style="color:var(--acc)">${n}</b></td><td>${w.email||'–'}</td><td class="muted">${mach}</td>
+          <td><span class="dot ${w.online?'on':'off'}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${w.online?'var(--grn)':'var(--dim)'}"></span> ${w.online?'online':'idle'}</td>
+          <td>${w.chunks}</td><td>${fmt(w.seeds)}</td><td>${w.share||0}%</td>
+          <td>${w.best_pmax?w.best_pmax.toFixed(3):'–'}</td><td>${tstr(w.last_seen)}</td></tr>`;
+      }).join(''):'<tr><td colspan="10" class="muted">no workers yet — be the first</td></tr>');
+    renderMine();
     const feed=await jget('/feed?n=40');
     $('feed').innerHTML='<tr><th>time</th><th>chunk</th><th>worker</th><th>lane</th><th>best pmax</th><th>cands</th><th>elapsed</th></tr>'+
       feed.slice().reverse().map(r=>`<tr><td>${tstr(r.t)}</td><td>${r.chunk}</td><td>${r.worker}</td><td>${r.lane}</td><td><b>${(r.best_pmax||0).toFixed(3)}</b></td><td>${r.n_candidates||0}</td><td>${r.elapsed_s||'–'}s</td></tr>`).join('');
