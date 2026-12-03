@@ -76,7 +76,7 @@
 <div class="panel"><h2>lanes — S2 tail + 6 reducers × 2³²</h2><div id="lanes"></div></div>
 
 <div class="panel"><h2>solver leaderboard — all-time</h2>
-  <table id="lb"><tr><th>#</th><th>solver</th><th>email</th><th>machine</th><th>status</th><th>chunks</th><th>seeds</th><th>share</th><th>vs top</th><th></th>best pmax</th><th>last seen</th></tr>
+  <table id="lb"><tr><th>#</th><th>solver</th><th>email</th><th>machine</th><th>status</th><th>chunks</th><th>seeds</th><th>speed</th><th>share</th><th>vs top</th><th></th>best pmax</th><th>last seen</th></tr>
   <tr><td colspan="10" class="muted">waiting…</td></tr></table>
 </div>
 
@@ -243,15 +243,15 @@ async function tick(){
     $('lanes').innerHTML=Object.entries(s.lanes).map(([k,l])=>
       `<div class="lane"><div class="lbl"><span>${k} · ${l.reducer} · ${l.done?'':'pending'} ${l.done}/${l.total}</span><span>${l.pct}%</span></div>
        <div class="track"><div class="fill ${l.pct>=100?'done':''}" style="width:${l.pct}%"></div></div></div>`).join('');
-    $('lb').innerHTML='<tr><th>#</th><th>solver</th><th>email</th><th>machine</th><th>status</th><th>chunks</th><th>seeds</th><th>share</th><th>vs top</th><th>best pmax</th><th>last seen</th></tr>'+
+    $('lb').innerHTML='<tr><th>#</th><th>solver</th><th>email</th><th>machine</th><th>status</th><th>chunks</th><th>seeds</th><th>speed</th><th>share</th><th>vs top</th><th>best pmax</th><th>last seen</th></tr>'+
       (wl.length?wl.map(([n,w])=>{
         const sp=w.specs||{};
-        const mach=[sp.cpu_name|| (sp.cpu?sp.cpu+'c':''),sp.os?sp.os.split(' ')[0]:'',sp.ram||''].filter(Boolean).join(' · ')||'–';
+        const mach=sp.device||[sp.cpu_name|| (sp.cpu?sp.cpu+'c':''),sp.os?sp.os.split(' ')[0]:'',sp.ram||''].filter(Boolean).join(' · ')||'–';
         return `<tr><td>${w.rank}</td><td><b style="color:var(--acc)">${n}</b></td><td>${w.email||'–'}</td><td class="muted">${mach}</td>
           <td><span class="dot ${w.online?'on':'off'}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${w.online?'var(--grn)':'var(--dim)'}"></span> ${w.online?'online':'idle'}</td>
-          <td>${w.chunks}</td><td>${fmt(w.seeds)}</td><td>${w.share||0}%</td><td><b>${w.rel||0}%</b></td>
+          <td>${w.chunks}</td><td>${fmt(w.seeds)}</td><td>${w.rate_s?fmt(w.rate_s)+'/s':'–'}</td><td>${w.share||0}%</td><td><b>${w.rel||0}%</b></td>
           <td>${w.best_pmax?w.best_pmax.toFixed(3):'–'}</td><td>${tstr(w.last_seen)}</td></tr>`;
-      }).join(''):'<tr><td colspan="11" class="muted">no workers yet — be the first</td></tr>');
+      }).join(''):'<tr><td colspan="12" class="muted">no workers yet — be the first</td></tr>');
     renderMine();
     const feed=await jget('/feed?n=40');
     $('feed').innerHTML='<tr><th>time</th><th>chunk</th><th>worker</th><th>lane</th><th>best pmax</th><th>cands</th><th>elapsed</th></tr>'+

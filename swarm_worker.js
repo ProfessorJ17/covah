@@ -29,6 +29,22 @@ function fmt(n) {
   if (n >= 1e3) return (n / 1e3).toFixed(1) + "k";
   return "" + Math.round(n);
 }
+function deviceStr() {
+  const ua = (typeof navigator !== "undefined" && navigator.userAgent) || "";
+  let os = "device", br = "browser";
+  if (/Android/i.test(ua)) os = "Android";
+  else if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
+  else if (/Windows/i.test(ua)) os = "Windows";
+  else if (/Mac OS X|Macintosh/i.test(ua)) os = "macOS";
+  else if (/Linux/i.test(ua)) os = "Linux";
+  if (/Edg\//.test(ua)) br = "Edge";
+  else if (/OPR\/|Opera/i.test(ua)) br = "Opera";
+  else if (/Firefox\//.test(ua)) br = "Firefox";
+  else if (/Chrome\//.test(ua)) br = "Chrome";
+  else if (/Safari\//.test(ua)) br = "Safari";
+  const model = (ua.match(/\(([^)]*)\)/) || [])[1] || "";
+  return os + " · " + br + (model ? " · " + model.split(";")[0].trim() : "");
+}
 
 async function fetchBuf(url) {
   const r = await fetch(url);
@@ -145,7 +161,7 @@ async function runChunk(lease) {
   let rdFiles = {}, done = false, slices = 0, lastSeeds = -1, stall = 0, rep = null;
   let lastSliceErr = null;
   while (!done && !STOP && slices < MAX_SLICES) {
-    const mod = await spawnModule(rdName, rdFiles, planJson);
+    let mod = await spawnModule(rdName, rdFiles, planJson);
     try {
       mod.callMain(["--data", "engine.dat", "--plan", "/plan.json",
                     "--run-dir", rdName, "--threads", "1",
@@ -168,7 +184,8 @@ async function runChunk(lease) {
         const h = harvest(read, rdName);
         rep = {
           chunk_id: lease.id, token: CFG.token, worker: CFG.name,
-          specs: { os: "browser-wasm", cpu: 1, ram: "wasm", python: "js" },
+          specs: { os: "browser-wasm", cpu: 1, ram: "wasm", python: "js",
+                   device: deviceStr() },
           best_pmax: h.best_pmax, best_word: h.best_word,
           n_candidates: h.n_candidates, flagged: h.flagged,
           candidates: h.candidates.slice(0, 2000),
