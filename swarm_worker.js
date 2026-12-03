@@ -19,6 +19,13 @@ let wasmBinary = null;   // grind27.wasm bytes (passed to every Module)
 
 function log(m) { postMessage({ type: "log", msg: m }); }
 function status(m) { postMessage({ type: "status", msg: m }); }
+function fmt(n) {
+  if (n == null) return "–";
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + "k";
+  return "" + Math.round(n);
+}
 
 async function fetchBuf(url) {
   const r = await fetch(url);
@@ -68,11 +75,25 @@ function harvest(FS, rd) {
   return out;
 }
 
+const SLICE_S = 1200;        // engine seconds per callMain slice
+const MAX_SLICES = 90;       // ~30 h hard cap per chunk
+
+function readStatus(FS, rd) {
+  for (const p of [rd + "/STATUS.json", rd + "/STATUS.json.tmp"]) {
+    try {
+      const t = FS.readFile(p, { encoding: "utf8" });
+      try { return JSON.parse(t); }
+      catch (e) { return JSON.parse(t.replace(/\\(?!["\\/bfnrtu])/g, "\\\\")); }
+    } catch (e) {}
+  }
+  return null;
+}
+
 async function runChunk(lease) {
   const t0 = Date.now();
-  status("running " + lease.id + " (" + lease.lane + ") — wasm chunk, ~15-40 min");
-  let mod = await createMod({ noInitialRun: true, wasmBinary,
-                              print: () => {}, printErr: () => {} });
+  status("running " + lease.id + " (" + lease.lane + ") — wasm, sliced");
+  const mod = await createMod({ noInitialRun: true, wasmBinary,
+                                print: () => {}, printErr: () => {} });
   try {
     const FS = mod.FS;
     FS.writeFile("/engine.dat", CFG.engineDat);
@@ -86,8 +107,31 @@ async function runChunk(lease) {
       cand_bar: lease.cand_bar, claim_bar: lease.claim_bar,
     };
     FS.writeFile("/plan.json", JSON.stringify(plan));
-    const rc = mod.callMain(["--data", "engine.dat", "--plan", "/plan.json",
-                             "--run-dir", rd, "--threads", "1"]);
+
+    // time-sliced: each callMain runs --seconds SLICE_S then checkpoints;
+    // re-calling resumes from STATUS.json in the same MEMFS. Between slices
+    // we renew the lease so slow devices never lose the chunk.
+    let done = false, slices = 0, lastSeeds = -1, stall = 0;
+    while (!done && !STOP && slices < MAX_SLICES) {
+      mod.callMain(["--data", "engine.dat", "--plan", "/plan.json",
+                    "--run-dir", rd, "--threads", "1",
+                    "--seconds", String(SLICE_S)]);
+      slices++;
+      const st = readStatus(FS, rd);
+      const agg = (st && st.aggregate) || {};
+      const lanesDone = (st && st.lanes_completed) || [];
+      done = lanesDone.includes(lease.id) || (agg.lane_coverage_fraction || 0) >= 0.9999999;
+      const sd = agg.seeds_done || 0;
+      status(lease.id + " slice " + slices + " — " +
+             ((agg.lane_coverage_fraction || 0) * 100).toFixed(1) + "% · " +
+             fmt(sd) + " seeds");
+      if (sd === lastSeeds) stall++; else { stall = 0; lastSeeds = sd; }
+      if (!done && stall >= 3) break;   // no progress 3 slices — bail to report
+      if (!done && !STOP) {
+        try { await api("/renew", { token: CFG.token, chunk_id: lease.id, minutes: 45 }); }
+        catch (e) { log("renew failed: " + e + " — continuing anyway"); }
+      }
+    }
     const h = harvest(FS, rd);
     const rep = {
       chunk_id: lease.id, token: CFG.token, worker: CFG.name,
@@ -98,14 +142,14 @@ async function runChunk(lease) {
       elapsed_s: Math.round((Date.now() - t0) / 100) / 10,
       seeds_done: h.seeds_done,
     };
-    if (rc !== 0 || h.seeds_done <= 0) {
+    if (!done || h.seeds_done <= 0) {
       rep.failed = true;
-      rep.error = "wasm engine rc=" + rc + " seeds_done=" + h.seeds_done;
+      rep.error = "wasm incomplete: done=" + done + " slices=" + slices +
+                  " seeds_done=" + h.seeds_done;
     }
     return rep;
   } finally {
-    // drop the instance — wasm memory is reclaimed by GC; fresh state next chunk
-    mod = null;
+    mod = null;   // drop instance — wasm memory reclaimed by GC
   }
 }
 
@@ -113,7 +157,7 @@ async function loop() {
   let chunks = 0;
   while (!STOP) {
     let lease;
-    try { lease = await api("/lease?token=" + encodeURIComponent(CFG.token)); }
+    try { lease = await api("/lease?token=" + encodeURIComponent(CFG.token) + "&minutes=360"); }
     catch (e) { log("lease error: " + e); await new Promise(r => setTimeout(r, 30000)); continue; }
     if (!lease || !lease.id) { status("no work — retrying in 60s"); await new Promise(r => setTimeout(r, 60000)); continue; }
     let rep;
