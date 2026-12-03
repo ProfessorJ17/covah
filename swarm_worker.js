@@ -122,7 +122,6 @@ async function spawnModule(rdName, rdFiles, writePlan) {
   for (const n of Object.keys(rdFiles)) FS.writeFile(rdName + "/" + n, rdFiles[n]);
   return mod;
 }
-}
 
 async function runChunk(lease) {
   const t0 = Date.now();
