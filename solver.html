@@ -89,7 +89,10 @@
     <code id="cmd-unix">curl -sL https://raw.githubusercontent.com/ProfessorJ17/lp2-swarm/main/join.sh | bash -s -- SERVER_URL</code>
     <div class="muted">Windows (PowerShell):</div>
     <code id="cmd-win">Set-ExecutionPolicy -Scope Process Bypass -Force; irm https://raw.githubusercontent.com/ProfessorJ17/lp2-swarm/main/join.ps1 -OutFile $env:TEMP\lp2join.ps1; &amp; $env:TEMP\lp2join.ps1 -Server SERVER_URL</code>
-    <div class="muted">Or manually: download worker.py, run <b>python worker.py --server SERVER_URL --name YOURTAG --email you@mail.com</b> — it downloads the engine, compiles, self-tests, and starts grinding. Press Ctrl+C to leave; your lease requeues automatically.</div>
+    <div class="muted">Or manually — no script needed, just Python (works if PowerShell blocks .ps1 files):</div>
+    <code id="cmd-manual">irm https://raw.githubusercontent.com/ProfessorJ17/lp2-swarm/main/worker.py -OutFile $env:TEMP\lp2worker.py</code>
+    <code>python $env:TEMP\lp2worker.py --server SERVER_URL --name YOURTAG --email you@mail.com</code>
+    <div class="muted">It downloads the engine, compiles, self-tests, and starts grinding. Press Ctrl+C to leave; your lease requeues automatically.</div>
   </div>
 </div>
 
