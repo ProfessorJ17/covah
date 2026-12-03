@@ -43,10 +43,11 @@ async function api(path, data) {
   try { return JSON.parse(body); } catch (e) { return {}; }
 }
 
-/* ---- harvest engine outputs from MEMFS (mirrors worker.py) ---- */
-function harvest(FS, rd) {
+/* ---- harvest engine outputs (mirrors worker.py) ---- */
+// `read` returns file text or null — works on MEMFS or a carried snapshot
+function harvest(read, rd) {
   const out = { best_pmax: 0, best_word: null, n_candidates: 0, flagged: [], candidates: [], seeds_done: 0 };
-  const readIf = (p) => { try { return FS.readFile(p, { encoding: "utf8" }); } catch (e) { return null; } };
+  const readIf = (p) => read(p);
   const stName = readIf(rd + "/STATUS.json.tmp") !== null ? rd + "/STATUS.json.tmp" : rd + "/STATUS.json";
   const stTxt = readIf(stName);
   if (stTxt) {
@@ -76,81 +77,120 @@ function harvest(FS, rd) {
 }
 
 const SLICE_S = 1200;        // engine seconds per callMain slice
-const MAX_SLICES = 90;       // ~30 h hard cap per chunk
+function parseJsonLenient(t) {
+  try { return JSON.parse(t); }
+  catch (e) { return JSON.parse(t.replace(/\\(?!["\\/bfnrtu])/g, "\\\\")); }
+}
 
-function readStatus(FS, rd) {
-  for (const p of [rd + "/STATUS.json", rd + "/STATUS.json.tmp"]) {
+// snapshot every file in rd/ so the next fresh Module can resume from it
+function snapshotRD(FS, rd) {
+  const files = {};
+  let names = [];
+  try { names = FS.readdir(rd); } catch (e) { return files; }
+  for (const n of names) {
     try {
-      const t = FS.readFile(p, { encoding: "utf8" });
-      try { return JSON.parse(t); }
-      catch (e) { return JSON.parse(t.replace(/\\(?!["\\/bfnrtu])/g, "\\\\")); }
+      const st = FS.stat(rd + "/" + n);
+      if (FS.isDir(st.mode)) continue;
+      files[n] = FS.readFile(rd + "/" + n);   // Uint8Array
     } catch (e) {}
   }
-  return null;
+  return files;
+}
+
+function statusFromSnap(rdFiles) {
+  const t = rdFiles["STATUS.json"] || rdFiles["STATUS.json.tmp"];
+  if (!t) return null;
+  try { return parseJsonLenient(new TextDecoder().decode(t)); } catch (e) { return null; }
+}
+
+async function spawnModule(rdName, rdFiles, writePlan) {
+  // this emscripten build has no wasmBinary config — feed it the bytes via
+  // the instantiateWasm hook instead (avoids any locateFile/MIME issues)
+  const mod = await createMod({ noInitialRun: true,
+    instantiateWasm: (info, recv) => {
+      WebAssembly.instantiate(wasmBinary, info)
+        .then(r => recv(r.instance))
+        .catch(e => postMessage({ type: "error", msg: "wasm instantiate: " + e }));
+    },
+    print: () => {}, printErr: () => {} });
+  const FS = mod.FS;
+  FS.writeFile("/engine.dat", CFG.engineDat);
+  FS.writeFile("/panel_lm.f32", CFG.panel);
+  FS.writeFile("/english_quadgrams.txt", CFG.qgrams);
+  FS.mkdir(rdName);
+  if (writePlan) FS.writeFile("/plan.json", writePlan);
+  for (const n of Object.keys(rdFiles)) FS.writeFile(rdName + "/" + n, rdFiles[n]);
+  return mod;
+}
 }
 
 async function runChunk(lease) {
   const t0 = Date.now();
   status("running " + lease.id + " (" + lease.lane + ") — wasm, sliced");
-  let mod = await createMod({ noInitialRun: true, wasmBinary,
-                                print: () => {}, printErr: () => {} });
-  try {
-    const FS = mod.FS;
-    FS.writeFile("/engine.dat", CFG.engineDat);
-    FS.writeFile("/panel_lm.f32", CFG.panel);
-    FS.writeFile("/english_quadgrams.txt", CFG.qgrams);
-    const rd = "/rd_" + lease.id.replace(/[^A-Za-z0-9_-]/g, "_");
-    FS.mkdir(rd);
-    const plan = {
-      lane: lease.id, reducer: lease.reducer, relation: lease.relation,
-      offset: lease.offset || 0, from: lease.seed_start, to: lease.seed_end,
-      cand_bar: lease.cand_bar, claim_bar: lease.claim_bar,
-    };
-    FS.writeFile("/plan.json", JSON.stringify(plan));
+  const rdName = "/rd_" + lease.id.replace(/[^A-Za-z0-9_-]/g, "_");
+  const planJson = JSON.stringify({
+    lane: lease.id, reducer: lease.reducer, relation: lease.relation,
+    offset: lease.offset || 0, from: lease.seed_start, to: lease.seed_end,
+    cand_bar: lease.cand_bar, claim_bar: lease.claim_bar,
+  });
 
-    // time-sliced: each callMain runs --seconds SLICE_S then checkpoints;
-    // re-calling resumes from STATUS.json in the same MEMFS. Between slices
-    // we renew the lease so slow devices never lose the chunk.
-    let done = false, slices = 0, lastSeeds = -1, stall = 0;
-    while (!done && !STOP && slices < MAX_SLICES) {
+  // The C runtime can't re-enter main (NVEC mismatch), so each slice gets a
+  // FRESH Module; the run-dir is snapshotted out and restored so the engine
+  // resumes from STATUS.json exactly like a restarted native worker.
+  let rdFiles = {}, done = false, slices = 0, lastSeeds = -1, stall = 0, rep = null;
+  while (!done && !STOP && slices < MAX_SLICES) {
+    const mod = await spawnModule(rdName, rdFiles, planJson);
+    try {
       mod.callMain(["--data", "engine.dat", "--plan", "/plan.json",
-                    "--run-dir", rd, "--threads", "1",
+                    "--run-dir", rdName, "--threads", "1",
                     "--seconds", String(SLICE_S)]);
-      slices++;
-      const st = readStatus(FS, rd);
+      rdFiles = snapshotRD(mod.FS, rdName);
+      const st = statusFromSnap(rdFiles);
       const agg = (st && st.aggregate) || {};
-      const lanesDone = (st && st.lanes_completed) || [];
-      done = lanesDone.includes(lease.id) || (agg.lane_coverage_fraction || 0) >= 0.9999999;
+      done = ((st && st.lanes_completed) || []).includes(lease.id) ||
+             (agg.lane_coverage_fraction || 0) >= 0.9999999;
       const sd = agg.seeds_done || 0;
-      status(lease.id + " slice " + slices + " — " +
+      status(lease.id + " slice " + (slices + 1) + " — " +
              ((agg.lane_coverage_fraction || 0) * 100).toFixed(1) + "% · " +
              fmt(sd) + " seeds");
       if (sd === lastSeeds) stall++; else { stall = 0; lastSeeds = sd; }
-      if (!done && stall >= 3) break;   // no progress 3 slices — bail to report
-      if (!done && !STOP) {
-        try { await api("/renew", { token: CFG.token, chunk_id: lease.id, minutes: 45 }); }
-        catch (e) { log("renew failed: " + e + " — continuing anyway"); }
+      if (done) {
+        const read = (p) => {
+          const b = rdFiles[p.slice(rdName.length + 1)];
+          return b ? new TextDecoder().decode(b) : null;
+        };
+        const h = harvest(read, rdName);
+        rep = {
+          chunk_id: lease.id, token: CFG.token, worker: CFG.name,
+          specs: { os: "browser-wasm", cpu: 1, ram: "wasm", python: "js" },
+          best_pmax: h.best_pmax, best_word: h.best_word,
+          n_candidates: h.n_candidates, flagged: h.flagged,
+          candidates: h.candidates.slice(0, 2000),
+          elapsed_s: Math.round((Date.now() - t0) / 100) / 10,
+          seeds_done: h.seeds_done,
+        };
       }
+    } catch (e) {
+      log("slice " + (slices + 1) + " exception: " + (e && e.message || e));
+    } finally {
+      mod = null;   // drop instance — wasm memory reclaimed by GC
     }
-    const h = harvest(FS, rd);
-    const rep = {
-      chunk_id: lease.id, token: CFG.token, worker: CFG.name,
-      specs: { os: "browser-wasm", cpu: 1, ram: "wasm", python: "js" },
-      best_pmax: h.best_pmax, best_word: h.best_word,
-      n_candidates: h.n_candidates, flagged: h.flagged,
-      candidates: h.candidates.slice(0, 2000),
-      elapsed_s: Math.round((Date.now() - t0) / 100) / 10,
-      seeds_done: h.seeds_done,
-    };
-    if (!done || h.seeds_done <= 0) {
-      rep.failed = true;
-      rep.error = "wasm incomplete: done=" + done + " slices=" + slices +
-                  " seeds_done=" + h.seeds_done;
+    slices++;
+    if (!done && !STOP && stall < 3) {
+      try { await api("/renew", { token: CFG.token, chunk_id: lease.id, minutes: 45 }); }
+      catch (e) { log("renew failed: " + e + " — continuing anyway"); }
     }
-    return rep;
-  } finally {
-    mod = null;   // drop instance — wasm memory reclaimed by GC
   }
+  if (!rep) {
+    rep = { chunk_id: lease.id, token: CFG.token, worker: CFG.name,
+            failed: true, error: "wasm incomplete: done=" + done +
+            " slices=" + slices + " stall=" + stall };
+  } else if (!done || rep.seeds_done <= 0) {
+    rep.failed = true;
+    rep.error = "wasm incomplete: done=" + done + " slices=" + slices +
+                " seeds_done=" + rep.seeds_done;
+  }
+  return rep;
 }
 
 async function loop() {
