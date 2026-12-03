@@ -143,6 +143,7 @@ async function runChunk(lease) {
   // FRESH Module; the run-dir is snapshotted out and restored so the engine
   // resumes from STATUS.json exactly like a restarted native worker.
   let rdFiles = {}, done = false, slices = 0, lastSeeds = -1, stall = 0, rep = null;
+  let lastSliceErr = null;
   while (!done && !STOP && slices < MAX_SLICES) {
     const mod = await spawnModule(rdName, rdFiles, planJson);
     try {
@@ -176,7 +177,8 @@ async function runChunk(lease) {
         };
       }
     } catch (e) {
-      log("slice " + (slices + 1) + " exception: " + (e && e.message || e));
+      lastSliceErr = String(e && e.message || e).slice(0, 300);
+      log("slice " + (slices + 1) + " exception: " + lastSliceErr);
     } finally {
       mod = null;   // drop instance — wasm memory reclaimed by GC
     }
@@ -190,6 +192,7 @@ async function runChunk(lease) {
     rep = { chunk_id: lease.id, token: CFG.token, worker: CFG.name,
             failed: true, error: ("wasm incomplete: done=" + done +
             " slices=" + slices + " stall=" + stall +
+            (lastSliceErr ? " | exc: " + lastSliceErr : "") +
             " | engine: " + engTail(6)).slice(0, 950) };
   } else if (!done || rep.seeds_done <= 0) {
     rep.failed = true;
