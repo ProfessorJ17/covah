@@ -183,7 +183,7 @@ async function runChunk(lease) {
         };
         const h = harvest(read, rdName);
         rep = {
-          chunk_id: lease.id, token: CFG.token, worker: CFG.name,
+          chunk_id: lease.id, part: lease.part, token: CFG.token, worker: CFG.name,
           specs: { os: "browser-wasm", cpu: 1, ram: "wasm", python: "js",
                    device: deviceStr() },
           best_pmax: h.best_pmax, best_word: h.best_word,
@@ -206,7 +206,7 @@ async function runChunk(lease) {
     }
   }
   if (!rep) {
-    rep = { chunk_id: lease.id, token: CFG.token, worker: CFG.name,
+    rep = { chunk_id: lease.id, part: lease.part, token: CFG.token, worker: CFG.name,
             failed: true, error: ("wasm incomplete: done=" + done +
             " slices=" + slices + " stall=" + stall +
             (lastSliceErr ? " | exc: " + lastSliceErr : "") +
@@ -224,13 +224,13 @@ async function loop() {
   let chunks = 0;
   while (!STOP) {
     let lease;
-    try { lease = await api("/lease?token=" + encodeURIComponent(CFG.token) + "&minutes=360"); }
+    try { lease = await api("/lease?token=" + encodeURIComponent(CFG.token) + "&minutes=360&small=1"); }
     catch (e) { log("lease error: " + e); await new Promise(r => setTimeout(r, 30000)); continue; }
     if (!lease || !lease.id) { status("no work — retrying in 60s"); await new Promise(r => setTimeout(r, 60000)); continue; }
     let rep;
     try { rep = await runChunk(lease); }
     catch (e) {
-      rep = { chunk_id: lease.id, token: CFG.token, worker: CFG.name,
+      rep = { chunk_id: lease.id, part: lease.part, token: CFG.token, worker: CFG.name,
               failed: true, error: ("wasm exception: " + (e && e.message || e)).slice(0, 300) };
     }
     try { await api("/report", rep); } catch (e) { log("report failed: " + e + " — lease will requeue"); }

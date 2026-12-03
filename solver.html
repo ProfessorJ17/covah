@@ -60,7 +60,7 @@
 <div class="panel" id="survpanel" style="display:none;margin-bottom:14px">
   <h2>⚠ flagged survivors — pending adjudication</h2>
   <p class="muted" style="margin:4px 0 10px">These seeds cleared the C-engine claim bar and are <b>auto-adjudicated on arrival</b> by the Python gate (panel-R36 clause-1 + held-out recovery now; full <code>hitfn20</code> 3-clause when the R19 panel model is available). Most flagged seeds are statistical near-misses — "rejected · near-miss" is the expected outcome.</p>
-  <table id="surv"><tr><th>time</th><th>chunk</th><th>lane</th><th>worker</th><th>seed</th><th>pmax</th><th>claim bar</th><th>status</th></tr></table>
+  <table id="surv"><tr><th>time</th><th>chunk</th><th>lane</th><th>worker</th><th>seed</th><th>pmax</th><th>claim bar</th><th>decoded preview</th><th>status</th></tr></table>
 </div>
 
 <div class="cards">
@@ -158,7 +158,7 @@ function bwStart(){
   if(!MY||!MY.token){bwLog('claim a solver tag first (the box above)');return;}
   if(BW){bwLog('already running');return;}
   try{
-    BW=new Worker('swarm_worker.js?v=3');   // ?v= busts the 10-min HTTP cache
+    BW=new Worker('swarm_worker.js?v=4');   // ?v= busts the 10-min HTTP cache
     BW.onmessage=e=>{const m=e.data||{};
       if(m.type==='log'||m.type==='status')bwLog(m.msg||'');
       else if(m.type==='chunk'){BWCHUNKS++;
@@ -196,7 +196,7 @@ async function renderMine(){
     if(m.email!=null)$('idemail').value=m.email||'';
     const s=m.stats||{};
     const rel=window.TOPSEEDS?Math.round(100*(s.seeds||0)/window.TOPSEEDS*10)/10:0;
-    $('mycard').innerHTML=`<b style="color:var(--acc)">${m.name}</b>${m.email?` · ${m.email}`:''} — rank by seeds · chunks <b>${s.chunks||0}</b> · seeds <b>${fmt(s.seeds||0)}</b> (${s.share||0}% of swarm · <b>${rel}%</b> of top solver) · best pmax <b>${s.best_pmax?s.best_pmax.toFixed(3):'–'}</b> · <span style="color:var(--grn)">● connected</span>${s.online?' · <span style="color:var(--grn)">grinding now</span>':' · worker idle'}<br><span class="muted">first seen ${tstr(m.first_seen)} · resubmit to change email</span>`;
+    $('mycard').innerHTML=`<b style="color:var(--acc)">${m.name}</b>${m.email?` · ${m.email}`:''} — rank by seeds · chunks <b>${s.chunks||0}</b> · seeds <b>${fmt(s.seeds||0)}</b> (${s.share||0}% of swarm · <b>${rel}%</b> of top solver) · best pmax <b>${s.best_pmax?s.best_pmax.toFixed(3):'–'}</b> · speed <b>${s.rate_s!=null?fmt(s.rate_s)+'/s':'–'}</b> · <span style="color:var(--grn)">● connected</span>${s.online?' · <span style="color:var(--grn)">grinding now</span>':' · worker idle'}<br><span class="muted">first seen ${tstr(m.first_seen)} · resubmit to change email</span>`;
     $('mycard').style.display='block';
   }catch(e){/* token stale */}
 }
@@ -221,7 +221,7 @@ async function tick(){
     const surv=await jget('/survivors');
     if(surv.length){
       $('survpanel').style.display='block';
-      $('surv').innerHTML='<tr><th>time</th><th>chunk</th><th>lane</th><th>worker</th><th>seed</th><th>pmax</th><th>claim bar</th><th>status</th></tr>'+
+      $('surv').innerHTML='<tr><th>time</th><th>chunk</th><th>lane</th><th>worker</th><th>seed</th><th>pmax</th><th>claim bar</th><th>decoded preview</th><th>status</th></tr>'+
         surv.map(r=>{
           const f=r.flagged||{};
           return (f.hits||[]).map(h=>{
@@ -236,7 +236,9 @@ async function tick(){
               else {st=v.status||v.mode||'adjudicated';}
             }
             const why=v&&v.reason?` title="${String(v.reason).replace(/"/g,'&quot;')}"`:'';
-            return `<tr${why}><td>${tstr(r.t)}</td><td>${r.chunk}</td><td>${r.lane||f.lane||'–'}</td><td>${r.worker||'–'}</td><td><code>${h.seed}</code></td><td><b>${(h.pmax||0).toFixed(4)}</b></td><td>${(f.claim_bar||0).toFixed(4)}</td><td class="${cls}">${st}</td></tr>`;
+            const pv=(v&&v.translit_head)||'';
+            const pvs=pv?`<td class="muted" style="font-family:monospace;font-size:11px;max-width:300px;white-space:normal;word-break:break-all" title="${pv.replace(/"/g,'&quot;')}">${pv.slice(0,90)}</td>`:'<td class="muted">–</td>';
+            return `<tr${why}><td>${tstr(r.t)}</td><td>${r.chunk}</td><td>${r.lane||f.lane||'–'}</td><td>${r.worker||'–'}</td><td><code>${h.seed}</code></td><td><b>${(h.pmax||0).toFixed(4)}</b></td><td>${(f.claim_bar||0).toFixed(4)}</td>${pvs}<td class="${cls}">${st}</td></tr>`;
           }).join('');
         }).join('');
     }else $('survpanel').style.display='none';
@@ -249,7 +251,7 @@ async function tick(){
         const mach=sp.device||[sp.cpu_name|| (sp.cpu?sp.cpu+'c':''),sp.os?sp.os.split(' ')[0]:'',sp.ram||''].filter(Boolean).join(' · ')||'–';
         return `<tr><td>${w.rank}</td><td><b style="color:var(--acc)">${n}</b></td><td>${w.email||'–'}</td><td class="muted">${mach}</td>
           <td><span class="dot ${w.online?'on':'off'}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${w.online?'var(--grn)':'var(--dim)'}"></span> ${w.online?'online':'idle'}</td>
-          <td>${w.chunks}</td><td>${fmt(w.seeds)}</td><td>${w.rate_s?fmt(w.rate_s)+'/s':'–'}</td><td>${w.share||0}%</td><td><b>${w.rel||0}%</b></td>
+          <td>${w.chunks}</td><td>${fmt(w.seeds)}</td><td>${w.rate_s!=null?fmt(w.rate_s)+'/s':'–'}</td><td>${w.share||0}%</td><td><b>${w.rel||0}%</b></td>
           <td>${w.best_pmax?w.best_pmax.toFixed(3):'–'}</td><td>${tstr(w.last_seen)}</td></tr>`;
       }).join(''):'<tr><td colspan="12" class="muted">no workers yet — be the first</td></tr>');
     renderMine();
