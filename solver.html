@@ -106,6 +106,18 @@
   </div>
 </div>
 
+<div class="panel"><h2>browser worker — zero install, works on phones</h2>
+  <div class="joinbox">
+    <div class="muted">Your browser <i>is</i> the worker — no downloads, no compiler, works on Android/iOS/desktop. It fetches the WASM engine once (~2&nbsp;MB), then grinds seed chunks in this tab. Single-threaded (~10–30k seeds/s); each chunk takes ~15–40&nbsp;min. <b>Keep the tab open</b> — if it closes mid-chunk the lease auto-requeues, nothing is lost. Claim a solver tag above first so your chunks count on the leaderboard.</div>
+    <div id="bwstatus" class="muted" style="margin:6px 0">idle</div>
+    <div style="display:flex;gap:8px;margin:4px 0;flex-wrap:wrap">
+      <button id="bwgo" onclick="bwStart()">▶ start browser worker</button>
+      <button id="bwstop" onclick="bwStop()" disabled>■ stop</button>
+    </div>
+    <div id="bwlog" class="muted" style="font-size:12px;max-height:140px;overflow:auto;white-space:pre-wrap"></div>
+  </div>
+</div>
+
 <div class="panel"><h2>how this works &amp; what happens next</h2>
 <details><summary class="muted" style="cursor:pointer">the full pipeline — click to expand</summary>
 <div class="expl">
@@ -138,6 +150,31 @@ function tstr(t){return t?new Date(t*1000).toLocaleTimeString():'–';}
 
 async function jget(p){const r=await fetch(SRV+p);if(!r.ok)throw 0;return r.json();}
 async function jpost(p,d){const r=await fetch(SRV+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});const j=await r.json().catch(()=>({}));if(!r.ok)throw j;return j;}
+
+// ===== browser (WASM) worker =====
+let BW=null, BWCHUNKS=0;
+function bwLog(m){const el=$('bwlog');el.textContent=(el.textContent+m+'\n').slice(-6000);el.scrollTop=el.scrollHeight;}
+function bwStart(){
+  if(!MY||!MY.token){bwLog('claim a solver tag first (the box above)');return;}
+  if(BW){bwLog('already running');return;}
+  try{
+    BW=new Worker('swarm_worker.js');
+    BW.onmessage=e=>{const m=e.data||{};
+      if(m.type==='log'||m.type==='status')bwLog(m.msg||'');
+      else if(m.type==='chunk'){BWCHUNKS++;
+        bwLog('✓ '+m.chunk+' ('+m.lane+') pmax '+(m.best_pmax||0).toFixed(3)+' · '+fmt(m.seeds_done)+' seeds'+(m.failed?' · FAILED (requeued)':'')+' · total '+m.total);}
+      else if(m.type==='error')bwLog('ERROR: '+m.msg);
+      else if(m.type==='stopped'){BW=null;$('bwgo').disabled=false;$('bwstop').disabled=true;
+        $('bwstatus').textContent='stopped · '+BWCHUNKS+' chunks this session';}
+    };
+    BW.onerror=e=>bwLog('worker error: '+(e.message||e));
+    BW.postMessage({type:'start',server:SRV,token:MY.token,name:MY.name});
+    $('bwgo').disabled=true;$('bwstop').disabled=false;
+    $('bwstatus').textContent='starting for '+MY.name+' @ '+SRV+' …';
+    bwLog('starting WASM worker as '+MY.name);
+  }catch(e){bwLog('cannot start: '+e+' — needs a browser with WebAssembly + Web Workers (all modern browsers; iOS 14.5+).');}
+}
+function bwStop(){if(BW){BW.postMessage({type:'stop'});bwLog('stop requested — finishes the current chunk, then exits');}}
 
 let MY=null; try{MY=JSON.parse(localStorage.getItem('lp2id')||'null');}catch(e){}
 async function claim(){
