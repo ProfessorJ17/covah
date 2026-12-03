@@ -96,6 +96,24 @@
   </div>
 </div>
 
+<div class="panel"><h2>how this works &amp; what happens next</h2>
+<details><summary class="muted" style="cursor:pointer">the full pipeline — click to expand</summary>
+<div class="joinbox" style="margin-top:8px">
+<b>What your CPU is doing.</b> Each chunk = 16.7 million candidate seeds. For every seed the engine generates the keystream a Python&nbsp;2.7 <code>random</code> module would produce, decrypts the LP2 page candidate, and scores how "runic-English" the result looks (custom panel-R36 fitness model, calibrated on the actual cipher's spelling quirks). Wrong seeds score ~5-7; the claim bar is 7.634 — calibrated so random noise essentially never crosses it.
+<br><br>
+<b>The funnel.</b> Seeds → engine screen (fast C) → candidates logged → <b>flagged hits</b> → Python adjudicator (<code>hitfn20</code>, the gate of record) → confirmed hit or rejected. The C engine is deliberately conservative: it would rather over-report candidates than miss the true seed. Most candidates die at adjudication — that's normal, ~150k logged so far.
+<br><br>
+<b>If a hit confirms:</b> we extract the keystream, decrypt LP2 deterministically, verify the runic plaintext, then use the recovered structure for the next stage — the decrypted text itself defines the next hunt (e.g. the "page that hashes to it" mechanic from the AN END recovery).
+<br><br>
+<b>If a lane finishes with 0 hits:</b> that's a <i>clean falsification</i> — the entire seed space for that PRNG/reducer/offset combo is proven empty, which is real scientific progress. The coordinator then auto-loads the next lane family: PHP <code>mt_rand</code>, offset&nbsp;≠&nbsp;0 cells, other PRNG kernels. Your chunks always count toward whichever lane is live.
+<br><br>
+<b>Honest odds.</b> This works <i>if</i> Cicada used one of the PRNG families in our lane space. If the true cipher is something else, every lane returns a verified null and we move to the next family. Either outcome moves the cryptanalysis forward — a hit gives us the key, a null closes a door permanently.
+<br><br>
+<b>Integrity.</b> Results are verified server-side: impossible-fast reports are rejected, failed engines requeue automatically, and every chunk's seed range is unique — no double-counting, no fake coverage. The leaderboard only counts real completed chunks.
+</div>
+</details>
+</div>
+
 <div class="panel"><h2>recent chunk reports</h2><table id="feed"><tr><th>time</th><th>chunk</th><th>worker</th><th>lane</th><th>best pmax</th><th>cands</th><th>elapsed</th></tr></table></div>
 
 <script>
