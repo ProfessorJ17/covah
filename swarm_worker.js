@@ -16,6 +16,9 @@ let CFG = null;          // {server, token, name, engineDat, panel, qgrams}
 let STOP = false;
 let createMod = null;    // emscripten module factory (set by init)
 let wasmBinary = null;   // grind27.wasm bytes (passed to every Module)
+let engLog = [];         // ring buffer of engine stdout/stderr for diagnostics
+function engCap(s) { engLog.push(String(s)); if (engLog.length > 300) engLog.shift(); }
+function engTail(n) { return engLog.slice(-n).join(" | ").slice(0, 900); }
 
 function log(m) { postMessage({ type: "log", msg: m }); }
 function status(m) { postMessage({ type: "status", msg: m }); }
@@ -77,6 +80,8 @@ function harvest(read, rd) {
 }
 
 const SLICE_S = 1200;        // engine seconds per callMain slice
+const MAX_SLICES = 90;       // ~30 h hard cap per chunk
+
 function parseJsonLenient(t) {
   try { return JSON.parse(t); }
   catch (e) { return JSON.parse(t.replace(/\\(?!["\\/bfnrtu])/g, "\\\\")); }
@@ -112,7 +117,8 @@ async function spawnModule(rdName, rdFiles, writePlan) {
         .then(r => recv(r.instance))
         .catch(e => postMessage({ type: "error", msg: "wasm instantiate: " + e }));
     },
-    print: () => {}, printErr: () => {} });
+    print: (...a) => engCap(a.join(" ")),
+    printErr: (...a) => engCap("ERR " + a.join(" ")) });
   const FS = mod.FS;
   FS.writeFile("/engine.dat", CFG.engineDat);
   FS.writeFile("/panel_lm.f32", CFG.panel);
@@ -182,12 +188,14 @@ async function runChunk(lease) {
   }
   if (!rep) {
     rep = { chunk_id: lease.id, token: CFG.token, worker: CFG.name,
-            failed: true, error: "wasm incomplete: done=" + done +
-            " slices=" + slices + " stall=" + stall };
+            failed: true, error: ("wasm incomplete: done=" + done +
+            " slices=" + slices + " stall=" + stall +
+            " | engine: " + engTail(6)).slice(0, 950) };
   } else if (!done || rep.seeds_done <= 0) {
     rep.failed = true;
-    rep.error = "wasm incomplete: done=" + done + " slices=" + slices +
-                " seeds_done=" + rep.seeds_done;
+    rep.error = ("wasm incomplete: done=" + done + " slices=" + slices +
+                " seeds_done=" + rep.seeds_done +
+                " | engine: " + engTail(6)).slice(0, 950);
   }
   return rep;
 }

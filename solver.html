@@ -158,7 +158,7 @@ function bwStart(){
   if(!MY||!MY.token){bwLog('claim a solver tag first (the box above)');return;}
   if(BW){bwLog('already running');return;}
   try{
-    BW=new Worker('swarm_worker.js?v=2');   // ?v= busts the 10-min HTTP cache
+    BW=new Worker('swarm_worker.js?v=3');   // ?v= busts the 10-min HTTP cache
     BW.onmessage=e=>{const m=e.data||{};
       if(m.type==='log'||m.type==='status')bwLog(m.msg||'');
       else if(m.type==='chunk'){BWCHUNKS++;
