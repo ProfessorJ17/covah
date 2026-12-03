@@ -133,7 +133,9 @@ function harvest(read, rd) {
   return out;
 }
 
-const SLICE_S = 1200;        // engine seconds per callMain slice
+const SLICE_S = 150;         // engine seconds per callMain slice — short enough
+                             // that the IndexedDB checkpoint saves progress
+                             // every ~2.5 min, so phone sleeps lose little work
 const MAX_SLICES = 90;       // ~30 h hard cap per chunk
 
 function parseJsonLenient(t) {
