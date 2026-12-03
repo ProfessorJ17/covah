@@ -158,7 +158,7 @@ function bwStart(){
   if(!MY||!MY.token){bwLog('claim a solver tag first (the box above)');return;}
   if(BW){bwLog('already running');return;}
   try{
-    BW=new Worker('swarm_worker.js?v=4');   // ?v= busts the 10-min HTTP cache
+    BW=new Worker('swarm_worker.js?v=5');   // ?v= busts the 10-min HTTP cache
     BW.onmessage=e=>{const m=e.data||{};
       if(m.type==='log'||m.type==='status')bwLog(m.msg||'');
       else if(m.type==='chunk'){BWCHUNKS++;
@@ -248,7 +248,9 @@ async function tick(){
     $('lb').innerHTML='<tr><th>#</th><th>solver</th><th>email</th><th>machine</th><th>status</th><th>chunks</th><th>seeds</th><th>speed</th><th>share</th><th>vs top</th><th>best pmax</th><th>last seen</th></tr>'+
       (wl.length?wl.map(([n,w])=>{
         const sp=w.specs||{};
-        const mach=sp.device||[sp.cpu_name|| (sp.cpu?sp.cpu+'c':''),sp.os?sp.os.split(' ')[0]:'',sp.ram||''].filter(Boolean).join(' · ')||'–';
+        let mach=sp.device||[sp.cpu_name|| (sp.cpu?sp.cpu+'c':''),sp.os?sp.os.split(' ')[0]:'',sp.ram||''].filter(Boolean).join(' · ');
+        if(sp.device&&sp.ram&&sp.ram!=='wasm')mach+=' · '+sp.ram;
+        mach=mach||'–';
         return `<tr><td>${w.rank}</td><td><b style="color:var(--acc)">${n}</b></td><td>${w.email||'–'}</td><td class="muted">${mach}</td>
           <td><span class="dot ${w.online?'on':'off'}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${w.online?'var(--grn)':'var(--dim)'}"></span> ${w.online?'online':'idle'}</td>
           <td>${w.chunks}</td><td>${fmt(w.seeds)}</td><td>${w.rate_s!=null?fmt(w.rate_s)+'/s':'–'}</td><td>${w.share||0}%</td><td><b>${w.rel||0}%</b></td>

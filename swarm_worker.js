@@ -184,8 +184,11 @@ async function runChunk(lease) {
         const h = harvest(read, rdName);
         rep = {
           chunk_id: lease.id, part: lease.part, token: CFG.token, worker: CFG.name,
-          specs: { os: "browser-wasm", cpu: 1, ram: "wasm", python: "js",
-                   device: deviceStr() },
+          specs: { os: "browser-wasm",
+                   cpu: (typeof navigator !== "undefined" && navigator.hardwareConcurrency) || 1,
+                   ram: (typeof navigator !== "undefined" && navigator.deviceMemory)
+                        ? navigator.deviceMemory + "GB" : "wasm",
+                   python: "js", device: deviceStr() },
           best_pmax: h.best_pmax, best_word: h.best_word,
           n_candidates: h.n_candidates, flagged: h.flagged,
           candidates: h.candidates.slice(0, 2000),
