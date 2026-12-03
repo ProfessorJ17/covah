@@ -59,7 +59,7 @@
 
 <div class="panel" id="survpanel" style="display:none;margin-bottom:14px">
   <h2>⚠ flagged survivors — pending adjudication</h2>
-  <p class="muted" style="margin:4px 0 10px">These seeds cleared the C-engine claim bar and are <b>auto-adjudicated on arrival</b> by the Python gate (recovery check now; full <code>hitfn20</code> panel clause when the panel model is available). Most flagged seeds are statistical near-misses — "rejected · near-miss" is the expected outcome.</p>
+  <p class="muted" style="margin:4px 0 10px">These seeds cleared the C-engine claim bar and are <b>auto-adjudicated on arrival</b> by the Python gate (panel-R36 clause-1 + held-out recovery now; full <code>hitfn20</code> 3-clause when the R19 panel model is available). Most flagged seeds are statistical near-misses — "rejected · near-miss" is the expected outcome.</p>
   <table id="surv"><tr><th>time</th><th>chunk</th><th>lane</th><th>worker</th><th>seed</th><th>pmax</th><th>claim bar</th><th>status</th></tr></table>
 </div>
 
@@ -194,6 +194,7 @@ async function tick(){
               if(v.hit===true){st='✅ CONFIRMED HIT';cls='';}
               else if(v.status==='rejected-near-miss'){st='rejected · near-miss';}
               else if(v.status==='inconclusive-panel-pending'){st='survived recovery · panel pending';cls='';}
+              else if(v.status==='survived-r36-panel'){st='⚠ survived panel-R36 · needs review';}
               else if(v.error){st='adj error';}
               else {st=v.status||v.mode||'adjudicated';}
             }
