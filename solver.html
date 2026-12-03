@@ -59,7 +59,7 @@
 
 <div class="panel" id="survpanel" style="display:none;margin-bottom:14px">
   <h2>⚠ flagged survivors — pending adjudication</h2>
-  <p class="muted" style="margin:4px 0 10px">These seeds cleared the C-engine claim bar. They are <b>not</b> confirmed hits — each must survive the Python <code>hitfn20</code> adjudicator (3-clause gate) before anyone calls it a key. Most flagged seeds are statistical near-misses; that's expected.</p>
+  <p class="muted" style="margin:4px 0 10px">These seeds cleared the C-engine claim bar and are <b>auto-adjudicated on arrival</b> by the Python gate (recovery check now; full <code>hitfn20</code> panel clause when the panel model is available). Most flagged seeds are statistical near-misses — "rejected · near-miss" is the expected outcome.</p>
   <table id="surv"><tr><th>time</th><th>chunk</th><th>lane</th><th>worker</th><th>seed</th><th>pmax</th><th>claim bar</th><th>status</th></tr></table>
 </div>
 
@@ -187,7 +187,19 @@ async function tick(){
       $('surv').innerHTML='<tr><th>time</th><th>chunk</th><th>lane</th><th>worker</th><th>seed</th><th>pmax</th><th>claim bar</th><th>status</th></tr>'+
         surv.map(r=>{
           const f=r.flagged||{};
-          return (f.hits||[]).map(h=>`<tr><td>${tstr(r.t)}</td><td>${r.chunk}</td><td>${r.lane||f.lane||'–'}</td><td>${r.worker||'–'}</td><td><code>${h.seed}</code></td><td><b>${(h.pmax||0).toFixed(4)}</b></td><td>${(f.claim_bar||0).toFixed(4)}</td><td class="muted">pending hitfn20</td></tr>`).join('');
+          return (f.hits||[]).map(h=>{
+            const v=h.verdict;
+            let st='adjudicating…', cls='muted';
+            if(v){
+              if(v.hit===true){st='✅ CONFIRMED HIT';cls='';}
+              else if(v.status==='rejected-near-miss'){st='rejected · near-miss';}
+              else if(v.status==='inconclusive-panel-pending'){st='survived recovery · panel pending';cls='';}
+              else if(v.error){st='adj error';}
+              else {st=v.status||v.mode||'adjudicated';}
+            }
+            const why=v&&v.reason?` title="${String(v.reason).replace(/"/g,'&quot;')}"`:'';
+            return `<tr${why}><td>${tstr(r.t)}</td><td>${r.chunk}</td><td>${r.lane||f.lane||'–'}</td><td>${r.worker||'–'}</td><td><code>${h.seed}</code></td><td><b>${(h.pmax||0).toFixed(4)}</b></td><td>${(f.claim_bar||0).toFixed(4)}</td><td class="${cls}">${st}</td></tr>`;
+          }).join('');
         }).join('');
     }else $('survpanel').style.display='none';
     $('lanes').innerHTML=Object.entries(s.lanes).map(([k,l])=>
