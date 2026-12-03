@@ -55,7 +55,13 @@
   <span class="muted" id="conn">not connected</span>
 </div>
 
-<div class="hit" id="hitbar">⚠ FLAGGED SURVIVOR(S) — see feed below</div>
+<div class="hit" id="hitbar">⚠ FLAGGED SURVIVOR(S) — see below</div>
+
+<div class="panel" id="survpanel" style="display:none;margin-bottom:14px">
+  <h2>⚠ flagged survivors — pending adjudication</h2>
+  <p class="muted" style="margin:4px 0 10px">These seeds cleared the C-engine claim bar. They are <b>not</b> confirmed hits — each must survive the Python <code>hitfn20</code> adjudicator (3-clause gate) before anyone calls it a key. Most flagged seeds are statistical near-misses; that's expected.</p>
+  <table id="surv"><tr><th>time</th><th>chunk</th><th>lane</th><th>worker</th><th>seed</th><th>pmax</th><th>claim bar</th><th>status</th></tr></table>
+</div>
 
 <div class="cards">
   <div class="card"><div class="v" id="c-pct">–</div><div class="k">chunks done</div></div>
@@ -175,6 +181,15 @@ async function tick(){
     $('c-workers').textContent=wl.filter(([n,w])=>w.online).length+' / '+wl.length+(s.solvers?' · '+s.solvers+' solvers':'');
     $('c-hits').textContent=s.hits||0;
     $('hitbar').style.display=s.hits?'block':'none';
+    const surv=await jget('/survivors');
+    if(surv.length){
+      $('survpanel').style.display='block';
+      $('surv').innerHTML='<tr><th>time</th><th>chunk</th><th>lane</th><th>worker</th><th>seed</th><th>pmax</th><th>claim bar</th><th>status</th></tr>'+
+        surv.map(r=>{
+          const f=r.flagged||{};
+          return (f.hits||[]).map(h=>`<tr><td>${tstr(r.t)}</td><td>${r.chunk}</td><td>${r.lane||f.lane||'–'}</td><td>${r.worker||'–'}</td><td><code>${h.seed}</code></td><td><b>${(h.pmax||0).toFixed(4)}</b></td><td>${(f.claim_bar||0).toFixed(4)}</td><td class="muted">pending hitfn20</td></tr>`).join('');
+        }).join('');
+    }else $('survpanel').style.display='none';
     $('lanes').innerHTML=Object.entries(s.lanes).map(([k,l])=>
       `<div class="lane"><div class="lbl"><span>${k} · ${l.reducer} · ${l.done?'':'pending'} ${l.done}/${l.total}</span><span>${l.pct}%</span></div>
        <div class="track"><div class="fill ${l.pct>=100?'done':''}" style="width:${l.pct}%"></div></div></div>`).join('');
