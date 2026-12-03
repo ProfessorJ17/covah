@@ -88,7 +88,7 @@
     <div class="muted">Linux / macOS — paste in a terminal:</div>
     <code id="cmd-unix">curl -sL https://raw.githubusercontent.com/ProfessorJ17/lp2-swarm/main/join.sh | bash -s -- SERVER_URL</code>
     <div class="muted">Windows (PowerShell):</div>
-    <code id="cmd-win">irm https://raw.githubusercontent.com/ProfessorJ17/lp2-swarm/main/join.ps1 -OutFile $env:TEMP\lp2join.ps1; &amp; $env:TEMP\lp2join.ps1 -Server SERVER_URL</code>
+    <code id="cmd-win">Set-ExecutionPolicy -Scope Process Bypass -Force; irm https://raw.githubusercontent.com/ProfessorJ17/lp2-swarm/main/join.ps1 -OutFile $env:TEMP\lp2join.ps1; &amp; $env:TEMP\lp2join.ps1 -Server SERVER_URL</code>
     <div class="muted">Or manually: download worker.py, run <b>python worker.py --server SERVER_URL --name YOURTAG --email you@mail.com</b> — it downloads the engine, compiles, self-tests, and starts grinding. Press Ctrl+C to leave; your lease requeues automatically.</div>
   </div>
 </div>
@@ -158,7 +158,7 @@ async function tick(){
     $('lb').innerHTML='<tr><th>#</th><th>solver</th><th>email</th><th>machine</th><th>status</th><th>chunks</th><th>seeds</th><th>share</th><th>vs top</th><th>best pmax</th><th>last seen</th></tr>'+
       (wl.length?wl.map(([n,w])=>{
         const sp=w.specs||{};
-        const mach=[sp.cpu?sp.cpu+'c':'',sp.os?sp.os.split(' ')[0]:'',sp.ram||''].filter(Boolean).join(' · ')||'–';
+        const mach=[sp.cpu_name|| (sp.cpu?sp.cpu+'c':''),sp.os?sp.os.split(' ')[0]:'',sp.ram||''].filter(Boolean).join(' · ')||'–';
         return `<tr><td>${w.rank}</td><td><b style="color:var(--acc)">${n}</b></td><td>${w.email||'–'}</td><td class="muted">${mach}</td>
           <td><span class="dot ${w.online?'on':'off'}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${w.online?'var(--grn)':'var(--dim)'}"></span> ${w.online?'online':'idle'}</td>
           <td>${w.chunks}</td><td>${fmt(w.seeds)}</td><td>${w.share||0}%</td><td><b>${w.rel||0}%</b></td>
