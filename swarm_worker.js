@@ -1,0 +1,168 @@
+/* LP2 browser swarm worker — runs grind27 (C engine compiled to WASM)
+ * inside a Web Worker. Zero install: any modern browser can contribute CPU.
+ *
+ * Lifecycle: page posts {type:'start', server, token, name} -> loop
+ *   GET /lease -> run chunk in fresh WASM instance -> POST /report -> repeat.
+ * Page posts {type:'stop'} between chunks (a running chunk finishes first —
+ * the lease auto-requeues if the tab dies mid-chunk).
+ *
+ * Engine files (engine.dat, panel_lm.f32, english_quadgrams.txt) are fetched
+ * once from <server>/dl/ and kept as ArrayBuffers; each chunk instantiates a
+ * fresh Module so engine state can never leak between chunks.
+ */
+"use strict";
+
+let CFG = null;          // {server, token, name, engineDat, panel, qgrams}
+let STOP = false;
+let createMod = null;    // emscripten module factory (set by init)
+let wasmBinary = null;   // grind27.wasm bytes (passed to every Module)
+
+function log(m) { postMessage({ type: "log", msg: m }); }
+function status(m) { postMessage({ type: "status", msg: m }); }
+
+async function fetchBuf(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(url + " -> HTTP " + r.status);
+  return r.arrayBuffer();
+}
+
+async function api(path, data) {
+  const opt = data === undefined
+    ? {}
+    : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) };
+  const r = await fetch(CFG.server.replace(/\/$/, "") + path, opt);
+  if (r.status === 204) return null;
+  const body = await r.text();
+  try { return JSON.parse(body); } catch (e) { return {}; }
+}
+
+/* ---- harvest engine outputs from MEMFS (mirrors worker.py) ---- */
+function harvest(FS, rd) {
+  const out = { best_pmax: 0, best_word: null, n_candidates: 0, flagged: [], candidates: [], seeds_done: 0 };
+  const readIf = (p) => { try { return FS.readFile(p, { encoding: "utf8" }); } catch (e) { return null; } };
+  const stName = readIf(rd + "/STATUS.json.tmp") !== null ? rd + "/STATUS.json.tmp" : rd + "/STATUS.json";
+  const stTxt = readIf(stName);
+  if (stTxt) {
+    // engine emits Windows paths unescaped — same lenient parse as worker.py
+    let stj;
+    try { stj = JSON.parse(stTxt); }
+    catch (e) { stj = JSON.parse(stTxt.replace(/\\(?!["\\/bfnrtu])/g, "\\\\")); }
+    for (const w of stj.workers || []) {
+      out.seeds_done += w.seeds_done || 0;
+      if ((w.best_pmax || 0) > out.best_pmax) { out.best_pmax = w.best_pmax; out.best_word = w.best_word; }
+      if (w.flagged_survivors) out.flagged.push(...w.flagged_survivors);
+    }
+  }
+  const candTxt = readIf(rd + "/candidates.jsonl");
+  if (candTxt) {
+    for (const line of candTxt.split("\n")) {
+      if (!line.trim()) continue;
+      let row; try { row = JSON.parse(line); } catch (e) { continue; }
+      out.n_candidates++;
+      out.candidates.push(row);
+      if ((row.pmax || 0) > out.best_pmax) { out.best_pmax = row.pmax; out.best_word = row.seed; }
+    }
+  }
+  const hc = readIf(rd + "/HIT-CANDIDATE.json");
+  if (hc) { try { out.flagged.push(JSON.parse(hc)); } catch (e) {} }
+  return out;
+}
+
+async function runChunk(lease) {
+  const t0 = Date.now();
+  status("running " + lease.id + " (" + lease.lane + ") — wasm chunk, ~15-40 min");
+  let mod = await createMod({ noInitialRun: true, wasmBinary,
+                              print: () => {}, printErr: () => {} });
+  try {
+    const FS = mod.FS;
+    FS.writeFile("/engine.dat", CFG.engineDat);
+    FS.writeFile("/panel_lm.f32", CFG.panel);
+    FS.writeFile("/english_quadgrams.txt", CFG.qgrams);
+    const rd = "/rd_" + lease.id.replace(/[^A-Za-z0-9_-]/g, "_");
+    FS.mkdir(rd);
+    const plan = {
+      lane: lease.id, reducer: lease.reducer, relation: lease.relation,
+      offset: lease.offset || 0, from: lease.seed_start, to: lease.seed_end,
+      cand_bar: lease.cand_bar, claim_bar: lease.claim_bar,
+    };
+    FS.writeFile("/plan.json", JSON.stringify(plan));
+    const rc = mod.callMain(["--data", "engine.dat", "--plan", "/plan.json",
+                             "--run-dir", rd, "--threads", "1"]);
+    const h = harvest(FS, rd);
+    const rep = {
+      chunk_id: lease.id, token: CFG.token, worker: CFG.name,
+      specs: { os: "browser-wasm", cpu: 1, ram: "wasm", python: "js" },
+      best_pmax: h.best_pmax, best_word: h.best_word,
+      n_candidates: h.n_candidates, flagged: h.flagged,
+      candidates: h.candidates.slice(0, 2000),
+      elapsed_s: Math.round((Date.now() - t0) / 100) / 10,
+      seeds_done: h.seeds_done,
+    };
+    if (rc !== 0 || h.seeds_done <= 0) {
+      rep.failed = true;
+      rep.error = "wasm engine rc=" + rc + " seeds_done=" + h.seeds_done;
+    }
+    return rep;
+  } finally {
+    // drop the instance — wasm memory is reclaimed by GC; fresh state next chunk
+    mod = null;
+  }
+}
+
+async function loop() {
+  let chunks = 0;
+  while (!STOP) {
+    let lease;
+    try { lease = await api("/lease?token=" + encodeURIComponent(CFG.token)); }
+    catch (e) { log("lease error: " + e); await new Promise(r => setTimeout(r, 30000)); continue; }
+    if (!lease || !lease.id) { status("no work — retrying in 60s"); await new Promise(r => setTimeout(r, 60000)); continue; }
+    let rep;
+    try { rep = await runChunk(lease); }
+    catch (e) {
+      rep = { chunk_id: lease.id, token: CFG.token, worker: CFG.name,
+              failed: true, error: ("wasm exception: " + (e && e.message || e)).slice(0, 300) };
+    }
+    try { await api("/report", rep); } catch (e) { log("report failed: " + e + " — lease will requeue"); }
+    chunks++;
+    postMessage({ type: "chunk", chunk: lease.id, lane: lease.lane,
+                  best_pmax: rep.best_pmax, seeds_done: rep.seeds_done,
+                  failed: !!rep.failed, total: chunks });
+  }
+  status("stopped");
+  postMessage({ type: "stopped" });
+}
+
+self.onmessage = async (ev) => {
+  const m = ev.data || {};
+  if (m.type === "start" && !CFG) {
+    CFG = m;
+    try {
+      status("loading engine (~2 MB)…");
+      const base = CFG.server.replace(/\/$/, "") + "/dl/";
+      const [engineDat, panel, qgrams] = await Promise.all([
+        fetchBuf(base + "engine.dat"),
+        fetchBuf(base + "panel_lm.f32"),
+        fetchBuf(base + "english_quadgrams.txt"),
+      ]);
+      CFG.engineDat = new Uint8Array(engineDat);
+      CFG.panel = new Uint8Array(panel);
+      CFG.qgrams = new Uint8Array(qgrams);
+      log("fetching grind27.js / grind27.wasm…");
+      wasmBinary = await fetchBuf(base + "grind27.wasm");
+      const jsBuf = await fetchBuf(base + "grind27.js");
+      // load the emscripten glue via a blob URL — importScripts is CORS-clean
+      // and doesn't depend on the /dl/ response MIME type.
+      const blob = new Blob([jsBuf], { type: "text/javascript" });
+      importScripts(URL.createObjectURL(blob));
+      createMod = self.createGrind27;
+      if (!createMod) throw new Error("emscripten factory not found (createGrind27)");
+      status("engine ready — grinding");
+      loop();
+    } catch (e) {
+      status("init failed: " + (e && e.message || e));
+      postMessage({ type: "error", msg: String(e && e.message || e) });
+    }
+  } else if (m.type === "stop") {
+    STOP = true;
+  }
+};
