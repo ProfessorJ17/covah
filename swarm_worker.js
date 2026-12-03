@@ -62,6 +62,44 @@ async function api(path, data) {
   try { return JSON.parse(body); } catch (e) { return {}; }
 }
 
+/* ---- IndexedDB checkpoint: resume a part where the last slice stopped ---- */
+const IDB_NAME = "lp2swarm", IDB_STORE = "ckpt";
+function idbOpen() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(IDB_NAME, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(IDB_STORE);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function idbGet(k) {
+  try {
+    const db = await idbOpen();
+    return await new Promise((res) => {
+      const t = db.transaction(IDB_STORE).objectStore(IDB_STORE).get(k);
+      t.onsuccess = () => res(t.result); t.onerror = () => res(null);
+    });
+  } catch (e) { return null; }
+}
+async function idbPut(k, v) {
+  try {
+    const db = await idbOpen();
+    await new Promise((res) => {
+      const t = db.transaction(IDB_STORE, "readwrite").objectStore(IDB_STORE).put(v, k);
+      t.onsuccess = res; t.onerror = res;
+    });
+  } catch (e) { /* storage full/blocked — resume just won't persist */ }
+}
+async function idbDel(k) {
+  try {
+    const db = await idbOpen();
+    await new Promise((res) => {
+      const t = db.transaction(IDB_STORE, "readwrite").objectStore(IDB_STORE).delete(k);
+      t.onsuccess = res; t.onerror = res;
+    });
+  } catch (e) {}
+}
+
 /* ---- harvest engine outputs (mirrors worker.py) ---- */
 // `read` returns file text or null — works on MEMFS or a carried snapshot
 function harvest(read, rd) {
@@ -158,8 +196,16 @@ async function runChunk(lease) {
   // The C runtime can't re-enter main (NVEC mismatch), so each slice gets a
   // FRESH Module; the run-dir is snapshotted out and restored so the engine
   // resumes from STATUS.json exactly like a restarted native worker.
+  // checkpoint key = chunk + part — survives tab close / browser restart so a
+  // suspended phone resumes mid-part instead of restarting from zero
+  const ckKey = lease.id + "#" + (lease.part != null ? lease.part : "w");
   let rdFiles = {}, done = false, slices = 0, lastSeeds = -1, stall = 0, rep = null;
   let lastSliceErr = null;
+  const saved = await idbGet(ckKey);
+  if (saved && saved.rdFiles) {
+    rdFiles = saved.rdFiles;
+    status(lease.id + " resuming checkpoint — " + fmt(saved.seeds || 0) + " seeds already done");
+  }
   while (!done && !STOP && slices < MAX_SLICES) {
     let mod = await spawnModule(rdName, rdFiles, planJson);
     try {
@@ -169,6 +215,7 @@ async function runChunk(lease) {
       rdFiles = snapshotRD(mod.FS, rdName);
       const st = statusFromSnap(rdFiles);
       const agg = (st && st.aggregate) || {};
+      idbPut(ckKey, { rdFiles, seeds: agg.seeds_done || 0, t: Date.now() });
       done = ((st && st.lanes_completed) || []).includes(lease.id) ||
              (agg.lane_coverage_fraction || 0) >= 0.9999999;
       const sd = agg.seeds_done || 0;
@@ -220,6 +267,9 @@ async function runChunk(lease) {
                 " seeds_done=" + rep.seeds_done +
                 " | engine: " + engTail(6)).slice(0, 950);
   }
+  // success => part credited, checkpoint obsolete; failure => keep it so the
+  // next lease of this part resumes where the engine left off
+  if (rep && !rep.failed && rep.seeds_done > 0) idbDel(ckKey);
   return rep;
 }
 
