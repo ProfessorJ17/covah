@@ -101,13 +101,19 @@
 <div class="joinbox" style="margin-top:8px">
 <b>What your CPU is doing.</b> Each chunk = 16.7 million candidate seeds. For every seed the engine generates the keystream a Python&nbsp;2.7 <code>random</code> module would produce, decrypts the LP2 page candidate, and scores how "runic-English" the result looks (custom panel-R36 fitness model, calibrated on the actual cipher's spelling quirks). Wrong seeds score ~5-7; the claim bar is 7.634 — calibrated so random noise essentially never crosses it.
 <br><br>
-<b>The funnel.</b> Seeds → engine screen (fast C) → candidates logged → <b>flagged hits</b> → Python adjudicator (<code>hitfn20</code>, the gate of record) → confirmed hit or rejected. The C engine is deliberately conservative: it would rather over-report candidates than miss the true seed. Most candidates die at adjudication — that's normal, ~150k logged so far.
+<b>The funnel.</b> Seeds → engine screen (fast C) → candidates logged → <b>flagged hits</b> → Python adjudicator (<code>hitfn20</code>, the gate of record) → confirmed hit or rejected. The C engine is deliberately conservative: it would rather over-report candidates than miss the true seed. Most candidates die at adjudication — that's expected and normal.
 <br><br>
 <b>If a hit confirms:</b> we extract the keystream, decrypt LP2 deterministically, verify the runic plaintext, then use the recovered structure for the next stage — the decrypted text itself defines the next hunt (e.g. the "page that hashes to it" mechanic from the AN END recovery).
 <br><br>
 <b>If a lane finishes with 0 hits:</b> that's a <i>clean falsification</i> — the entire seed space for that PRNG/reducer/offset combo is proven empty, which is real scientific progress. The coordinator then auto-loads the next lane family: PHP <code>mt_rand</code>, offset&nbsp;≠&nbsp;0 cells, other PRNG kernels. Your chunks always count toward whichever lane is live.
 <br><br>
 <b>Honest odds.</b> This works <i>if</i> Cicada used one of the PRNG families in our lane space. If the true cipher is something else, every lane returns a verified null and we move to the next family. Either outcome moves the cryptanalysis forward — a hit gives us the key, a null closes a door permanently.
+<br><br>
+<b>Why this isn't blind brute-force.</b> The lanes aren't guesses — they come from forensics on the <i>solved</i> Liber Primus pages. The hypothesis space was built by replaying known decryption methods across dozens of documented rounds. The reducers (<code>random29</code>, <code>grb5_mod/rej</code>, <code>shuffle29</code>) and relations (<code>exact</code>/<code>pair</code>) exist specifically because solved pages showed index-skipping ("interrupter") behavior — the engine models those skip variants rather than assuming a contiguous keystream. And the fitness panel is custom-calibrated for the cipher's runic phonetic spelling ("THNGS" for "THINGS"), which is why off-the-shelf English scoring would fail here.
+<br><br>
+<b>The recursive part.</b> This sweep is one layer of a pipeline: break cipher → recover plaintext → plaintext defines the next constraint → that constraint becomes the next swarm lane. The AN END recovery already proved the mechanic — its plaintext described "a page that hashes to it," i.e. a hash-target hunt. If LP2 decrypts, its plaintext tells us exactly what to search for next; if the candidate space is enumerable, it becomes another lane family on this same infrastructure.
+<br><br>
+<b>The honest limit.</b> Compute only wins if the cipher lives in a lane we've queued. Cicada could also be beaten by insight — a structural pattern, a new clue interpretation, or a hint from Cicada themselves (they've resurfaced before). This swarm's job is to make every swept space <i>provably</i> empty so effort concentrates where it isn't.
 <br><br>
 <b>Integrity.</b> Results are verified server-side: impossible-fast reports are rejected, failed engines requeue automatically, and every chunk's seed range is unique — no double-counting, no fake coverage. The leaderboard only counts real completed chunks.
 </div>
