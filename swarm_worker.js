@@ -92,7 +92,7 @@ function readStatus(FS, rd) {
 async function runChunk(lease) {
   const t0 = Date.now();
   status("running " + lease.id + " (" + lease.lane + ") — wasm, sliced");
-  const mod = await createMod({ noInitialRun: true, wasmBinary,
+  let mod = await createMod({ noInitialRun: true, wasmBinary,
                                 print: () => {}, printErr: () => {} });
   try {
     const FS = mod.FS;
