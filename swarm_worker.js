@@ -224,7 +224,7 @@ async function loop() {
   let chunks = 0;
   while (!STOP) {
     let lease;
-    try { lease = await api("/lease?token=" + encodeURIComponent(CFG.token) + "&minutes=360&small=1"); }
+    try { lease = await api("/lease?token=" + encodeURIComponent(CFG.token) + "&minutes=90&small=1"); }
     catch (e) { log("lease error: " + e); await new Promise(r => setTimeout(r, 30000)); continue; }
     if (!lease || !lease.id) { status("no work — retrying in 60s"); await new Promise(r => setTimeout(r, 60000)); continue; }
     let rep;
