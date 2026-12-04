@@ -138,8 +138,9 @@
 <tr><td style="padding:4px 8px"><b>2a · offset cells + gap</b></td><td style="padding:4px 8px">Same engine, keystream offset 1–2, all reducers/relations — plus the never-swept random29/pair cell</td><td style="padding:4px 8px" id="ph2a">queued — auto-loads on drain</td></tr>
 <tr><td style="padding:4px 8px"><b>2b · wider bit draws</b></td><td style="padding:4px 8px">New reducers: <code>getrandbits(8/16/32) % 29</code> — the other era-idiomatic ways to make a 0–28 index</td><td style="padding:4px 8px" id="ph2b">queued — auto after engine v2</td></tr>
 <tr><td style="padding:4px 8px"><b>2c · wordlist seeds</b></td><td style="padding:4px 8px">370,105 dictionary words seeded the way Python 2.7 <code>random.seed(str)</code> really works (sha512 → init_by_array) — passphrase seeds, not just integers</td><td style="padding:4px 8px" id="ph2c">queued — auto after engine v3</td></tr>
+<tr><td style="padding:4px 8px"><b>4 · PHP mt_rand</b></td><td style="padding:4px 8px">The last big PRNG family: PHP's MT19937 — both the PHP&nbsp;5.x legacy twist (Cicada era) and PHP&nbsp;7.1+ standard mode, across <code>mt_rand(0,28)</code>, <code>mt_rand()%29</code>, and float-scaling idioms. Verified bit-exact against real PHP</td><td style="padding:4px 8px" id="ph4">queued — auto after engine v4</td></tr>
 <tr><td style="padding:4px 8px"><b>3 · structural cryptanalysis</b></td><td style="padding:4px 8px">If 1–2 all return clean nulls: fingerprint-matched cipher families (GF(29) chained-affine "Rule A" leads), external running-key corpora already converted to rune-index streams (Mabinogion, Liber AL, Self-Reliance, runic poems…), and targeted cribs on the highest-leverage blocks (Block 22 sits right before AN END)</td><td style="padding:4px 8px">armed, gated on phase-2 null</td></tr>
-<tr><td style="padding:4px 8px"><b>4 · the recursive stage</b></td><td style="padding:4px 8px">Only exists on a hit: recovered plaintext defines the next constraint → that becomes the next lane family on this same infrastructure (the AN END "page that hashes to it" mechanic, proven)</td><td style="padding:4px 8px">—</td></tr>
+<tr><td style="padding:4px 8px"><b>5 · the recursive stage</b></td><td style="padding:4px 8px">Only exists on a hit: recovered plaintext defines the next constraint → that becomes the next lane family on this same infrastructure (the AN END "page that hashes to it" mechanic, proven)</td><td style="padding:4px 8px">—</td></tr>
 </table>
 <p class="muted" style="font-size:12px;margin-top:8px">Each null permanently falsifies a cell — after phases 1–2 the enumerable PRNG space is essentially proven empty, and effort concentrates on structural breaks. Either a hit or a clean null moves the cryptanalysis forward.</p>
 </div>
@@ -170,7 +171,7 @@ function bwStart(){
   if(!MY||!MY.token){bwLog('claim a solver tag first (the box above)');return;}
   if(BW){bwLog('already running');return;}
   try{
-    BW=new Worker('swarm_worker.js?v=8');   // ?v= busts the 10-min HTTP cache
+    BW=new Worker('swarm_worker.js?v=9');   // ?v= busts the 10-min HTTP cache
     BW.onmessage=e=>{const m=e.data||{};
       if(m.type==='log'||m.type==='status')bwLog(m.msg||'');
       else if(m.type==='chunk'){BWCHUNKS++;
@@ -258,7 +259,7 @@ async function tick(){
       `<div class="lane"><div class="lbl"><span>${k} · ${l.reducer} · ${l.done?'':'pending'} ${l.done}/${l.total}</span><span>${l.pct}%</span></div>
        <div class="track"><div class="fill ${l.pct>=100?'done':''}" style="width:${l.pct}%"></div></div></div>`).join('');
     // phase table — live status per phase group, computed from lane names
-    const PH={ph1:/^(Q\d|S2T|S2D)$/,ph2a:/(ex|pr)-o[12]$|^r29-pr-o0$/,ph2b:/^g(8|16|32)-(ex|pr)-o0$/,ph2c:/^WL-/};
+    const PH={ph1:/^(Q\d|S2T|S2D)$/,ph2a:/(ex|pr)-o[12]$|^r29-pr-o0$/,ph2b:/^g(8|16|32)-(ex|pr)-o0$/,ph2c:/^WL-/,ph4:/^p[57][a-z]{2}-(ex|pr)$/};
     for(const id in PH){
       const el=$(id); if(!el)continue;
       const es=Object.entries(s.lanes).filter(([k])=>PH[id].test(k));
