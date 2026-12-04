@@ -214,6 +214,7 @@ async function runChunk(lease) {
     offset: lease.offset || 0, from: lease.seed_start, to: lease.seed_end,
     cand_bar: lease.cand_bar, claim_bar: lease.claim_bar,
     ...(tableName ? { seed_table: tableName } : {}),
+    ...(lease.gen ? { gen: lease.gen } : {}),
   });
 
   // The C runtime can't re-enter main (NVEC mismatch), so each slice gets a
