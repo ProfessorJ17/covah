@@ -17,6 +17,7 @@ let STOP = false;
 let createMod = null;    // emscripten module factory (set by init)
 let wasmBinary = null;   // grind27.wasm bytes (passed to every Module)
 let engLog = [];         // ring buffer of engine stdout/stderr for diagnostics
+const TABLES = {};       // seed_table name -> Uint8Array (fetched once per session)
 function engCap(s) { engLog.push(String(s)); if (engLog.length > 300) engLog.shift(); }
 function engTail(n) { return engLog.slice(-n).join(" | ").slice(0, 900); }
 
@@ -164,7 +165,7 @@ function statusFromSnap(rdFiles) {
   try { return parseJsonLenient(new TextDecoder().decode(t)); } catch (e) { return null; }
 }
 
-async function spawnModule(rdName, rdFiles, writePlan) {
+async function spawnModule(rdName, rdFiles, writePlan, tableName) {
   // this emscripten build has no wasmBinary config — feed it the bytes via
   // the instantiateWasm hook instead (avoids any locateFile/MIME issues)
   const mod = await createMod({ noInitialRun: true,
@@ -179,6 +180,7 @@ async function spawnModule(rdName, rdFiles, writePlan) {
   FS.writeFile("/engine.dat", CFG.engineDat);
   FS.writeFile("/panel_lm.f32", CFG.panel);
   FS.writeFile("/english_quadgrams.txt", CFG.qgrams);
+  if (tableName && TABLES[tableName]) FS.writeFile("/" + tableName, TABLES[tableName]);
   FS.mkdir(rdName);
   if (writePlan) FS.writeFile("/plan.json", writePlan);
   for (const n of Object.keys(rdFiles)) FS.writeFile(rdName + "/" + n, rdFiles[n]);
@@ -189,10 +191,29 @@ async function runChunk(lease) {
   const t0 = Date.now();
   status("running " + lease.id + " (" + lease.lane + ") — wasm, sliced");
   const rdName = "/rd_" + lease.id.replace(/[^A-Za-z0-9_-]/g, "_");
+  // seed_table lanes (e.g. wordlist string-seeds): fetch the key table once
+  // per session; engine resolves the filename relative to MEMFS root
+  let tableName = null;
+  if (lease.seed_table) {
+    tableName = lease.seed_table;
+    if (!TABLES[tableName]) {
+      try {
+        TABLES[tableName] = new Uint8Array(await fetchBuf(
+          CFG.server.replace(/\/$/, "") + "/dl/" + tableName));
+        log("fetched seed table " + tableName + " (" + fmt(TABLES[tableName].length) + ")");
+      } catch (e) {
+        status(lease.id + " — seed table fetch failed: " + e);
+        await api("/report", { chunk_id: lease.id, token: CFG.token,
+          failed: true, error: "seed_table fetch: " + e });
+        return;
+      }
+    }
+  }
   const planJson = JSON.stringify({
     lane: lease.id, reducer: lease.reducer, relation: lease.relation,
     offset: lease.offset || 0, from: lease.seed_start, to: lease.seed_end,
     cand_bar: lease.cand_bar, claim_bar: lease.claim_bar,
+    ...(tableName ? { seed_table: tableName } : {}),
   });
 
   // The C runtime can't re-enter main (NVEC mismatch), so each slice gets a
@@ -209,7 +230,7 @@ async function runChunk(lease) {
     status(lease.id + " resuming checkpoint — " + fmt(saved.seeds || 0) + " seeds already done");
   }
   while (!done && !STOP && slices < MAX_SLICES) {
-    let mod = await spawnModule(rdName, rdFiles, planJson);
+    let mod = await spawnModule(rdName, rdFiles, planJson, tableName);
     try {
       mod.callMain(["--data", "engine.dat", "--plan", "/plan.json",
                     "--run-dir", rdName, "--threads", "1",
