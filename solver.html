@@ -130,6 +130,18 @@
 <p><b>The recursive part.</b> This sweep is one layer of a pipeline: break cipher → recover plaintext → plaintext defines the next constraint → that constraint becomes the next swarm lane. The AN END recovery already proved the mechanic — its plaintext described "a page that hashes to it," i.e. a hash-target hunt. If LP2 decrypts, its plaintext tells us exactly what to search for next; if the candidate space is enumerable, it becomes another lane family on this same infrastructure.</p>
 <p><b>The honest limit.</b> Compute only wins if the cipher lives in a lane we've queued. Cicada could also be beaten by insight — a structural pattern, a new clue interpretation, or a hint from Cicada themselves (they've resurfaced before). This swarm's job is to make every swept space <i>provably</i> empty so effort concentrates where it isn't.</p>
 <p><b>Integrity.</b> Results are verified server-side: impossible-fast reports are rejected, failed engines requeue automatically, and every chunk's seed range is unique — no double-counting, no fake coverage. The leaderboard only counts real completed chunks.</p>
+<h3 style="margin:14px 0 6px">the phases — the full route, automatically</h3>
+<p class="muted" style="font-size:13px">Every stage queues itself the moment the previous one drains. You never have to do anything — your chunks always count toward whichever lane is live.</p>
+<table style="width:100%;border-collapse:collapse;font-size:13px">
+<tr><th align="left" style="padding:4px 8px;border-bottom:1px solid #333">phase</th><th align="left" style="padding:4px 8px;border-bottom:1px solid #333">what it sweeps</th><th align="left" style="padding:4px 8px;border-bottom:1px solid #333">status</th></tr>
+<tr><td style="padding:4px 8px"><b>1 · integer seeds, offset 0</b></td><td style="padding:4px 8px">Python 2.7 MT19937, integer seeds 0–2³², 6 reducers × exact/pair relations + the local S2 tail</td><td style="padding:4px 8px"><span id="ph1">running</span></td></tr>
+<tr><td style="padding:4px 8px"><b>2a · offset cells + gap</b></td><td style="padding:4px 8px">Same engine, keystream offset 1–2, all reducers/relations — plus the never-swept random29/pair cell</td><td style="padding:4px 8px">auto-queues on drain</td></tr>
+<tr><td style="padding:4px 8px"><b>2b · wider bit draws</b></td><td style="padding:4px 8px">New reducers: <code>getrandbits(8/16/32) % 29</code> — the other era-idiomatic ways to make a 0–28 index</td><td style="padding:4px 8px">auto after engine v2 binaries deploy</td></tr>
+<tr><td style="padding:4px 8px"><b>2c · wordlist seeds</b></td><td style="padding:4px 8px">370,105 dictionary words seeded the way Python 2.7 <code>random.seed(str)</code> really works (sha512 → init_by_array) — passphrase seeds, not just integers</td><td style="padding:4px 8px">auto after engine v3 binaries deploy</td></tr>
+<tr><td style="padding:4px 8px"><b>3 · structural cryptanalysis</b></td><td style="padding:4px 8px">If 1–2 all return clean nulls: fingerprint-matched cipher families (GF(29) chained-affine "Rule A" leads), external running-key corpora already converted to rune-index streams (Mabinogion, Liber AL, Self-Reliance, runic poems…), and targeted cribs on the highest-leverage blocks (Block 22 sits right before AN END)</td><td style="padding:4px 8px">armed, gated on phase-2 null</td></tr>
+<tr><td style="padding:4px 8px"><b>4 · the recursive stage</b></td><td style="padding:4px 8px">Only exists on a hit: recovered plaintext defines the next constraint → that becomes the next lane family on this same infrastructure (the AN END "page that hashes to it" mechanic, proven)</td><td style="padding:4px 8px">—</td></tr>
+</table>
+<p class="muted" style="font-size:12px;margin-top:8px">Each null permanently falsifies a cell — after phases 1–2 the enumerable PRNG space is essentially proven empty, and effort concentrates on structural breaks. Either a hit or a clean null moves the cryptanalysis forward.</p>
 </div>
 </details>
 </div>
@@ -158,7 +170,7 @@ function bwStart(){
   if(!MY||!MY.token){bwLog('claim a solver tag first (the box above)');return;}
   if(BW){bwLog('already running');return;}
   try{
-    BW=new Worker('swarm_worker.js?v=7');   // ?v= busts the 10-min HTTP cache
+    BW=new Worker('swarm_worker.js?v=8');   // ?v= busts the 10-min HTTP cache
     BW.onmessage=e=>{const m=e.data||{};
       if(m.type==='log'||m.type==='status')bwLog(m.msg||'');
       else if(m.type==='chunk'){BWCHUNKS++;
