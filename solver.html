@@ -289,6 +289,9 @@ async function tick(){
 }
 setSrv(); setInterval(tick,5000);
 if(SRV) tick();
+// returning solvers: a saved identity means you already opted in —
+// auto-start the browser worker so just opening this page rejoins the swarm.
+setTimeout(()=>{ if(MY&&MY.token&&!BW){ bwLog('welcome back '+MY.name+' — auto-starting browser worker'); bwStart(); } },1500);
 </script>
 </body>
 </html>
