@@ -1,0 +1,242 @@
+// CIPHER-LOCK VIIxXI — grid gate + 3-way XOR share merger + vault reveal.
+// No secrets live in this file. The answer only ever exists as the XOR of
+// three shares that solvers must recover from the feed, the spectrogram,
+// and the prime-indexed cells of the matrix.
+
+const STAGE1_ANSWER = 197; // R3C9 — unique cell satisfying the three directives.
+const MAX_WRONG_PICKS = 3;
+
+const grid = document.getElementById('node-grid');
+const consoleEl = document.getElementById('console');
+const consoleTitle = document.getElementById('console-title');
+const consoleDetail = document.getElementById('console-detail');
+const vaultScene = document.getElementById('vault-scene');
+const chest = document.getElementById('treasure-chest');
+const treasureCode = document.getElementById('treasure-code');
+const chestHint = document.getElementById('chest-hint');
+const submitStrip = document.getElementById('submit-strip');
+const shareInputs = ['share-a', 'share-b', 'share-c'].map(id => document.getElementById(id));
+const mergeBtn = document.getElementById('merge-btn');
+const clearBtn = document.getElementById('clear-btn');
+const shareResult = document.getElementById('share-result');
+
+let wrongPicks = 0;
+let stage1Solved = false;
+let recoveredSecret = null;
+
+/* ---------- stage 1: the 7x11 matrix ---------- */
+
+function setConsole(state, title, detail) {
+  consoleEl.dataset.state = state;
+  consoleTitle.textContent = title;
+  consoleDetail.textContent = detail;
+}
+
+function wireGrid() {
+  const cells = grid.querySelectorAll('td');
+  cells.forEach(td => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cell-choice';
+    btn.textContent = td.textContent.trim();
+    td.textContent = '';
+    td.appendChild(btn);
+
+    btn.addEventListener('click', () => {
+      if (stage1Solved || btn.disabled) return;
+      const value = parseInt(btn.textContent, 10);
+      if (value === STAGE1_ANSWER) {
+        stage1Solved = true;
+        btn.classList.add('correct-pick');
+        grid.querySelectorAll('.cell-choice').forEach(b => { b.disabled = true; });
+        setConsole('success', 'NODE ACCEPTED // VAULT UNSEALED', 'The chamber breathes open. Merge the three shares below.');
+        document.body.classList.add('vault-open');
+        vaultScene.classList.remove('is-hidden');
+        requestAnimationFrame(() => requestAnimationFrame(() => vaultScene.classList.add('is-opening')));
+      } else {
+        wrongPicks += 1;
+        btn.classList.add('wrong-pick');
+        btn.disabled = true;
+        setConsole('error', 'DECOY REJECTED', `${wrongPicks}/${MAX_WRONG_PICKS} bad nodes opened — the archive is listening.`);
+        setTimeout(() => setConsole('idle', 'CHOOSE A NODE', 'Tap one of the 77 values to test the archive.'), 1400);
+        if (wrongPicks >= MAX_WRONG_PICKS) {
+          grid.querySelectorAll('.cell-choice').forEach(b => { b.disabled = true; });
+          setConsole('error', 'ARCHIVE SEALED', 'Three decoys. The vault resets — the page reloads.');
+          setTimeout(() => location.reload(), 1800);
+        }
+      }
+    });
+  });
+}
+
+/* ---------- stage 2: 3-way XOR share merge ---------- */
+
+function parseHex(str) {
+  const clean = str.replace(/[^0-9a-fA-F]/g, '');
+  if (!clean.length || clean.length % 2 !== 0) return null;
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.substr(i * 2, 2), 16);
+  return out;
+}
+
+function xor3(a, b, c) {
+  const n = Math.min(a.length, b.length, c.length);
+  const out = new Uint8Array(n);
+  for (let i = 0; i < n; i++) out[i] = a[i] ^ b[i] ^ c[i];
+  return out;
+}
+
+function isPrintable(bytes) {
+  if (!bytes.length) return false;
+  for (const b of bytes) {
+    if (b === 0x09 || b === 0x0a || b === 0x0d) continue;
+    if (b < 0x20 || b > 0x7e) {
+      // allow UTF-8 continuation/lead bytes so unicode secrets still decode
+      if (b < 0x80) return false;
+    }
+  }
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes).length > 0; }
+  catch { return false; }
+}
+
+function mergeShares() {
+  shareResult.className = 'share-result';
+  shareResult.textContent = '';
+  const parts = shareInputs.map(i => parseHex(i.value));
+  if (parts.some(p => p === null)) {
+    shareResult.classList.add('bad');
+    shareResult.textContent = 'ALL THREE SHARES REQUIRED — HEX ONLY, EVEN LENGTH.';
+    return;
+  }
+  if (!(parts[0].length === parts[1].length && parts[1].length === parts[2].length)) {
+    shareResult.classList.add('bad');
+    shareResult.textContent = 'SHARE LENGTHS DO NOT MATCH — ONE FRAGMENT IS CORRUPTED.';
+    return;
+  }
+  const merged = xor3(parts[0], parts[1], parts[2]);
+  if (!isPrintable(merged)) {
+    shareResult.classList.add('bad');
+    shareResult.textContent = 'MERGE PRODUCED NOISE — THE SHARES DO NOT BELONG TOGETHER.';
+    return;
+  }
+  recoveredSecret = new TextDecoder('utf-8').decode(merged);
+  shareResult.classList.add('good');
+  shareResult.textContent = 'RELIC RESONATES — THE CHEST AWAITS.';
+  chestHint.textContent = 'CLICK TO CLAIM';
+}
+
+/* ---------- stage 3: the chest ---------- */
+
+chest.addEventListener('click', () => {
+  if (chest.dataset.open === 'true') return;
+  if (!recoveredSecret) {
+    chestHint.textContent = 'SEALED — MERGE THE THREE SHARES FIRST';
+    chest.animate(
+      [{ transform: 'translate(-50%,-42%) scale(1)' }, { transform: 'translate(-50%,-42%) scale(.96)' }, { transform: 'translate(-50%,-42%) scale(1)' }],
+      { duration: 300 }
+    );
+    return;
+  }
+  chest.dataset.open = 'true';
+  chestHint.textContent = 'THE ARCHIVE REMEMBERS';
+  treasureCode.textContent = recoveredSecret;
+  submitStrip.classList.add('show');
+});
+
+treasureCode.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (!recoveredSecret) return;
+  const flash = treasureCode.textContent;
+  navigator.clipboard?.writeText(recoveredSecret).catch(() => {});
+  treasureCode.textContent = 'COPIED';
+  setTimeout(() => { treasureCode.textContent = flash; }, 900);
+});
+
+clearBtn.addEventListener('click', () => {
+  shareInputs.forEach(i => { i.value = ''; });
+  shareResult.className = 'share-result';
+  shareResult.textContent = '';
+  recoveredSecret = null;
+  if (chest.dataset.open === 'true') {
+    chest.dataset.open = 'false';
+    treasureCode.textContent = '';
+    chestHint.textContent = 'CLICK TO OPEN';
+    submitStrip.classList.remove('show');
+  }
+});
+
+mergeBtn.addEventListener('click', mergeShares);
+shareInputs.forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') mergeShares(); }));
+
+// background score (suite.py render, LSB hint embedded). Browsers block
+// autoplay with sound, so the first user gesture starts playback.
+const bgm = document.getElementById('bgm');
+const ppBtn = document.getElementById('pp-btn');
+const stopBtn = document.getElementById('stop-btn');
+const seek = document.getElementById('seek');
+const tCur = document.getElementById('t-cur');
+const tDur = document.getElementById('t-dur');
+bgm.volume = 0.16;
+
+const fmt = s => {
+  s = Math.max(0, Math.floor(s || 0));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+};
+function syncPlayer() {
+  if (bgm.duration) {
+    tDur.textContent = fmt(bgm.duration);
+    if (document.activeElement !== seek) {
+      seek.value = Math.round((bgm.currentTime / bgm.duration) * 1000);
+      seek.style.setProperty('--fill', (seek.value / 10) + '%');
+    }
+  }
+  tCur.textContent = fmt(bgm.currentTime);
+  ppBtn.innerHTML = bgm.paused ? '&#9654;' : '&#10074;&#10074;';
+}
+bgm.addEventListener('timeupdate', syncPlayer);
+bgm.addEventListener('loadedmetadata', syncPlayer);
+bgm.addEventListener('play', syncPlayer);
+bgm.addEventListener('pause', syncPlayer);
+seek.addEventListener('input', () => {
+  if (bgm.duration) bgm.currentTime = (seek.value / 1000) * bgm.duration;
+  seek.style.setProperty('--fill', (seek.value / 10) + '%');
+});
+ppBtn.addEventListener('click', () => {
+  if (bgm.paused) bgm.play().catch(() => {});
+  else bgm.pause();
+});
+stopBtn.addEventListener('click', () => { bgm.pause(); bgm.currentTime = 0; });
+function startBgm(e) {
+  // clicks on the player itself must not auto-start — the button handlers own those
+  if (e && e.target && e.target.closest && e.target.closest('#media-player')) return;
+  if (bgm.paused) bgm.play().catch(() => {});
+  window.removeEventListener('pointerdown', startBgm);
+  window.removeEventListener('keydown', startBgm);
+}
+window.addEventListener('pointerdown', startBgm);
+window.addEventListener('keydown', startBgm);
+
+/* ---------- per-load decoy scatter ----------
+   Share C is read from the 20 prime-indexed cells (rows {2,3,5,7}
+   x cols {2,3,5,7,11}, 1-based) — those positions are load-bearing,
+   their values must never move. Every other cell is shuffled fresh
+   on each visit so the decoys never sit in the same places twice. */
+(function scatterDecoys() {
+  const PRIME_ROW_IDX = new Set([1, 2, 4, 6]);     // data rows 2,3,5,7
+  const PRIME_COL_IDX = new Set([1, 2, 4, 6, 10]); // cols 2,3,5,7,11
+  const rows = [...grid.querySelectorAll('tr')].slice(1); // skip header
+  const free = [];
+  rows.forEach((tr, ri) => {
+    [...tr.querySelectorAll('td')].forEach((td, ci) => {
+      if (!(PRIME_ROW_IDX.has(ri) && PRIME_COL_IDX.has(ci))) free.push(td);
+    });
+  });
+  const vals = free.map(td => td.textContent);
+  for (let i = vals.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [vals[i], vals[j]] = [vals[j], vals[i]];
+  }
+  free.forEach((td, i) => { td.textContent = vals[i]; });
+})();
+
+wireGrid();
