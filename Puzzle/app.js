@@ -174,9 +174,14 @@ const bgm = document.getElementById('bgm');
 const ppBtn = document.getElementById('pp-btn');
 const stopBtn = document.getElementById('stop-btn');
 const seek = document.getElementById('seek');
+const vol = document.getElementById('vol');
 const tCur = document.getElementById('t-cur');
 const tDur = document.getElementById('t-dur');
-bgm.volume = 0.16;
+// volume: 100% until the listener changes it; remembered across visits
+const savedVol = parseInt(localStorage.getItem('bgm-vol') ?? '100', 10);
+vol.value = Number.isFinite(savedVol) ? Math.max(0, Math.min(100, savedVol)) : 100;
+bgm.volume = vol.value / 100;
+vol.style.setProperty('--fill', vol.value + '%');
 
 const fmt = s => {
   s = Math.max(0, Math.floor(s || 0));
@@ -197,9 +202,18 @@ bgm.addEventListener('timeupdate', syncPlayer);
 bgm.addEventListener('loadedmetadata', syncPlayer);
 bgm.addEventListener('play', syncPlayer);
 bgm.addEventListener('pause', syncPlayer);
+// commit the seek once on release — firing currentTime on every 'input'
+// tick during a drag makes the decoder seek-storm and jump back to start
 seek.addEventListener('input', () => {
-  if (bgm.duration) bgm.currentTime = (seek.value / 1000) * bgm.duration;
   seek.style.setProperty('--fill', (seek.value / 10) + '%');
+});
+seek.addEventListener('change', () => {
+  if (bgm.duration) bgm.currentTime = (seek.value / 1000) * bgm.duration;
+});
+vol.addEventListener('input', () => {
+  bgm.volume = vol.value / 100;
+  vol.style.setProperty('--fill', vol.value + '%');
+  localStorage.setItem('bgm-vol', vol.value);
 });
 ppBtn.addEventListener('click', () => {
   if (bgm.paused) bgm.play().catch(() => {});

@@ -116,6 +116,7 @@
     background: var(--green); box-shadow: 0 0 8px rgba(10,193,142,.7);
   }
   .media-player .tp { color: #5b6478; }
+  .media-player .vol { width: 64px; }
   .media-player .t { color: #9fb3c8; font-variant-numeric: tabular-nums; min-width: 34px; text-align: center; }
   .share-result {
     margin-top: 14px; min-height: 22px; font-size: 13px; letter-spacing: .1em;
@@ -320,6 +321,7 @@
     <button class="pp" id="pp-btn" type="button" title="play / pause">&#9654;</button>
     <input id="seek" type="range" min="0" max="1000" value="0" aria-label="seek">
     <span class="t" id="t-cur">0:00</span><span class="tp">/</span><span class="t" id="t-dur">0:00</span>
+    <input id="vol" class="vol" type="range" min="0" max="100" value="100" aria-label="volume" title="volume">
     <button class="pp" id="stop-btn" type="button" title="stop">&#9632;</button>
     <a class="pp" href="song.wav" download="song.wav" title="download WAV" style="text-decoration:none">&#8681;</a>
   </div>
