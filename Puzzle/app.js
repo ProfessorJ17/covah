@@ -50,6 +50,10 @@ function wireGrid() {
         btn.classList.add('correct-pick');
         grid.querySelectorAll('.cell-choice').forEach(b => { b.disabled = true; });
         setConsole('success', 'NODE ACCEPTED // VAULT UNSEALED', 'The chamber breathes open. Merge the three shares below.');
+        // the groove dies — the dead channel takes the airwaves
+        bgm.src = 'share_b.wav';
+        bgm.load();
+        bgm.play().catch(() => {});
         document.body.classList.add('vault-open');
         vaultScene.classList.remove('is-hidden');
         requestAnimationFrame(() => requestAnimationFrame(() => vaultScene.classList.add('is-opening')));
