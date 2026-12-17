@@ -317,14 +317,20 @@
 
   /* 7. Binary rain hint */
   .binary-hint {
+    position: fixed;
+    bottom: 80px;
+    left: 0;
+    width: 100%;
     font-family: 'Courier New', monospace;
     font-size: 10px;
     color: var(--green-dim);
-    opacity: 0.6;
+    opacity: 0.4;
     letter-spacing: 2px;
-    animation: binary-scroll 20s linear infinite;
+    animation: binary-scroll 30s linear infinite;
     white-space: nowrap;
     overflow: hidden;
+    pointer-events: none;
+    z-index: 9997;
   }
   @keyframes binary-scroll {
     0% { transform: translateX(100%); }
