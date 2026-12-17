@@ -207,32 +207,34 @@
     height: 100%;
   }
   .glitch-text::before {
-    animation: glitch-1 2.5s infinite linear alternate-reverse;
+    animation: glitch-1 5s infinite linear alternate-reverse;
     clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
     transform: translate(-2px);
     color: var(--green);
-    opacity: 0.8;
+    opacity: 0.6;
   }
   .glitch-text::after {
-    animation: glitch-2 2s infinite linear alternate-reverse;
+    animation: glitch-2 4s infinite linear alternate-reverse;
     clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
     transform: translate(2px);
     color: var(--purple);
-    opacity: 0.8;
+    opacity: 0.6;
   }
   @keyframes glitch-1 {
     0%, 100% { transform: translate(0); }
-    20% { transform: translate(-3px, 2px); }
-    40% { transform: translate(-2px, -1px); }
-    60% { transform: translate(3px, 1px); }
-    80% { transform: translate(-1px, 2px); }
+    10% { transform: translate(-2px, 1px); }
+    20% { transform: translate(-1px, -1px); }
+    30% { transform: translate(2px, 1px); }
+    40% { transform: translate(-1px, 1px); }
+    50% { transform: translate(0); }
   }
   @keyframes glitch-2 {
     0%, 100% { transform: translate(0); }
-    20% { transform: translate(2px, -2px); }
-    40% { transform: translate(-2px, 1px); }
-    60% { transform: translate(1px, -1px); }
-    80% { transform: translate(-3px, -2px); }
+    10% { transform: translate(1px, -1px); }
+    20% { transform: translate(-1px, 1px); }
+    30% { transform: translate(1px, -1px); }
+    40% { transform: translate(-2px, -1px); }
+    50% { transform: translate(0); }
   }
 
   /* 2. Scramble decode effect class */
@@ -315,29 +317,7 @@
     opacity: 0.3;
   }
 
-  /* 7. Binary rain hint */
-  .binary-hint {
-    position: fixed;
-    bottom: 80px;
-    left: 0;
-    width: 100%;
-    font-family: 'Courier New', monospace;
-    font-size: 10px;
-    color: var(--green-dim);
-    opacity: 0.4;
-    letter-spacing: 2px;
-    animation: binary-scroll 30s linear infinite;
-    white-space: nowrap;
-    overflow: hidden;
-    pointer-events: none;
-    z-index: 9997;
-  }
-  @keyframes binary-scroll {
-    0% { transform: translateX(100%); }
-    100% { transform: translateX(-100%); }
-  }
-
-  /* 8. Decrypt wave */
+  /* 7. Decrypt wave */
   .decrypt-wave {
     animation: decrypt-wave 1.5s ease-out;
   }
@@ -347,7 +327,7 @@
     100% { letter-spacing: 0.1em; opacity: 1; filter: blur(0); }
   }
 
-  /* 9. Noise grain */
+  /* 8. Noise grain */
   .noise-grain {
     position: fixed;
     top: 0;
@@ -360,7 +340,7 @@
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23noise)'/%3E%3C/svg%3E");
   }
 
-  /* 10. Cyber underline */
+  /* 9. Cyber underline */
   .cyber-underline {
     position: relative;
     display: inline-block;
@@ -414,7 +394,6 @@
   </ul>
 
   <p class="whisper-call decrypt-wave">one whisper does not live inside this vault. it hums where the signal dies.</p>
-  <div class="binary-hint">01001000 01101001 01101110 01110100 00100000 00110010 00100000 00110000 00110011 00110000 00110000 00110000</div>
 
     <table id="node-grid" border="1" bordercolor="#0AC18E" cellpadding="6" cellspacing="0">
     <tr>
