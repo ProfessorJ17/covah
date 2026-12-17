@@ -49,7 +49,7 @@ function wireGrid() {
         stage1Solved = true;
         btn.classList.add('correct-pick');
         grid.querySelectorAll('.cell-choice').forEach(b => { b.disabled = true; });
-        setConsole('success', 'NODE ACCEPTED // VAULT UNSEALED', 'The chamber breathes open. Merge the three shares below.');
+        setConsole('success', 'node accepted // vault unsealed', 'the chamber breathes open. merge the three shares below.');
         // the groove dies — the dead channel takes the airwaves
         bgm.src = 'share_b.wav';
         bgm.load();
@@ -61,11 +61,11 @@ function wireGrid() {
         wrongPicks += 1;
         btn.classList.add('wrong-pick');
         btn.disabled = true;
-        setConsole('error', 'DECOY REJECTED', `${wrongPicks}/${MAX_WRONG_PICKS} bad nodes opened — the archive is listening.`);
-        setTimeout(() => setConsole('idle', 'CHOOSE A NODE', 'Tap one of the 77 values to test the archive.'), 1400);
+        setConsole('error', 'decoy rejected', `${wrongPicks}/${MAX_WRONG_PICKS} bad nodes opened — the archive is listening.`);
+        setTimeout(() => setConsole('idle', 'choose a node', 'select one of the seventy-seven values to test the archive.'), 1400);
         if (wrongPicks >= MAX_WRONG_PICKS) {
           grid.querySelectorAll('.cell-choice').forEach(b => { b.disabled = true; });
-          setConsole('error', 'ARCHIVE SEALED', 'Three decoys. The vault resets — the page reloads.');
+          setConsole('error', 'archive sealed', 'Three decoys. The vault resets — the page reloads.');
           setTimeout(() => location.reload(), 1800);
         }
       }
@@ -109,24 +109,24 @@ function mergeShares() {
   const parts = shareInputs.map(i => parseHex(i.value));
   if (parts.some(p => p === null)) {
     shareResult.classList.add('bad');
-    shareResult.textContent = 'ALL THREE SHARES REQUIRED — HEX ONLY, EVEN LENGTH.';
+    shareResult.textContent = 'all three shares required — hex only, even length.';
     return;
   }
   if (!(parts[0].length === parts[1].length && parts[1].length === parts[2].length)) {
     shareResult.classList.add('bad');
-    shareResult.textContent = 'SHARE LENGTHS DO NOT MATCH — ONE FRAGMENT IS CORRUPTED.';
+    shareResult.textContent = 'share lengths do not match — one fragment is corrupted.';
     return;
   }
   const merged = xor3(parts[0], parts[1], parts[2]);
   if (!isPrintable(merged)) {
     shareResult.classList.add('bad');
-    shareResult.textContent = 'MERGE PRODUCED NOISE — THE SHARES DO NOT BELONG TOGETHER.';
+    shareResult.textContent = 'merge produced noise — the shares do not belong together.';
     return;
   }
   recoveredSecret = new TextDecoder('utf-8').decode(merged);
   shareResult.classList.add('good');
-  shareResult.textContent = 'RELIC RESONATES — THE CHEST AWAITS.';
-  chestHint.textContent = 'CLICK TO CLAIM';
+  shareResult.textContent = 'relic resonates — the chest awaits.';
+  chestHint.textContent = 'click to claim';
 }
 
 /* ---------- stage 3: the chest ---------- */
@@ -134,7 +134,7 @@ function mergeShares() {
 chest.addEventListener('click', () => {
   if (chest.dataset.open === 'true') return;
   if (!recoveredSecret) {
-    chestHint.textContent = 'SEALED — MERGE THE THREE SHARES FIRST';
+    chestHint.textContent = 'sealed — merge the three shares first';
     chest.animate(
       [{ transform: 'translate(-50%,-42%) scale(1)' }, { transform: 'translate(-50%,-42%) scale(.96)' }, { transform: 'translate(-50%,-42%) scale(1)' }],
       { duration: 300 }
@@ -142,7 +142,7 @@ chest.addEventListener('click', () => {
     return;
   }
   chest.dataset.open = 'true';
-  chestHint.textContent = 'THE ARCHIVE REMEMBERS';
+  chestHint.textContent = 'the archive remembers';
   treasureCode.textContent = recoveredSecret;
   submitStrip.classList.add('show');
 });
@@ -152,7 +152,7 @@ treasureCode.addEventListener('click', (e) => {
   if (!recoveredSecret) return;
   const flash = treasureCode.textContent;
   navigator.clipboard?.writeText(recoveredSecret).catch(() => {});
-  treasureCode.textContent = 'COPIED';
+  treasureCode.textContent = 'copied';
   setTimeout(() => { treasureCode.textContent = flash; }, 900);
 });
 
@@ -164,7 +164,7 @@ clearBtn.addEventListener('click', () => {
   if (chest.dataset.open === 'true') {
     chest.dataset.open = 'false';
     treasureCode.textContent = '';
-    chestHint.textContent = 'CLICK TO OPEN';
+    chestHint.textContent = 'click to open';
     submitStrip.classList.remove('show');
   }
 });
