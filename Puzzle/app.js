@@ -28,8 +28,23 @@ let recoveredSecret = null;
 
 function setConsole(state, title, detail) {
   consoleEl.dataset.state = state;
-  consoleTitle.textContent = title;
-  consoleDetail.textContent = detail;
+  // Scramble effect for console messages
+  const glyphs = '!<>-_\\/[]{}—=+*^?#01ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let frame = 0;
+  const perChar = 2;
+  const interval = setInterval(() => {
+    const locked = Math.floor(frame / perChar);
+    consoleTitle.textContent = title.split('').map((ch, i) => {
+      if (i < locked || ch === ' ') return title[i];
+      return glyphs[Math.floor(Math.random() * glyphs.length)];
+    }).join('');
+    frame++;
+    if (locked >= title.length) {
+      clearInterval(interval);
+      consoleTitle.textContent = title;
+      consoleDetail.textContent = detail;
+    }
+  }, 30);
 }
 
 function wireGrid() {

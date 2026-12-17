@@ -191,6 +191,188 @@
 
   @keyframes chest-light { 0% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.35); } 100% { opacity: .9; transform: scale(1); } }
   @keyframes code-rise { 0% { opacity: 0; transform: translate(-50%, 28px) scale(.55); filter: blur(7px); } 65% { opacity: 1; transform: translate(-50%, -12px) scale(1.18); filter: blur(0); } 100% { opacity: 1; transform: translate(-50%, -8px) scale(1.08); filter: blur(0); } }
+
+  /* ---------- hacker text effects ---------- */
+  /* 1. Glitch effect for whisper text */
+  .glitch-text {
+    position: relative;
+  }
+  .glitch-text::before,
+  .glitch-text::after {
+    content: attr(data-text);
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .glitch-text::before {
+    animation: glitch-1 2.5s infinite linear alternate-reverse;
+    clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+    transform: translate(-2px);
+    color: var(--green);
+    opacity: 0.8;
+  }
+  .glitch-text::after {
+    animation: glitch-2 2s infinite linear alternate-reverse;
+    clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+    transform: translate(2px);
+    color: var(--purple);
+    opacity: 0.8;
+  }
+  @keyframes glitch-1 {
+    0%, 100% { transform: translate(0); }
+    20% { transform: translate(-3px, 2px); }
+    40% { transform: translate(-2px, -1px); }
+    60% { transform: translate(3px, 1px); }
+    80% { transform: translate(-1px, 2px); }
+  }
+  @keyframes glitch-2 {
+    0%, 100% { transform: translate(0); }
+    20% { transform: translate(2px, -2px); }
+    40% { transform: translate(-2px, 1px); }
+    60% { transform: translate(1px, -1px); }
+    80% { transform: translate(-3px, -2px); }
+  }
+
+  /* 2. Scramble decode effect class */
+  .scramble-decode {
+    display: inline-block;
+  }
+  .scramble-char {
+    display: inline-block;
+    transition: color 0.1s;
+  }
+  .scramble-char.decoding {
+    color: var(--green);
+    text-shadow: 0 0 8px var(--green);
+  }
+
+  /* 3. Typewriter cursor */
+  .typewriter-cursor::after {
+    content: "_";
+    animation: cursor-blink 0.8s step-end infinite;
+    margin-left: 2px;
+    color: var(--green);
+  }
+  @keyframes cursor-blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  /* 4. Flicker effect */
+  .flicker {
+    animation: flicker 4s infinite;
+  }
+  @keyframes flicker {
+    0%, 100% { opacity: 1; }
+    3% { opacity: 0.4; }
+    6% { opacity: 1; }
+    7% { opacity: 0.4; }
+    8% { opacity: 1; }
+    9% { opacity: 1; }
+    10% { opacity: 0.1; }
+    11% { opacity: 1; }
+    23% { opacity: 0.9; }
+    24% { opacity: 0.3; }
+    25% { opacity: 1; }
+    26% { opacity: 0.5; }
+    27% { opacity: 1; }
+    70% { opacity: 0.7; }
+    71% { opacity: 1; }
+    74% { opacity: 0.8; }
+    75% { opacity: 1; }
+    90% { opacity: 0.6; }
+    91% { opacity: 1; }
+  }
+
+  /* 5. Pulse glow */
+  .pulse-glow {
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+  @keyframes pulse-glow {
+    0%, 100% { text-shadow: 0 0 10px var(--orange); }
+    50% { text-shadow: 0 0 25px var(--orange), 0 0 40px var(--orange-dim); }
+  }
+
+  /* 6. Scanline overlay */
+  .scanlines::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9999;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.15),
+      rgba(0, 0, 0, 0.15) 1px,
+      transparent 1px,
+      transparent 2px
+    );
+    opacity: 0.3;
+  }
+
+  /* 7. Binary rain hint */
+  .binary-hint {
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    color: var(--green-dim);
+    opacity: 0.6;
+    letter-spacing: 2px;
+    animation: binary-scroll 20s linear infinite;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  @keyframes binary-scroll {
+    0% { transform: translateX(100%); }
+    100% { transform: translateX(-100%); }
+  }
+
+  /* 8. Decrypt wave */
+  .decrypt-wave {
+    animation: decrypt-wave 1.5s ease-out;
+  }
+  @keyframes decrypt-wave {
+    0% { letter-spacing: 0.5em; opacity: 0; filter: blur(4px); }
+    50% { letter-spacing: 0.2em; opacity: 0.7; filter: blur(2px); }
+    100% { letter-spacing: 0.1em; opacity: 1; filter: blur(0); }
+  }
+
+  /* 9. Noise grain */
+  .noise-grain {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9998;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23noise)'/%3E%3C/svg%3E");
+  }
+
+  /* 10. Cyber underline */
+  .cyber-underline {
+    position: relative;
+    display: inline-block;
+  }
+  .cyber-underline::after {
+    content: "";
+    position: absolute;
+    bottom: -4px;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--green), var(--purple), var(--orange));
+    transition: width 0.3s ease;
+  }
+  .cyber-underline:hover::after {
+    width: 100%;
+  }
+
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
   @media (max-width: 600px) {
     body { gap: 14px; }
@@ -203,28 +385,30 @@
 </style>
 
 </head>
-<body bgcolor="#0a0a0a" text="#c9c9c9">
+<body bgcolor="#0a0a0a" text="#c9c9c9" class="scanlines">
+  <div class="noise-grain"></div>
 
   <table width="100%" cellpadding="12" cellspacing="0" border="0" bgcolor="#0AC18E">
     <tr>
       <td align="center">
-        <font color="#F7931A" size="6"><b>the dead relay</b></font>
+        <font color="#F7931A" size="6" class="glitch-text pulse-glow" data-text="the dead relay"><b>the dead relay</b></font>
       </td>
     </tr>
   </table>
 
-  <p>
+  <p class="typewriter-cursor" data-typewriter="seventy-seven entries sit inside the 7 × 11 field. one key is intact. the rest are decoys.">
     seventy-seven entries sit inside the 7 &times; 11 field. one key is intact. the rest are decoys.
   </p>
 
-  <p class="whisper-call">seek the three digits.</p>
-  <ul class="whispers">
-    <li>i. the final integer is prime and strictly greater than five.</li>
-    <li>ii. the product of the first two yields the middle.</li>
-    <li>iii. their sum is prime, and greater than thirteen.</li>
+  <p class="whisper-call glitch-text" data-text="seek the three digits.">seek the three digits.</p>
+  <ul class="whispers flicker">
+    <li class="cyber-underline">i. the final integer is prime and strictly greater than five.</li>
+    <li class="cyber-underline">ii. the product of the first two yields the middle.</li>
+    <li class="cyber-underline">iii. their sum is prime, and greater than thirteen.</li>
   </ul>
 
-  <p class="whisper-call">one whisper does not live inside this vault. it hums where the signal dies.</p>
+  <p class="whisper-call decrypt-wave">one whisper does not live inside this vault. it hums where the signal dies.</p>
+  <div class="binary-hint">01001000 01101001 01101110 01110100 00100000 00110010 00100000 00110000 00110011 00110000 00110000 00110000</div>
 
     <table id="node-grid" border="1" bordercolor="#0AC18E" cellpadding="6" cellspacing="0">
     <tr>
@@ -277,8 +461,8 @@
   </table>
 
   <section class="share-panel" id="share-panel" aria-label="Share reconstruction console">
-    <h2>relic console // share merge</h2>
-    <p class="hint">three fragments remain. enter each share in hex without spaces. all three must agree. record the prime-indexed values before sealing the vault; the grid goes dormant once opened.</p>
+    <h2 class="glitch-text" data-text="relic console // share merge">relic console // share merge</h2>
+    <p class="hint flicker">three fragments remain. enter each share in hex without spaces. all three must agree. record the prime-indexed values before sealing the vault; the grid goes dormant once opened.</p>
     <div class="share-grid">
       <div class="share-field">
         <label for="share-a">Share &alpha; — decentralized feed</label>
@@ -301,8 +485,8 @@
   </section>
 
   <section class="console" id="console" data-state="idle" aria-live="polite" aria-atomic="true">
-    <span class="console-title" id="console-title">choose a node</span>
-    <span class="console-detail" id="console-detail">select one of the seventy-seven values to test the archive.</span>
+    <span class="console-title scramble-decode" id="console-title" data-scramble="choose a node">choose a node</span>
+    <span class="console-detail typewriter-cursor" id="console-detail">select one of the seventy-seven values to test the archive.</span>
   </section>
 
   <section class="vault-scene is-hidden" id="vault-scene" aria-hidden="true" aria-label="Opened vault chamber">
@@ -330,6 +514,74 @@
     <a class="pp" href="song.wav" download="song.wav" title="download WAV" style="text-decoration:none">&#8681;</a>
   </div>
   <audio id="bgm" src="song.wav" loop preload="auto"></audio>
+
+  <script>
+    // Hacker text effects - vanilla JS
+    (function() {
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const glyphs = '!<>-_\\/[]{}—=+*^?#01ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+
+      // Scramble decode effect
+      document.querySelectorAll('[data-scramble]').forEach(el => {
+        if (reduce) return;
+        const finalText = el.dataset.scramble || el.textContent;
+        const original = el.textContent;
+        let frame = 0;
+        const perChar = 3;
+
+        const interval = setInterval(() => {
+          const locked = Math.floor(frame / perChar);
+          el.textContent = finalText.split('').map((ch, i) => {
+            if (i < locked || ch === ' ') return finalText[i];
+            return glyphs[Math.floor(Math.random() * glyphs.length)];
+          }).join('');
+          frame++;
+          if (locked >= finalText.length) {
+            clearInterval(interval);
+            el.textContent = finalText;
+          }
+        }, 32);
+      });
+
+      // Typewriter effect
+      document.querySelectorAll('[data-typewriter]').forEach(el => {
+        if (reduce) return;
+        const text = el.dataset.typewriter || el.textContent;
+        el.textContent = '';
+        let i = 0;
+        const type = () => {
+          if (i < text.length) {
+            el.textContent += text.charAt(i);
+            i++;
+            setTimeout(type, 30 + Math.random() * 20);
+          }
+        };
+        setTimeout(type, 500);
+      });
+
+      // Hover scramble for glitch elements
+      document.querySelectorAll('.glitch-text').forEach(el => {
+        if (reduce) return;
+        el.addEventListener('mouseenter', () => {
+          const finalText = el.dataset.text || el.textContent;
+          let frame = 0;
+          const interval = setInterval(() => {
+            const locked = Math.floor(frame / 2);
+            el.textContent = finalText.split('').map((ch, i) => {
+              if (i < locked || ch === ' ') return finalText[i];
+              return glyphs[Math.floor(Math.random() * glyphs.length)];
+            }).join('');
+            frame++;
+            if (locked >= finalText.length) {
+              clearInterval(interval);
+              el.textContent = finalText;
+            }
+          }, 25);
+        });
+      });
+    })();
+  </script>
+
   <script type="module" src="app.js"></script>
 </body>
 </html>
