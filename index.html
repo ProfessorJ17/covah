@@ -448,6 +448,9 @@
     .cat-header:hover{background:rgba(255,255,255,.04)}
     .cat-header .cat-caret{font-size:9px;color:#80848e;transition:transform .15s;width:10px;text-align:center}
     .cat-drop{outline:1px dashed rgba(107,90,138,.6);outline-offset:-1px;background:rgba(74,63,108,.12)}
+    .chan-drop-indicator{height:2px;background:var(--ct-accent,#0AC18E);border-radius:2px;margin:1px 2px;box-shadow:0 0 6px rgba(10,193,142,.55);pointer-events:none}
+    .chan-drag-src{opacity:.35}
+    .cat-children .chan-drop-indicator{margin-left:8px}
     .cat-header .cat-name{font-size:10px;font-weight:800;color:#949ba4;text-transform:uppercase;letter-spacing:.04em;flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .cat-header:hover .cat-name{color:#c9cdd4}
     .cat-children{margin-left:14px;border-left:1px solid rgba(255,255,255,.07);padding-left:4px}
@@ -498,12 +501,12 @@
     @keyframes msgFlash{0%{background:rgba(12,163,142,.28)}100%{background:transparent}}
     .msg-flash{animation:msgFlash 1.6s ease-out}
     /* @mention autocomplete menu */
-    #mentionMenu{min-width:280px}
-    .mention-item{display:flex;align-items:center;gap:8px;padding:6px 10px;cursor:pointer;font-size:12px;color:#dbdee1}
-    .mention-item.sel{background:rgba(88,101,242,.35)}
-    .mention-item-icon{width:24px;height:24px;border-radius:6px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+    #mentionMenu{min-width:280px;background:var(--ct-gradient,linear-gradient(135deg,#1e1f22,#0f1218))!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 14px 36px rgba(0,0,0,.55)!important}
+    .mention-item{display:flex;align-items:center;gap:8px;padding:6px 10px;cursor:pointer;font-size:12px;color:#fff}
+    .mention-item.sel{background:rgba(255,255,255,.16)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)}
+    .mention-item-icon{width:24px;height:24px;border-radius:6px;background:rgba(255,255,255,.10);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
     .mention-item-label{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .mention-item-sub{margin-left:auto;font-size:10px;color:#949ba4;flex-shrink:0;padding-left:8px}
+    .mention-item-sub{margin-left:auto;font-size:10px;color:rgba(255,255,255,.68);flex-shrink:0;padding-left:8px}
     #callOverlay{position:fixed;inset:0;background:rgba(5,6,8,.92);z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px}
     #callOverlay video{max-width:70vw;max-height:55vh;border-radius:12px;background:#000}
     .call-btn{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;transition:transform .15s}
@@ -597,6 +600,9 @@
   <div class="flex items-center gap-3">
     <span class="font-extrabold tracking-widest text-sm mono havoc-gradient-text">havoc</span>
     <span class="hidden md:inline text-slate-500 text-[11px] italic border-l border-dark-700 pl-3 mono">Post-Quantum Encrypted Community</span>
+    <button onclick="openModal('giggol')" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-dark-700 bg-dark-900 text-[11px] mono font-bold text-slate-400 hover:text-white hover:border-bch/60 hover:bg-dark-800 transition-all" title="Giggol — coming soon">
+      <i class="fa-solid fa-bolt text-bch-bright text-[10px]"></i>Giggol
+    </button>
   </div>
   <div class="flex items-center gap-2" id="authBar">
     <button onclick="openModal('auth')" class="btn-primary px-3 py-1.5 text-xs">Login / Register</button>
@@ -617,7 +623,7 @@
         <img src="https://professorj17.github.io/4everai/HAVOC.ico" class="w-7 h-7 rounded-md">
       </button>
       <!-- DM Notification Badge -->
-      <div id="dmUnreadBadge" class="hidden absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full text-white text-[10px] font-bold flex items-center justify-center border-2 border-dark-950">0</div>
+      <div id="dmUnreadBadge" class="hidden absolute -top-1 -right-1 min-w-[20px] h-5 px-1 bg-red-500 rounded-full text-white text-[10px] font-bold flex items-center justify-center border-2 border-dark-950 whitespace-nowrap">0</div>
     </div>
     <!-- DM Notification Avatars -->
     <div id="dmNotificationAvatars" class="flex flex-col items-center gap-1 max-h-24 overflow-y-auto w-full px-2"></div>
@@ -894,6 +900,26 @@
     <div class="p-4 border-t border-dark-700 flex gap-2">
       <button onclick="saveCustomStatus()" class="flex-1 py-2.5 btn-primary text-sm font-bold">Save Status</button>
       <button onclick="clearCustomStatus()" class="px-4 py-2.5 bg-dark-800 text-slate-400 font-bold rounded-lg text-sm border border-dark-700">Clear</button>
+    </div>
+  </div>
+</div>
+
+<!-- GIGGOL COMING SOON MODAL -->
+<div id="modal-giggol" class="fixed inset-0 z-[500] hidden flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+  <div class="bg-dark-900 border border-dark-700 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden text-center">
+    <div class="p-5 border-b border-dark-700 flex items-center justify-between">
+      <h2 class="text-lg font-extrabold mono havoc-gradient-text tracking-widest">GIGGOL</h2>
+      <button onclick="closeModal('giggol')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="p-6 space-y-3">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-dark-800 border border-dark-700 flex items-center justify-center">
+        <i class="fa-solid fa-bolt text-2xl text-bch-bright"></i>
+      </div>
+      <p class="text-sm font-bold text-white">Coming soon</p>
+      <p class="text-xs text-slate-400 leading-relaxed">Post-Quantum Encrypted Social Network.<br><span class="mono text-bch-bright font-bold">ETA 2027</span></p>
+    </div>
+    <div class="p-4 border-t border-dark-700">
+      <button onclick="closeModal('giggol')" class="w-full py-2.5 btn-primary text-sm font-bold rounded-lg">Got it</button>
     </div>
   </div>
 </div>
@@ -2263,6 +2289,30 @@ function parseLinks(t){
     return `<a href="${href}" target="_blank" rel="noopener noreferrer" class="text-bch hover:underline break-all">${url}</a>` + tail;
   });
 }
+// Convert pasted/escaped anchor tags (&lt;a href=&quot;...&quot;&gt;...) back into
+// one clean safe link so the raw tag attributes never leak into the message.
+function unescHtml(s){
+  return String(s||'')
+    .replace(/&quot;/g,'"')
+    .replace(/&#39;/g,"'")
+    .replace(/&lt;/g,'<')
+    .replace(/&gt;/g,'>')
+    .replace(/&amp;/g,'&');
+}
+function unescapeEscapedAnchors(t){
+  if(typeof t !== 'string' || t.indexOf('&lt;a') === -1) return t;
+  return t.replace(/&lt;a\b(?:(?!&lt;a\b)[\s\S])*?&lt;\/a&gt;/gi, m => {
+    try{
+      const doc = new DOMParser().parseFromString(unescHtml(m), 'text/html');
+      const a = doc.querySelector('a');
+      if(!a) return m;
+      const href = (a.getAttribute('href') || '').trim();
+      const text = (a.textContent || '').replace(/\s+/g,' ').trim() || href;
+      if(!/^(https?:\/\/|mailto:)/i.test(href)) return esc(text);
+      return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" class="text-bch hover:underline break-all">${esc(text)}</a>`;
+    }catch(e){ return m; }
+  });
+}
 // ===== MARKDOWN RENDERER (Discord-style) =====
 // MD_STASH holds generated HTML (code blocks, inline code) so later passes
 // (mentions, autolinks) cannot mangle or inject into it. Placeholders use PUA
@@ -2356,6 +2406,8 @@ function formatMsgContent(content){
       if(e?.name && e?.url) t = t.split(':'+e.name+':').join(`<img class="server-emoji" src="${esc(e.url)}" alt=":${esc(e.name)}:" title=":${esc(e.name)}:" loading="lazy">`);
     }
   }
+  // 3c. Pasted HTML anchors were escaped above — turn them back into clean links
+  t = unescapeEscapedAnchors(t);
   // 4. Block + inline markdown
   t = parseMarkdownBlocks(t);
   // 5. Protect generated <a>/<img> tags so mentions/autolinks can't hit hrefs/srcs
@@ -2459,7 +2511,7 @@ const S = {
   user:null, profile:null, isAdmin:false,
   server:null, channel:null, channelType:'text',
   canManage:false, locked:false, inDMs:false,
-  unsubMsgs:null, unsubMembers:null, unsubTyping:null, unsubDms:null,
+  unsubMsgs:null, unsubMembers:null, unsubTyping:null, unsubDms:null, unsubChannels:null,
   pendingImage:null, pendingImageUrl:null, pendingAudio:null,
   roles:[], membersCache:[], voiceUsers:{},
   friends:[], incoming:[], outgoing:[], myServerCount:0, gifPage:0, gifCache:[],
@@ -2781,6 +2833,7 @@ window.doSignOut = async () => {
   if(S.unsubMsgs){ try{ S.unsubMsgs(); }catch(e){} S.unsubMsgs = null; }
   if(S.unsubMembers){ try{ S.unsubMembers(); }catch(e){} S.unsubMembers = null; }
   if(S.unsubDms){ try{ S.unsubDms(); }catch(e){} S.unsubDms = null; }
+  if(S.unsubChannels){ try{ S.unsubChannels(); }catch(e){} S.unsubChannels = null; }
   $('typingIndicator').classList.add('hidden');
 
   $('currentServerName').textContent='Select a Server';
@@ -2807,6 +2860,7 @@ window.openDMs = () => {
   if(S.unsubMembers){ try{ S.unsubMembers(); }catch(e){} S.unsubMembers = null; }
   if(S.unsubTyping){ try{ S.unsubTyping(); }catch(e){} S.unsubTyping = null; }
   if(S.unsubDms){ try{ S.unsubDms(); }catch(e){} S.unsubDms = null; }
+  if(S.unsubChannels){ try{ S.unsubChannels(); }catch(e){} S.unsubChannels = null; }
   leaveVoice();
   if(window.cancelReply) window.cancelReply();
   if(window.hideNewMsgPill) window.hideNewMsgPill();
@@ -5530,6 +5584,8 @@ async function switchServer(s){
   S.inDMs = false;
   S.server = s;
   S.canManage = (s.ownerUid === S.user?.uid) || S.isAdmin;
+  S.chanLastTs = {};
+  if(S.unsubChannels){ try{ S.unsubChannels(); }catch(e){} S.unsubChannels = null; }
   showChannelsView();
 
   // Save last visited server
@@ -5552,6 +5608,7 @@ async function switchServer(s){
   otherTypers = {}; // Reset other typers when switching servers
   await loadMyServers();
   await loadChannels(s.id);
+  listenChannels(s.id);
   await loadRoles(s.id);
   listenMembers(s.id);
   listenServerTyping(s.id); // Listen to typing across all channels for members list
@@ -5579,15 +5636,41 @@ async function loadChannels(serverId){
     renderChannels();
   }catch(e){ console.error(e); }
 }
+// Keep channel metadata (lastTs, categoryId, position, locks) live so unread
+// dots update without switching servers or reloading the page.
+function listenChannels(serverId){
+  if(S.unsubChannels){ try{ S.unsubChannels(); }catch(e){} S.unsubChannels = null; }
+  if(!serverId) return;
+  S.unsubChannels = onSnapshot(collection(db,'servers',serverId,'channels'), snap => {
+    if(S.inDMs || !S.server || S.server.id !== serverId) return;
+    S_channels = snap.docs.map(d => ({id:d.id, ...d.data()}));
+    if(!S_channels.find(c => c.id === 'general')) S_channels.push({id:'general',name:'general',type:'text'});
+    if(S.channel && !S_channels.find(c => c.id === S.channel)){
+      const first = S_channels.find(c => c.type === 'text') || S_channels[0];
+      if(first) switchChannel(first);
+      else { S.channel = null; renderChannels(); }
+      return;
+    }
+    renderChannels();
+  }, err => console.error('listenChannels error:', err));
+}
 // ===== UNREAD / LAST-READ TRACKING (per server, localStorage) =====
 function chanReadMap(){
   try{ return JSON.parse(localStorage.getItem(`havoc_read_${S.server?.id||''}`)||'{}'); }
   catch(e){ return {}; }
 }
+function latestChanActivity(c){
+  if(!c) return 0;
+  return Math.max(c.lastTs || 0, S.chanLastTs?.[c.id] || 0, 0);
+}
 function markChanRead(cid, ts){
   if(!S.server?.id || !cid) return;
+  const c = S_channels.find(x => x.id === cid);
+  // Channel docs stamp lastTs a few ms after the message ts, so always read to
+  // "now" (or the latest known activity if clocks are skewed) or the dot comes back.
+  const readTs = ts || Math.max(Date.now(), latestChanActivity(c));
   const m = chanReadMap();
-  m[cid] = ts || Date.now();
+  m[cid] = readTs;
   localStorage.setItem(`havoc_read_${S.server.id}`, JSON.stringify(m));
 }
 // ===== CHANNEL CATEGORIES =====
@@ -5595,7 +5678,7 @@ let S_categories = [];
 
 function chanHasUnread(c, readMap){
   if(c.type === 'voice' || c.id === S.channel) return false;
-  const lastTs = S.chanLastTs[c.id] || c.lastTs || 0;
+  const lastTs = latestChanActivity(c);
   return lastTs > (readMap[c.id]||0) && lastTs > 0;
 }
 async function loadCategories(serverId){
@@ -5653,66 +5736,154 @@ window.deleteCategory = async () => {
   closeModal('catSettings'); await loadCategories(S.server.id); renderChannels();
 };
 
-// Drag & drop for channel buttons (admins) — reorder + adopt the drop target's category
-function enableChanDrag(btn, c, index){
-  btn.draggable = true;
-  btn.ondragstart = (e) => {
-    e.dataTransfer.setData('text/plain', index);
+// ===== CHANNEL DRAG & DROP (admins) — Discord-style reorder =====
+function chanBtnCandidates(container, excludeId){
+  if(!container) return [];
+  const sel = 'button[data-channel-id]';
+  if(container.id === 'channelsList') return [...container.children].filter(el => el.matches(sel) && el.dataset.channelId !== excludeId);
+  return [...container.querySelectorAll(sel)].filter(el => el.dataset.channelId !== excludeId);
+}
+function chanInsertBeforeId(container, y, excludeId){
+  for(const el of chanBtnCandidates(container, excludeId)){
+    const r = el.getBoundingClientRect();
+    if(y < r.top + r.height/2) return el.dataset.channelId;
+  }
+  return null; // append to this container
+}
+function getChanDropInfo(targetEl, y){
+  const list = $('channelsList'); if(!list || !targetEl) return null;
+  const srcId = S.chanDrag?.id || null;
+  const btn = targetEl.closest?.('button[data-channel-id]');
+  if(btn && btn.dataset.channelId !== srcId){
+    const wrap = btn.closest('.cat-children');
+    const container = wrap || (btn.parentElement === list ? list : null);
+    return { catId: btn.dataset.catId || '', beforeId: chanInsertBeforeId(container, y, srcId), container };
+  }
+  const header = targetEl.closest?.('.cat-header');
+  if(header?.dataset.catId) return { catId: header.dataset.catId, beforeId: null, container: null };
+  const wrap = targetEl.closest?.('.cat-children');
+  if(wrap?.dataset.catId) return { catId: wrap.dataset.catId, beforeId: chanInsertBeforeId(wrap, y, srcId), container: wrap };
+  if(targetEl === list || targetEl.closest?.('#channelsList')){
+    return { catId: '', beforeId: chanInsertBeforeId(list, y, srcId), container: list };
+  }
+  return null;
+}
+function hideChanDropIndicator(){
+  $('chanDropIndicator')?.remove();
+  document.querySelectorAll('#channelsList .cat-drop').forEach(el => el.classList.remove('cat-drop'));
+  S.chanDropKey = null;
+}
+function showChanDropIndicator(info){
+  const list = $('channelsList'); if(!list) return;
+  if(!info){ hideChanDropIndicator(); return; }
+  const key = `${info.catId}|${info.beforeId || 'end'}`;
+  if(S.chanDropKey === key) return;
+  S.chanDropKey = key;
+  hideChanDropIndicator();
+  const ind = document.createElement('div');
+  ind.id = 'chanDropIndicator';
+  ind.className = 'chan-drop-indicator';
+  const escCat = info.catId ? CSS.escape(info.catId) : '';
+  const wrap = info.catId ? list.querySelector(`.cat-children[data-cat-id="${escCat}"]`) : null;
+  const header = info.catId ? list.querySelector(`.cat-header[data-cat-id="${escCat}"]`) : null;
+  if(info.catId){ wrap?.classList.add('cat-drop'); header?.classList.add('cat-drop'); }
+  if(info.beforeId){
+    const before = (info.container || list).querySelector(`button[data-channel-id="${CSS.escape(info.beforeId)}"]`);
+    if(before) before.before(ind); else (wrap || list).appendChild(ind);
+  } else if(info.catId){
+    if(wrap) wrap.appendChild(ind); else if(header) header.after(ind); else list.appendChild(ind);
+  } else {
+    const direct = [...list.children].filter(el => el.matches('button[data-channel-id]'));
+    if(direct.length) direct[direct.length-1].after(ind);
+    else { const firstCat = list.querySelector('.cat-header'); firstCat ? firstCat.before(ind) : list.appendChild(ind); }
+  }
+}
+async function commitChanDrop(info){
+  const drag = S.chanDrag; if(!drag || !info || !S.server) return;
+  S.chanDrag = null;
+  const moved = drag.moved; if(!moved) return;
+  const targetCat = info.catId || null;
+  const ids = S_channels.filter(c => c.id !== moved.id && (c.categoryId || '') === (targetCat || '')).map(c => c.id);
+  let idx = info.beforeId ? ids.indexOf(info.beforeId) : -1;
+  if(idx < 0) idx = ids.length;
+  await applyChanDrop(targetCat, idx, moved);
+}
+async function applyChanDrop(catId, index, moved){
+  if(!S.server || !moved) return;
+  const targetCat = catId || null;
+  moved.categoryId = targetCat;
+  const cats = [...S_categories].sort((a,b) => (a.position||0) - (b.position||0));
+  const known = new Set(cats.map(c => c.id));
+  const groups = new Map();
+  const key = c => c.categoryId || '';
+  S_channels.forEach(c => {
+    if(c === moved) return;
+    const k = key(c);
+    if(!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(c);
+  });
+  const gkey = targetCat || '';
+  const group = groups.get(gkey) || [];
+  index = Math.max(0, Math.min(index, group.length));
+  group.splice(index, 0, moved);
+  groups.set(gkey, group);
+  const ordered = [], emitted = new Set();
+  const emit = list => (list || []).forEach(c => { if(c && !emitted.has(c)){ emitted.add(c); ordered.push(c); } });
+  emit(groups.get(''));
+  cats.forEach(cat => emit(groups.get(cat.id)));
+  groups.forEach((list, k) => { if(k !== '' && !known.has(k)) emit(list); });
+  ordered.forEach((c, i) => { c.position = i; });
+  const writes = ordered.map(c => {
+    const data = { position: c.position };
+    if(c === moved) data.categoryId = targetCat;
+    return updateDoc(doc(db,'servers',S.server.id,'channels',c.id), data).catch(e => console.error('channel reorder', e));
+  });
+  await Promise.all(writes);
+  S_channels = ordered;
+  renderChannels();
+}
+function setupChanDnd(list){
+  if(list.dataset.dndInit) return;
+  list.dataset.dndInit = '1';
+  list.addEventListener('dragstart', e => {
+    if(!S.canManage) return;
+    const btn = e.target.closest?.('button[data-channel-id]'); if(!btn) return;
+    const c = S_channels.find(x => x.id === btn.dataset.channelId); if(!c) return;
+    S.chanDrag = { id: c.id, el: btn, moved: c };
+    e.dataTransfer.setData('text/plain', c.id);
     e.dataTransfer.setData('application/x-channel-id', c.id);
     e.dataTransfer.effectAllowed = 'move';
-    btn.classList.add('opacity-50');
-  };
-  btn.ondragend = () => btn.classList.remove('opacity-50');
-  btn.ondragover = (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; };
-  btn.ondrop = async (e) => {
+    btn.classList.add('chan-drag-src');
+  });
+  list.addEventListener('dragover', e => {
+    if(!S.chanDrag) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    showChanDropIndicator(getChanDropInfo(e.target, e.clientY));
+  });
+  list.addEventListener('drop', e => {
+    if(!S.chanDrag) return;
     e.preventDefault(); e.stopPropagation();
-    const cid = e.dataTransfer.getData('application/x-channel-id') || S_channels[parseInt(e.dataTransfer.getData('text/plain'))]?.id;
-    const fromIndex = S_channels.findIndex(x => x.id === cid);
-    if(fromIndex < 0 || fromIndex === index) return;
-    const target = S_channels[index];
-    const movedChannel = S_channels.splice(fromIndex, 1)[0];
-    S_channels.splice(Math.min(index, S_channels.length), 0, movedChannel);
-    // Dropping onto a channel also moves into that channel's category (Discord-style)
-    if(target && (movedChannel.categoryId || null) !== (target.categoryId || null)){
-      movedChannel.categoryId = target.categoryId || null;
-      try{ await updateDoc(doc(db,'servers',S.server.id,'channels',movedChannel.id), {categoryId:movedChannel.categoryId}); }catch(err){ console.error(err); }
-    }
-    for(let i = 0; i < S_channels.length; i++) {
-      await updateDoc(doc(db, 'servers', S.server.id, 'channels', S_channels[i].id), { position: i });
-    }
-    renderChannels();
-  };
-}
-// Drop target for category headers/wraps and the uncategorized list area
-function enableCatDrop(el, catId){
-  el.ondragover = e => { if(S.canManage){ e.preventDefault(); e.dataTransfer.dropEffect='move'; el.classList.add('cat-drop'); } };
-  el.ondragleave = () => el.classList.remove('cat-drop');
-  el.ondrop = async e => {
-    e.preventDefault(); e.stopPropagation(); el.classList.remove('cat-drop');
-    if(!S.canManage) return;
-    const cid = e.dataTransfer.getData('application/x-channel-id');
-    if(cid) await moveChannelToCategory(cid, catId);
-  };
-}
-async function moveChannelToCategory(channelId, catId){
-  const c = S_channels.find(x => x.id === channelId); if(!c || !S.server) return;
-  const maxPos = S_channels.reduce((m,x)=>Math.max(m, x.position||0), 0) + 1;
-  c.categoryId = catId || null; c.position = maxPos;
-  try{ await updateDoc(doc(db,'servers',S.server.id,'channels',channelId), {categoryId:c.categoryId, position:maxPos}); }
-  catch(e){ return alert(e.message); }
-  renderChannels();
+    const info = getChanDropInfo(e.target, e.clientY);
+    hideChanDropIndicator();
+    commitChanDrop(info);
+  });
+  list.addEventListener('dragend', () => {
+    hideChanDropIndicator();
+    document.querySelectorAll('#channelsList .chan-drag-src').forEach(el => el.classList.remove('chan-drag-src'));
+    S.chanDrag = null;
+  });
 }
 
 function buildChanBtn(c, readMap){
-  const index = S_channels.indexOf(c);
   const btn = document.createElement('button');
   btn.className = `w-full flex items-center gap-2 px-2 py-1 rounded text-sm transition-all group ${S.channel === c.id ? 'bg-dark-700 text-white' : 'text-slate-400 hover:bg-dark-800 hover:text-slate-200'}`;
   btn.dataset.channelId = c.id;
-  btn.dataset.index = index;
+  btn.dataset.catId = c.categoryId || '';
+  btn.draggable = !!S.canManage;
 
   // Add drag handle for admins
   const dragHandle = S.canManage ? `<i class="fa-solid fa-grip-vertical text-[10px] text-slate-600 cursor-grab hover:text-slate-400 mr-1 opacity-0 group-hover:opacity-100 transition-opacity"></i>` : '';
-  if(S.canManage) enableChanDrag(btn, c, index);
 
   if(c.type === 'voice'){
     btn.onclick = () => joinVoice(c);
@@ -5745,17 +5916,16 @@ function buildChanBtn(c, readMap){
 function renderChannels(){
   const textList = $('channelsList');
   if(!textList) return;
+  if(S.chanDrag) return; // don't rebuild the list mid-drag
   textList.innerHTML = '';
   const readMap = chanReadMap();
+  setupChanDnd(textList);
 
   // Sort channels and categories by position
   S_channels.sort((a, b) => (a.position || 0) - (b.position || 0));
   S_categories.sort((a, b) => (a.position || 0) - (b.position || 0));
 
   const visible = c => !(S.hideMutedChannels && isServerMuted(S.server?.id, c.id));
-
-  // Uncategorized area — dropping here removes the channel from its category
-  if(S.canManage) enableCatDrop(textList, null);
 
   // Uncategorized channels first (Discord-style)
   S_channels.filter(c => !c.categoryId && visible(c)).forEach(c => textList.appendChild(buildChanBtn(c, readMap)));
@@ -5765,6 +5935,7 @@ function renderChannels(){
     const kids = S_channels.filter(c => c.categoryId === cat.id && visible(c));
     const header = document.createElement('div');
     header.className = 'cat-header group';
+    header.dataset.catId = cat.id;
     header.innerHTML = `
       <i class="fa-solid ${cat.collapsed ? 'fa-chevron-right' : 'fa-chevron-down'} cat-caret"></i>
       <i class="fa-solid fa-folder text-[10px] text-slate-500"></i>
@@ -5774,13 +5945,12 @@ function renderChannels(){
     `;
     header.onclick = () => toggleCategory(cat.id);
     header.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); if(S.canManage) openCatSettings(cat.id); };
-    if(S.canManage) enableCatDrop(header, cat.id);
     textList.appendChild(header);
     if(!cat.collapsed){
       const wrap = document.createElement('div');
       wrap.className = 'cat-children space-y-0.5';
+      wrap.dataset.catId = cat.id;
       kids.forEach(c => wrap.appendChild(buildChanBtn(c, readMap)));
-      if(S.canManage) enableCatDrop(wrap, cat.id);
       textList.appendChild(wrap);
     }
   });
@@ -5860,7 +6030,8 @@ window.createChan = async () => {
       await loadCategories(S.server.id);
     } else catId = null;
   }
-  await setDoc(doc(db,'servers',S.server.id,'channels',name), {name,type:'text',createdAt:Date.now(),categoryId:catId});
+  const pos = S_channels.filter(c => (c.categoryId || null) === catId).reduce((m,c)=>Math.max(m, c.position||0), -1) + 1;
+  await setDoc(doc(db,'servers',S.server.id,'channels',name), {name,type:'text',createdAt:Date.now(),categoryId:catId,position:pos});
   closeModal('createChan'); $('newChanName').value = '';
   // Reload channels to include the new one
   await loadChannels(S.server.id);
@@ -6164,12 +6335,13 @@ function listenMessages(serverId, channelId){
         }
       });
     }
+    const firstOpen = isFirstSnapshot;
     isFirstSnapshot = false;
 
     await renderMsgs(msgs);
 
-    // Channel is open → mark as read up to latest message
-    markChanRead(channelId, msgs.length ? (msgs[msgs.length-1].ts || Date.now()) : Date.now());
+    // Mark read only when the view is at the bottom (or just opened) — Discord-style
+    if(nearBottom || firstOpen) markChanRead(channelId);
     renderChannels();
 
     // "New messages" pill when scrolled up
@@ -6992,109 +7164,140 @@ window.deleteChannelMessage = async id => {
 };
 
 // ========== MEMBERS ==========
-function listenMembers(serverId){
-  if(S.unsubMembers) { try { S.unsubMembers(); } catch(e) {} S.unsubMembers = null; }
-  
-  const membersCol = collection(db, 'servers', serverId, 'members');
-  
-  S.unsubMembers = onSnapshot(membersCol, async (snap) => {
-    const list = $('membersList');
-    if(list) list.innerHTML = '';
-    if(!list) return;
-    
-    // Clear only if this is the first snapshot or complete reload needed
-    if(!S.membersRendered) {
-      list.innerHTML = '';
-      S.membersRendered = true;
-    }
-    
-    S.membersCache = [];
-    const members = [];
-    snap.forEach(d => { const m = {uid:d.id, ...d.data()}; members.push(m); S.membersCache.push(m); });
+// Paint the members list synchronously from S.membersCache + S.profileCache.
+// Never clears-then-awaits: callers render first, then enrich profiles async.
+function renderMembersList(){
+  const list = $('membersList');
+  if(!list || !S.server || S.membersServerId !== S.server.id) return;
+  const members = S.membersCache || [];
 
-    const online = [];
-    const offline = [];
+  const online = [];
+  const offline = [];
+  for(const m of members){
+    const p = S.profileCache?.[m.uid] || {};
+    const presence = p.presence || 'offline';
+    const row = {
+      ...m,
+      handle: p.handle || m.handle || 'User',
+      avatar: p.avatar || m.avatar || userAvatar(m.uid || 'x'),
+      presence,
+      joinedAt: m.joinedAt || 0,
+      userTag: p.userTag || ''
+    };
+    if(presence === 'offline' || presence === 'invisible') offline.push(row);
+    else online.push(row);
+  }
 
-    for(const m of members){
-      let handle = m.handle || 'User';
-      let avatar = m.avatar || userAvatar(m.uid||'x');
-      let presence = 'offline';
-      let createdAt = 0;
-      let style = null;
-      let userTag = '';
+  list.innerHTML = '';
+  const renderGroup = (title, arr) => {
+    if(!arr.length) return;
+    const hdr = document.createElement('div');
+    hdr.className = 'text-[10px] font-bold text-slate-500 uppercase tracking-wider mono px-1 pt-2 pb-1';
+    hdr.textContent = `${title} — ${arr.length}`;
+    list.appendChild(hdr);
+    arr.forEach(m => {
+      const isOwner = m.role === 'owner';
+      const cachedProfile = S.profileCache[m.uid] || {};
+      // For your own row prefer the live local profile so the name color /
+      // gradient always matches the user bar and messages, even if the
+      // cached Firestore copy is stale.
+      const profile = (m.uid === S.user?.uid && S.profile)
+        ? { ...cachedProfile, ...S.profile }
+        : cachedProfile;
+      const style = profile.style || m.style || null;
+      const nameStyle = getUserStyleString({ style });
+      const avatarStyle = getAvatarStyleString({ style });
+      const dotClass = m.presence === 'online' ? 'status-online' : m.presence === 'idle' ? 'status-idle' : m.presence === 'dnd' ? 'status-dnd' : 'status-offline';
+      const statusLabel = m.presence === 'online' ? 'Online' : m.presence === 'idle' ? 'Idle' : m.presence === 'dnd' ? 'Do Not Disturb' : 'Offline';
+      const csText = profile.customStatus?.text || '';
+
+      const div = document.createElement('div');
+      div.className = 'flex items-center gap-1.5 px-1.5 py-1.5 rounded hover:bg-dark-800 cursor-pointer';
+      div.dataset.uid = m.uid; // Add uid for typing status tracking
+      div.onclick = e => { showUserProfile(e, m.uid, m.handle, m.avatar); };
+      div.oncontextmenu = e => { e.preventDefault(); showUserContext(e, m.uid, m.handle, m.avatar); };
+      // Don't apply avatarStyle transforms in members list to prevent scaling issues
+      div.innerHTML = `
+        <div class="relative shrink-0 avatar-wrapper" style="width:40px;height:40px">
+          <img src="${esc(m.avatar)}" class="rounded-full border border-dark-600">
+          <span class="member-status-dot ${dotClass}"></span>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="font-bold text-xs truncate flex items-center member-name">
+            <span class="member-name-text" style="${nameStyle}">${esc(m.nick || m.handle)}</span>
+            ${renderUserTag(profile)}
+            ${isNewMember(m.uid)?' <i class="fa-solid fa-seedling new-member-leaf ml-1" title="New member"></i>':''}
+          </div>
+          <div class="text-[9px] text-slate-500">${isOwner?'Owner · ':''}${csText?emojify(csText):statusLabel}</div>
+        </div>`;
+      list.appendChild(div);
+      const nameSpan = div.querySelector('.member-name-text');
+      if (nameSpan) styleName(nameSpan, { style });
+    });
+  };
+
+  renderGroup('Online', online);
+  renderGroup('Offline', offline);
+  const mc = $('memberCount'); if(mc) mc.textContent = members.length;
+}
+
+// Fetch fresh user docs for members whose cached profile is stale/missing,
+// then re-render. Chunked to avoid flooding the Firestore webchannel.
+async function enrichMemberProfiles(members){
+  if(!S.server || !members?.length) return;
+  const now = Date.now();
+  const stale = members.filter(m => {
+    const p = S.profileCache?.[m.uid];
+    return !p || !p._ts || (now - p._ts) > 30000;
+  });
+  for(let i = 0; i < stale.length; i += 15){
+    await Promise.all(stale.slice(i, i + 15).map(async m => {
       try{
         const uSnap = await getDoc(doc(db,'users', m.uid));
+        S.profileCache = S.profileCache || {};
+        const prev = S.profileCache[m.uid] || {};
         if(uSnap.exists()){
           const u = uSnap.data();
-          if(u.handle) handle = u.handle;
-          if(u.avatar) avatar = u.avatar;
-          presence = computePresence(u);
-          createdAt = u.createdAt || 0;
-          style = u.style || null;
-          userTag = u.userTag || '';
-          // Update cache while we have the data
-          if(!S.profileCache) S.profileCache = {};
-          S.profileCache[m.uid] = { handle, avatar, presence, createdAt, style, userTag, customStatus: u.customStatus || null, status: u.status, lastSeen: u.lastSeen, _ts: Date.now() };
+          S.profileCache[m.uid] = {
+            ...prev,
+            handle: u.handle || prev.handle || m.handle || 'User',
+            avatar: u.avatar || prev.avatar || m.avatar || userAvatar(m.uid),
+            presence: computePresence(u),
+            createdAt: u.createdAt || prev.createdAt || 0,
+            style: u.style || prev.style || null,
+            userTag: u.userTag || prev.userTag || '',
+            customStatus: u.customStatus || null,
+            status: u.status,
+            lastSeen: u.lastSeen,
+            _ts: Date.now()
+          };
+        } else {
+          S.profileCache[m.uid] = { ...prev, _ts: Date.now() };
         }
-      }catch(e){}
-      const row = { ...m, handle, avatar, presence, createdAt, joinedAt: m.joinedAt || 0, userTag };
-      if(presence === 'offline' || presence === 'invisible') offline.push(row);
-      else online.push(row);
-    }
+      }catch(e){
+        S.profileCache = S.profileCache || {};
+        S.profileCache[m.uid] = { ...(S.profileCache[m.uid] || {}), _ts: Date.now() };
+      }
+    }));
+  }
+  renderMembersList();
+}
 
-    // Re-render entire list (simple approach to prevent duplicates)
-    list.innerHTML = '';
-    
-    const renderGroup = (title, arr) => {
-      if(!arr.length) return;
-      const hdr = document.createElement('div');
-      hdr.className = 'text-[10px] font-bold text-slate-500 uppercase tracking-wider mono px-1 pt-2 pb-1';
-      hdr.textContent = `${title} — ${arr.length}`;
-      list.appendChild(hdr);
-      arr.forEach(m => {
-        const isOwner = m.role === 'owner';
-        const cachedProfile = S.profileCache[m.uid] || {};
-        // For your own row prefer the live local profile so the name color /
-        // gradient always matches the user bar and messages, even if the
-        // cached Firestore copy is stale.
-        const profile = (m.uid === S.user?.uid && S.profile)
-          ? { ...cachedProfile, ...S.profile }
-          : cachedProfile;
-        const style = profile.style || m.style || null;
-        const nameStyle = getUserStyleString({ style });
-        const avatarStyle = getAvatarStyleString({ style });
-        const dotClass = m.presence === 'online' ? 'status-online' : m.presence === 'idle' ? 'status-idle' : m.presence === 'dnd' ? 'status-dnd' : 'status-offline';
-        const statusLabel = m.presence === 'online' ? 'Online' : m.presence === 'idle' ? 'Idle' : m.presence === 'dnd' ? 'Do Not Disturb' : 'Offline';
-        const csText = profile.customStatus?.text || '';
-        
-        const div = document.createElement('div');
-        div.className = 'flex items-center gap-1.5 px-1.5 py-1.5 rounded hover:bg-dark-800 cursor-pointer';
-        div.dataset.uid = m.uid; // Add uid for typing status tracking
-        div.onclick = e => { showUserProfile(e, m.uid, m.handle, m.avatar); };
-        div.oncontextmenu = e => { e.preventDefault(); showUserContext(e, m.uid, m.handle, m.avatar); };
-        // Don't apply avatarStyle transforms in members list to prevent scaling issues
-        div.innerHTML = `
-          <div class="relative shrink-0 avatar-wrapper" style="width:40px;height:40px">
-            <img src="${esc(m.avatar)}" class="rounded-full border border-dark-600">
-            <span class="member-status-dot ${dotClass}"></span>
-          </div>
-          <div class="min-w-0 flex-1">
-            <div class="font-bold text-xs truncate flex items-center member-name">
-              <span class="member-name-text" style="${nameStyle}">${esc(m.nick || m.handle)}</span>
-              ${renderUserTag(profile)}
-              ${isNewMember(m.uid)?' <i class="fa-solid fa-seedling new-member-leaf ml-1" title="New member"></i>':''}
-            </div>
-            <div class="text-[9px] text-slate-500">${isOwner?'Owner · ':''}${csText?emojify(csText):statusLabel}</div>
-          </div>`;
-        list.appendChild(div);
-        const nameSpan = div.querySelector('.member-name-text');
-        if (nameSpan) styleName(nameSpan, { style });
-      });
-    };
+function listenMembers(serverId){
+  if(S.unsubMembers) { try { S.unsubMembers(); } catch(e) {} S.unsubMembers = null; }
 
-    renderGroup('Online', online);
-    renderGroup('Offline', offline);
-    $('memberCount').textContent = members.length;
+  const membersCol = collection(db, 'servers', serverId, 'members');
+  // Only wipe the cache when switching servers — same-server resubscribes
+  // (style refresh, server update) keep rows painted until the snapshot lands.
+  if(S.membersServerId !== serverId){ S.membersServerId = serverId; S.membersCache = []; }
+
+  S.unsubMembers = onSnapshot(membersCol, (snap) => {
+    const members = [];
+    snap.forEach(d => { const m = {uid:d.id, ...d.data()}; members.push(m); });
+    S.membersCache = members;
+    // Paint immediately from cache — no blank frame while profiles load
+    renderMembersList();
+    enrichMemberProfiles(members);
   }, err => console.error('Members listener error:', err));
 }
 function computePresence(u){
@@ -7142,7 +7345,7 @@ async function refreshPresence(){
   }
   try{ if($('friendsList')) renderFriends(); }catch(e){}
   try{ if($('dmList')) renderDMList(); }catch(e){}
-  try{ if(S.server) listenMembers(S.server.id); }catch(e){}
+  try{ renderMembersList(); }catch(e){}
 }
 window.showUserContext = (e, uid, handle, avatar) => {
   e.preventDefault(); e.stopPropagation();
@@ -7953,7 +8156,7 @@ function updateDMNotificationUI() {
         avatarDiv.onclick = () => startDM(friend.uid, friend.handle, friend.avatar);
         avatarDiv.innerHTML = `
           <img src="${esc(friend.avatar || userAvatar(uid))}" class="w-full h-full object-cover">
-          <div class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full text-white text-[9px] font-bold flex items-center justify-center border-2 border-dark-950">${count > 9 ? '9+' : count}</div>
+          <div class="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 bg-red-500 rounded-full text-white text-[9px] font-bold flex items-center justify-center border-2 border-dark-950 whitespace-nowrap">${count > 9 ? '9+' : count}</div>
         `;
         avatarContainer.appendChild(avatarDiv);
       }
@@ -9870,7 +10073,14 @@ document.addEventListener('DOMContentLoaded', () => {
   setupTypingInput();
   const mc = $('msgContainer');
   if(mc) mc.addEventListener('scroll', () => {
-    if(mc.scrollHeight - mc.scrollTop - mc.clientHeight < 80) hideNewMsgPill();
+    if(mc.scrollHeight - mc.scrollTop - mc.clientHeight < 80){
+      hideNewMsgPill();
+      // Reaching the bottom marks the channel read even if no new snapshot fired
+      if(S.channel && !S.inDMs && S.server){
+        const now = Date.now();
+        if(now - (S._lastScrollRead || 0) > 800){ S._lastScrollRead = now; markChanRead(S.channel); }
+      }
+    }
   });
 });
 

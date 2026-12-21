@@ -213,7 +213,19 @@ Havoc is a modern real-time communication platform built with Firebase, enhanced
 
 ### Firebase Security Rules
 
-Add these rules to your Firestore security rules:
+The canonical rules live in [`firestore.rules`](./firestore.rules). Deploy them with:
+
+```bash
+firebase deploy --only firestore:rules
+```
+
+(or paste the file contents into Firebase Console → Firestore → Rules).
+
+The rules below are kept for reference but are **outdated** — they do not cover the
+`emails`, `bannedUsers`, `blacklistedDomains`, `dms`, `calls`, `voice_rooms`,
+`cashouts`, `videoAds`, `gifBank`, `imageBank`, `config`, or `adEvents` collections
+and will cause `permission-denied` errors (including failed registration). Use
+`firestore.rules` instead.
 
 ```javascript
 rules_version = '2';

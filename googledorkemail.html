@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+  
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap");
+:root {
+  color-scheme: dark;
+  --bg: #101311;
+  --panel: #191d19;
+  --ink: #f1f0e8;
+  --line: #343a33;
+  --acid: #d6ff53;
+  --mono: "DM Mono", monospace;
+  --sans: "DM Sans", sans-serif;
+  --display: "Space Grotesk", sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  min-height: 100vh;
+}
+.shell {
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 0 42px;
+}
+.topline {
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.wordmark {
+  font: 500 12px var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  text-decoration: none;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.mark {
+  height: 24px;
+  width: 24px;
+  display: grid;
+  place-items: center;
+  background: var(--acid);
+  color: #121510;
+  font: 700 14px var(--display);
+  border-radius: 50%;
+}
+.top-note,
+.eyebrow,
+.section-kicker,
+.count,
+.source-index,
+.source-origin,
+.source-action,
+footer,
+.search-hint {
+  font-family: var(--mono);
+  letter-spacing: 0.06em;
+}
+.top-note {
+  font-size: 10px;
+  color: #b5bcb2;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.top-note i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  background: var(--acid);
+  border-radius: 50%;
+  box-shadow: 0 0 12px #d6ff5366;
+}
+.hero {
+  padding: 56px 0 45px;
+  max-width: 700px;
+}
+.eyebrow {
+  display: flex;
+  justify-content: space-between;
+  color: #818980;
+  max-width: 475px;
+  font-size: 10px;
+}
+.hero h1 {
+  font: 600 clamp(58px, 8vw, 84px)/0.91 var(--display);
+  letter-spacing: -0.075em;
+  margin: 27px 0 19px;
+}
+.hero h1 em {
+  font-style: normal;
+  color: var(--acid);
+}
+.intro {
+  max-width: 500px;
+  color: #b1b7ae;
+  font-size: 15px;
+  line-height: 1.65;
+  margin: 0 0 25px;
+}
+.searchbar {
+  display: flex;
+  align-items: center;
+  max-width: 660px;
+  height: 58px;
+  background: #f2f1e9;
+  border-radius: 5px;
+  padding: 5px 5px 5px 17px;
+  color: #20241e;
+}
+.search-icon {
+  font-size: 26px;
+  line-height: 1;
+  margin-right: 12px;
+  color: #66705d;
+}
+.searchbar input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #22261f;
+  font: 14px var(--sans);
+}
+.searchbar input::placeholder {
+  color: #7c8278;
+}
+.searchbar button {
+  height: 48px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--acid);
+  padding: 0 18px;
+  color: #1e2317;
+  cursor: pointer;
+  font: 500 10px var(--mono);
+  letter-spacing: 0.06em;
+}
+.searchbar button span {
+  font-size: 15px;
+  margin-left: 8px;
+}
+.searchbar button:hover,
+.source-action:hover {
+  filter: brightness(1.13);
+}
+.search-hint {
+  color: #7f887d;
+  margin: 11px 0 0;
+  font-size: 9px;
+  letter-spacing: 0.02em;
+}
+.results {
+  border-top: 1px solid var(--line);
+  padding-top: 23px;
+}
+.results-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.section-kicker {
+  display: block;
+  color: #9aa394;
+  font-size: 9px;
+}
+.results-head h2 {
+  font: 600 23px var(--display);
+  letter-spacing: -0.045em;
+  margin: 8px 0 0;
+}
+.count {
+  color: #7d8579;
+  font-size: 9px;
+  padding-bottom: 3px;
+}
+.source-list {
+  border-top: 1px solid #2e342e;
+}
+.source-row {
+  display: grid;
+  grid-template-columns: 42px minmax(210px, 1.1fr) minmax(175px, 1fr) auto;
+  align-items: center;
+  gap: 15px;
+  min-height: 78px;
+  border-bottom: 1px solid #2e342e;
+}
+.source-index {
+  color: #788074;
+  font-size: 10px;
+}
+.source-main h3 {
+  font: 600 15px var(--display);
+  margin: 0 0 5px;
+  letter-spacing: -0.025em;
+}
+.source-origin {
+  display: block;
+  color: #929b8d;
+  font-size: 9px;
+  letter-spacing: 0.025em;
+}
+.source-kind {
+  color: #a0a69d;
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 0;
+}
+.source-action {
+  color: var(--acid);
+  font-size: 9px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.source-action span {
+  margin-left: 5px;
+  font-size: 13px;
+}
+.privacy-note {
+  color: #7f887d;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 16px 0 0;
+  max-width: 730px;
+}
+footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 23px 0 30px;
+  color: #737c71;
+  font-size: 9px;
+  letter-spacing: 0.025em;
+  margin-top: 16px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--acid);
+  outline-offset: 3px;
+}
+@media (max-width: 720px) {
+  .source-row {
+    grid-template-columns: 32px minmax(150px, 1fr) auto;
+    gap: 10px;
+    padding: 13px 0;
+  }
+  .source-kind {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: -4px;
+  }
+  .source-action {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    white-space: normal;
+    text-align: right;
+    max-width: 115px;
+    line-height: 1.5;
+  }
+}
+@media (max-width: 520px) {
+  .shell {
+    padding: 0 20px;
+  }
+  .topline {
+    height: 62px;
+  }
+  .top-note {
+    font-size: 8px;
+  }
+  .hero {
+    padding: 45px 0 36px;
+  }
+  .eyebrow {
+    font-size: 8px;
+  }
+  .hero h1 {
+    font-size: 63px;
+  }
+  .intro {
+    font-size: 14px;
+  }
+  .searchbar {
+    height: 54px;
+    padding-left: 12px;
+  }
+  .searchbar input {
+    font-size: 12px;
+  }
+  .searchbar button {
+    height: 44px;
+    padding: 0 11px;
+    font-size: 8px;
+  }
+  .results-head h2 {
+    font-size: 20px;
+  }
+  .source-row {
+    grid-template-columns: 25px 1fr;
+    gap: 9px;
+    position: relative;
+    padding: 15px 0 42px;
+  }
+  .source-action {
+    position: absolute;
+    left: 34px;
+    bottom: 12px;
+    text-align: left;
+    max-width: none;
+  }
+  .source-kind {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 11px;
+  }
+  .source-main h3 {
+    font-size: 14px;
+  }
+  footer {
+    gap: 12px;
+    flex-direction: column;
+  }
+}
+
+  </style>
+  
+  
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101311"><title>Signal Find</title><link rel="stylesheet" href="style.css"><script type="module" src="app.js"></script></head>
+<body><main class="shell">
+<header class="topline"><a class="wordmark" href="#top"><span class="mark">S</span> SIGNAL FIND</a><span class="top-note"><i></i> PUBLIC SOURCE FINDER</span></header>
+<section class="hero" id="top"><div class="eyebrow"><span>FIELD NOTES / 001</span><span>PUZZLES · PEOPLE · PLACES</span></div><h1>Find your<br><em>people.</em></h1><p class="intro">Search public ARG and puzzle-hunt communities, creator pages, and official organization contact pages.</p>
+<form class="searchbar" id="topic-form"><label class="sr-only" for="topic">Puzzle or community topic</label><span class="search-icon" aria-hidden="true">⌕</span><input id="topic" type="search" placeholder="Cicada 3301, S.V.V., or your puzzle" autocomplete="off"><button type="submit">SHOW SOURCES <span aria-hidden="true">↓</span></button></form><p class="search-hint">Your source list appears here. Choose a source to view its public search results.</p></section>
+<section class="results" aria-live="polite" aria-label="Public search sources"><div class="results-head"><div><span class="section-kicker">01 / SOURCE LIST</span><h2 id="list-title">Public places to start</h2></div><span class="count" id="source-count">05 SOURCES</span></div><div class="source-list" id="source-list"></div><p class="privacy-note">Only public, organization-level contact channels are appropriate for outreach. This page links to source searches; it does not scrape or compile personal email addresses.</p></section>
+<footer><span>Good puzzles travel by invitation.</span><span>Public sources · Respect community rules</span></footer>
+
+  <script>
+    const sources = [
+  {
+    name: "ARG community threads",
+    origin: "Reddit · r/ARG",
+    kind: "Community posts and public server invites",
+    base: "site:reddit.com/r/ARG (community OR Discord OR contact)",
+  },
+  {
+    name: "Puzzle-solving communities",
+    origin: "Reddit · r/puzzles",
+    kind: "Public discussion and collaboration threads",
+    base: "site:reddit.com/r/puzzles (ARG OR puzzle hunt) (community OR team)",
+  },
+  {
+    name: "Puzzle hunt teams & organizers",
+    origin: "Web search · public organization pages",
+    kind: "Official event and team contact pages",
+    base: '"puzzle hunt" (organization OR organizer OR team) (contact OR community)',
+  },
+  {
+    name: "Independent ARG creators",
+    origin: "Web search · project / press pages",
+    kind: "Official project contact and community pages",
+    base: '"alternate reality game" indie ("contact us" OR press OR community)',
+  },
+  {
+    name: "Indie puzzle makers",
+    origin: "itch.io · creator pages",
+    kind: "Public creator profiles and project pages",
+    base: "site:itch.io (puzzle OR ARG) (creator OR developer OR contact)",
+  },
+];
+const list = document.querySelector("#source-list");
+const title = document.querySelector("#list-title");
+const count = document.querySelector("#source-count");
+const topicInput = document.querySelector("#topic");
+function renderSources(topic = "") {
+  const term = topic.trim();
+  title.textContent = term
+    ? "Sources for “" + term + "”"
+    : "Public places to start";
+  count.textContent = String(sources.length).padStart(2, "0") + " SOURCES";
+  list.replaceChildren();
+  sources.forEach((source, index) => {
+    const query = term
+      ? "(" + term + ") " + source.base + " (public contact OR community)"
+      : source.base;
+    const row = document.createElement("article");
+    row.className = "source-row";
+    row.innerHTML =
+      '<span class="source-index">0' +
+      (index + 1) +
+      '</span><div class="source-main"><h3></h3><span class="source-origin"></span></div><p class="source-kind"></p><a class="source-action" target="_blank" rel="noopener noreferrer">VIEW SOURCE RESULTS <span>↗</span></a>';
+    row.querySelector("h3").textContent = source.name;
+    row.querySelector(".source-origin").textContent = source.origin;
+    row.querySelector(".source-kind").textContent = source.kind;
+    row.querySelector("a").href =
+      "https://www.google.com/search?q=" + encodeURIComponent(query);
+    list.append(row);
+  });
+}
+document.querySelector("#topic-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  renderSources(topicInput.value);
+});
+renderSources();
+
+  </script>
+</main></body></html>

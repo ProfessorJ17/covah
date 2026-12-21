@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta http-equiv="Content-Security-Policy" content="default-src * 'unsafe-inline' 'unsafe-eval' data: blob:; script-src * 'unsafe-inline' 'unsafe-eval' 'unsafe-hashes'; style-src * 'unsafe-inline' 'unsafe-hashes'; img-src * data: blob: https:; font-src * data:; connect-src *;">
+    <title>VR Mood Interface</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #02050a;
+            font-family: 'VT323', monospace;
+            background-image: 
+                linear-gradient(to bottom, rgba(2, 5, 10, 0.2) 0%, rgba(2, 5, 10, 0.6) 60%, rgba(5, 10, 15, 0.9) 100%),
+                url('https://images.unsplash.com/photo-1506318137071-a8e063b4bec0?q=100&w=3890&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center 30%;
+        }
+
+        .scene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1000px;
+        }
+
+        .vr-interface {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            transform-style: preserve-3d;
+            animation: floatHologram 6s ease-in-out infinite;
+            transform: translateY(-5vh) rotateX(-2deg);
+        }
+
+        @keyframes floatHologram {
+            0%   { transform: translateY(-5vh) rotateX(-2deg); }
+            50%  { transform: translateY(-7vh) rotateX(-3deg); }
+            100% { transform: translateY(-5vh) rotateX(-2deg); }
+        }
+
+        .prompt-box {
+            position: relative;
+            padding: 18px 40px;
+            border-radius: 20px;
+            border: 2px solid rgba(255, 245, 180, 0.85);
+            background: rgba(15, 15, 10, 0.4);
+            backdrop-filter: blur(4px);
+            color: #fff8cc;
+            font-size: 32px;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(255, 245, 180, 0.8);
+            box-shadow: 
+                0 0 20px rgba(255, 245, 180, 0.4),
+                inset 0 0 15px rgba(255, 245, 180, 0.3);
+            transform: translateZ(30px) rotateX(-4deg);
+            transition: all 0.3s ease;
+            max-width: 90vw;
+            text-align: center;
+            line-height: 1.25;
+        }
+
+        .prompt-box::after {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 18px;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.15),
+                rgba(0, 0, 0, 0.15) 2px,
+                transparent 2px,
+                transparent 4px
+            );
+            pointer-events: none;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 12px;
+            transform-style: preserve-3d;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 12px 22px;
+            border-radius: 15px;
+            border: 2px solid rgba(255, 245, 180, 0.6);
+            background: rgba(15, 15, 10, 0.5);
+            backdrop-filter: blur(4px);
+            color: rgba(255, 248, 204, 0.9);
+            font-size: 22px;
+            letter-spacing: 1px;
+            text-shadow: 0 0 8px rgba(255, 245, 180, 0.6);
+            box-shadow: 
+                0 0 15px rgba(255, 245, 180, 0.2),
+                inset 0 0 10px rgba(255, 245, 180, 0.15);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 140px;
+            text-align: center;
+        }
+
+        .btn:hover:not(.active) {
+            background: rgba(255, 245, 180, 0.15);
+            box-shadow: 
+                0 0 20px rgba(255, 245, 180, 0.6),
+                inset 0 0 15px rgba(255, 245, 180, 0.4);
+            transform: scale(1.05) translateZ(10px) !important;
+        }
+
+        .btn.active {
+            border-color: #7b61ff;
+            background: rgba(90, 60, 220, 0.4);
+            color: #ffffff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.9);
+            box-shadow: 
+                0 0 25px rgba(123, 97, 255, 0.8),
+                inset 0 0 20px rgba(123, 97, 255, 0.6);
+        }
+
+        /* keep the subtle inward curve */
+        .btn:nth-child(1) { transform: rotateY(14deg) translateZ(-12px); }
+        .btn:nth-child(2) { transform: rotateY(5deg)  translateZ(12px); }
+        .btn:nth-child(3) { transform: rotateY(-5deg) translateZ(12px); }
+        .btn:nth-child(4) { transform: rotateY(-14deg) translateZ(-12px); }
+
+        .light-reflection {
+            position: absolute;
+            bottom: 25%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 800px;
+            height: 100px;
+            background: radial-gradient(ellipse at center, rgba(123, 97, 255, 0.15) 0%, rgba(255, 245, 180, 0.05) 40%, transparent 70%);
+            filter: blur(30px);
+            pointer-events: none;
+        }
+
+        .foreground-vignette {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 30vh;
+            background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.7) 40%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .info-icon {
+            position: absolute;
+            bottom: 40px;
+            right: 50px;
+            width: 35px;
+            height: 35px;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: rgba(255, 255, 255, 0.6);
+            font-family: sans-serif;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .info-icon:hover {
+            color: #fff;
+            border-color: #fff;
+            box-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+
+        /* result screen extras */
+        .result-score {
+            font-size: 48px;
+            letter-spacing: 4px;
+            margin: 8px 0 4px;
+            text-shadow: 0 0 20px rgba(123, 97, 255, 0.9);
+        }
+
+        .result-link {
+            color: #7b61ff;
+            text-decoration: none;
+            border-bottom: 1px solid rgba(123, 97, 255, 0.5);
+            transition: all 0.3s;
+        }
+        .result-link:hover {
+            color: #fff;
+            text-shadow: 0 0 12px #7b61ff;
+            border-bottom-color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+<div class="light-reflection"></div>
+
+<div class="scene">
+    <div class="vr-interface" id="interface">
+        <div class="prompt-box" id="prompt">HOW WOULD YOU LIKE TO FEEL?</div>
+        <div class="button-row" id="buttons">
+            <!-- populated by JS -->
+        </div>
+    </div>
+</div>
+
+<div class="foreground-vignette"></div>
+<div class="info-icon">i</div>
+
+<script>
+const questions = [
+    {
+        prompt: "HOW WOULD YOU LIKE TO FEEL?",
+        options: [
+            { text: "RELAXED",   score: 8 },
+            { text: "HAPPY",     score: 4 },
+            { text: "ENERGIZED", score: 6 },
+            { text: "NEUTRAL",   score: 10 }
+        ]
+    },
+    {
+        prompt: "WHEN A PATTERN BREAKS, WHAT FEELS MOST NATURAL TO YOU?",
+        options: [
+            { text: "REBUILD IT",        score: 5 },
+            { text: "WATCH IT FRACTURE", score: 9 },
+            { text: "INVENT A NEW ONE",  score: 11 },
+            { text: "IGNORE THE BREAK",  score: 3 }
+        ]
+    },
+    {
+        prompt: "HOW DO YOU PREFER COMPLEXITY TO ARRIVE?",
+        options: [
+            { text: "ALL AT ONCE",          score: 7 },
+            { text: "IN SLOW LAYERS",       score: 9 },
+            { text: "AS A SINGLE KEY",      score: 12 },
+            { text: "NEVER FULLY RESOLVED", score: 10 }
+        ]
+    },
+    {
+        prompt: "WHEN YOU NOTICE SOMETHING NO ONE ELSE SEEMS TO SEE, HOW DO YOU WANT TO FEEL?",
+        options: [
+            { text: "QUIETLY CERTAIN",   score: 11 },
+            { text: "MILDLY AMUSED",     score: 9 },
+            { text: "SLIGHTLY BURDENED", score: 6 },
+            { text: "COMPLETELY NEUTRAL",score: 8 }
+        ]
+    },
+    {
+        prompt: "WHICH STATE FEELS MORE HONEST TO YOU RIGHT NOW?",
+        options: [
+            { text: "KNOWING LESS THAN YOU APPEAR", score: 7 },
+            { text: "KNOWING MORE THAN YOU SHOW",   score: 12 },
+            { text: "PERFECTLY MATCHED",            score: 4 },
+            { text: "NOT CARING EITHER WAY",        score: 9 }
+        ]
+    },
+    {
+        prompt: "WHEN TWO IDEAS CONTRADICT EACH OTHER PERFECTLY, WHAT DO YOU WANT TO DO?",
+        options: [
+            { text: "HOLD BOTH",        score: 11 },
+            { text: "FORCE A WINNER",   score: 3 },
+            { text: "STEP BACK & WAIT", score: 8 },
+            { text: "ENJOY THE TENSION",score: 12 }
+        ]
+    },
+    {
+        prompt: "HOW WOULD YOU LIKE YOUR MIND TO FEEL AFTER SOLVING SOMETHING DIFFICULT?",
+        options: [
+            { text: "EMPTIER",  score: 6 },
+            { text: "SHARPER",  score: 9 },
+            { text: "QUIETER",  score: 10 },
+            { text: "HUNGRIER", score: 12 }
+        ]
+    },
+    {
+        prompt: "IF A PROBLEM REFUSES TO YIELD, WHAT INTERNAL STATE DO YOU PREFER?",
+        options: [
+            { text: "PATIENT CIRCLING",     score: 11 },
+            { text: "AGGRESSIVE PRESSURE",  score: 4 },
+            { text: "COMPLETE DETACHMENT",  score: 7 },
+            { text: "PLAYFUL SABOTAGE",     score: 10 }
+        ]
+    },
+    {
+        prompt: "WHICH OF THESE FEELS MORE LIKE “HOME” TO YOUR THINKING?",
+        options: [
+            { text: "CLEAN SYSTEMS WITH HIDDEN DOORS",     score: 12 },
+            { text: "BEAUTIFUL CHAOS THAT ALMOST MAKES SENSE", score: 10 },
+            { text: "SILENT RULES NO ONE WROTE DOWN",      score: 11 },
+            { text: "TOOLS THAT REWRITE THEMSELVES",       score: 9 }
+        ]
+    },
+    {
+        prompt: "WHEN YOU REALIZE YOU WERE WRONG ABOUT SOMETHING IMPORTANT, HOW DO YOU WANT TO FEEL?",
+        options: [
+            { text: "IMMEDIATELY CURIOUS",     score: 12 },
+            { text: "BRIEFLY ANNOYED THEN FREE", score: 10 },
+            { text: "DEEPLY SATISFIED",        score: 7 },
+            { text: "COMPLETELY UNMOVED",      score: 5 }
+        ]
+    }
+];
+
+// theoretical maximum if every highest option is chosen
+const MAX_SCORE = questions.reduce((sum, q) => {
+    return sum + Math.max(...q.options.map(o => o.score));
+}, 0);
+
+let current = 0;
+let totalScore = 0;
+
+const promptEl = document.getElementById('prompt');
+const buttonsEl = document.getElementById('buttons');
+const interfaceEl = document.getElementById('interface');
+
+function renderQuestion() {
+    if (current >= questions.length) {
+        showResult();
+        return;
+    }
+
+    const q = questions[current];
+    promptEl.textContent = q.prompt;
+
+    buttonsEl.innerHTML = '';
+    q.options.forEach((opt, idx) => {
+        const btn = document.createElement('div');
+        btn.className = 'btn';
+        btn.textContent = opt.text;
+        btn.addEventListener('click', () => selectOption(opt.score));
+        buttonsEl.appendChild(btn);
+    });
+}
+
+function selectOption(score) {
+    totalScore += score;
+    current++;
+    // tiny delay so the click feels physical
+    setTimeout(renderQuestion, 180);
+}
+
+function showResult() {
+    const percent = Math.round((totalScore / MAX_SCORE) * 100);
+
+    buttonsEl.innerHTML = ''; // clear choices
+
+    if (percent >= 90) {
+        promptEl.innerHTML = `
+            RATING: <span class="result-score">${percent}</span><br>
+            GREAT NEWS.<br>
+            COME JOIN US AT<br>
+            <a href="https://havoc.my.id" class="result-link" target="_blank">havoc.my.id</a>
+        `;
+    } else {
+        promptEl.innerHTML = `
+            RATING: <span class="result-score">${percent}</span><br>
+            NOT YET.<br>
+            BEGIN AGAIN.
+        `;
+        // auto-restart after a short pause
+        setTimeout(() => {
+            current = 0;
+            totalScore = 0;
+            renderQuestion();
+        }, 3200);
+    }
+}
+
+// kick it off
+renderQuestion();
+</script>
+</body>
+</html>
