@@ -11141,30 +11141,16 @@ function updateHideMutedLabel(){
 // Override the placeholder with the real implementation
 window.toggleSidebar = function(){
   const sidebar = $('sidebar');
-  const toggleBtn = $('sidebarToggleBtn');
-  const openBtn = $('sidebarOpenBtn');
-  const resizeHandle = $('sidebarResize');
   if(!sidebar) return;
   S.sidebarCollapsed = !S.sidebarCollapsed;
   localStorage.setItem('havoc_sidebar_collapsed', S.sidebarCollapsed ? '1' : '0');
   if(S.sidebarCollapsed){
-    // Save current width before collapsing
+    // Save current width before collapsing so ">" restores it exactly
     const currentWidth = parseInt(sidebar.style.width || S.sidebarWidth, 10);
     if(currentWidth > 0) S.sidebarWidth = currentWidth;
     localStorage.setItem('havoc_sidebar_width', String(S.sidebarWidth));
-    sidebar.style.width = '0';
-    sidebar.style.padding = '0';
-    sidebar.style.overflow = 'hidden';
-    sidebar.style.border = 'none';
-    openBtn?.classList.remove('hidden');
-  } else {
-    sidebar.style.width = S.sidebarWidth + 'px';
-    sidebar.style.padding = '';
-    sidebar.style.overflow = '';
-    sidebar.style.border = '';
-    openBtn?.classList.add('hidden');
   }
-  if(toggleBtn) toggleBtn.innerHTML = S.sidebarCollapsed ? '<i class="fa-solid fa-chevron-right"></i>' : '<i class="fa-solid fa-chevron-left"></i>';
+  applyCollapsedUI(S.sidebarCollapsed);
 };
 
 // Sidebar resize drag — width is measured from the sidebar's left edge
@@ -11178,7 +11164,9 @@ document.addEventListener('mousemove', (e) => {
   const raw = e.clientX - rect.left;
   // Dragged narrow enough → collapse like Discord
   if(raw < 140){ isResizing = false; document.body.style.cursor=''; document.body.style.userSelect=''; window.toggleSidebar(); return; }
-  const newWidth = Math.max(180, Math.min(480, Math.min(raw, window.innerWidth * 0.6)));
+  // Responsive clamps: never wider than 60% of the window, min scales on small screens
+  const minW = Math.min(180, Math.max(120, Math.floor(window.innerWidth * 0.22)));
+  const newWidth = Math.max(minW, Math.min(480, Math.min(raw, window.innerWidth * 0.6)));
   sidebar.style.width = newWidth + 'px';
   S.sidebarWidth = newWidth;
   localStorage.setItem('havoc_sidebar_width', String(newWidth));
@@ -11191,13 +11179,31 @@ document.addEventListener('mouseup', () => {
   }
 });
 
-// Apply saved sidebar state on load
-const initSidebar = () => {
-  if(S.sidebarCollapsed) window.toggleSidebar();
-  else {
-    const sidebar = $('sidebar');
-    if(sidebar) sidebar.style.width = S.sidebarWidth + 'px';
+// Apply saved sidebar state on load — set visuals directly; toggleSidebar()
+// would flip the flag and un-collapse a sidebar the user had hidden.
+const applyCollapsedUI = (collapsed) => {
+  const sidebar = $('sidebar');
+  if(!sidebar) return;
+  if(collapsed){
+    sidebar.style.width = '0';
+    sidebar.style.padding = '0';
+    sidebar.style.overflow = 'hidden';
+    sidebar.style.border = 'none';
+    $('sidebarOpenBtn')?.classList.remove('hidden');
+  } else {
+    sidebar.style.width = S.sidebarWidth + 'px';
+    sidebar.style.padding = '';
+    sidebar.style.overflow = '';
+    sidebar.style.border = '';
+    $('sidebarOpenBtn')?.classList.add('hidden');
   }
+  const tb = $('sidebarToggleBtn');
+  if(tb) tb.innerHTML = collapsed
+    ? '<i class="fa-solid fa-chevron-right"></i>'
+    : '<i class="fa-solid fa-chevron-left"></i>';
+};
+const initSidebar = () => {
+  applyCollapsedUI(S.sidebarCollapsed);
   // Attach resize listener
   const resizeHandle = $('sidebarResize');
   if(resizeHandle){
