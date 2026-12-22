@@ -2887,7 +2887,7 @@ onAuthStateChanged(auth, async user => {
     // Start periodic DM notification check
     setInterval(checkDMNotifications, 30000); // Check every 30 seconds
     // Discord-style live presence: refresh cached profiles + re-render lists
-    setInterval(refreshPresence, 45000);
+    setInterval(refreshPresence, 8000);
     refreshPresence();
     loadFriends();
     listenIncomingCalls();
@@ -11189,12 +11189,16 @@ const applyCollapsedUI = (collapsed) => {
     sidebar.style.padding = '0';
     sidebar.style.overflow = 'hidden';
     sidebar.style.border = 'none';
+    const rh = $('sidebarResize');
+    if(rh) rh.style.display = 'none'; // chat grows flush to the server icons
     $('sidebarOpenBtn')?.classList.remove('hidden');
   } else {
     sidebar.style.width = S.sidebarWidth + 'px';
     sidebar.style.padding = '';
     sidebar.style.overflow = '';
     sidebar.style.border = '';
+    const rh = $('sidebarResize');
+    if(rh) rh.style.display = '';
     $('sidebarOpenBtn')?.classList.add('hidden');
   }
   const tb = $('sidebarToggleBtn');

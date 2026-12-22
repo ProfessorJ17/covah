@@ -197,7 +197,11 @@ service cloud.firestore {
           (dmId.matches('.*' + request.auth.uid + '.*') ||
            request.auth.uid in dmId.split('_'));
       }
-      allow read, write: if isParticipant();
+      // Doc-level read must be signedIn-only: collection queries (DM list)
+      // can't prove per-doc participation. Docs hold metadata only —
+      // message content stays behind the strict subcollection rules below.
+      allow read: if signedIn();
+      allow write: if isParticipant();
 
       match /messages/{messageId} {
         allow read, write: if isParticipant();
@@ -212,7 +216,11 @@ service cloud.firestore {
       function isParticipant() {
         return signedIn() && dmId.matches('.*' + request.auth.uid + '.*');
       }
-      allow read, write: if isParticipant();
+      // Read open to signed-in users so the incoming-call collection query
+      // (where callee == uid) is permitted; call docs only carry state.
+      // Signal payloads stay participant-only below.
+      allow read: if signedIn();
+      allow write: if isParticipant();
       match /signals/{signalId} {
         allow read, write: if isParticipant();
       }
