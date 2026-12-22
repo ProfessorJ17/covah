@@ -2325,9 +2325,13 @@ function unescapeEscapedAnchors(t){
   for(let d = 1; d <= 3; d++){
     const p  = '&' + 'amp;'.repeat(d - 1);
     const lt = p + 'lt;', gt = p + 'gt;';
-    if(t.indexOf(lt + 'a') === -1) continue;
+    if(t.indexOf(lt + 'a') === -1 && t.indexOf(lt + '/a') === -1) continue;
     const re = new RegExp(lt + 'a\\b(?:(?!' + lt + 'a\\b)[\\s\\S])*?' + lt + '/a' + gt, 'gi');
     t = t.replace(re, m => anchorFromEscaped(m, d));
+    // Strip leftover escaped <a>/<a > tag markup (unclosed tags, variant
+    // closers) so attributes never leak — inner text is preserved.
+    const strip = new RegExp(lt + '\\/?a\\b(?:(?!' + gt + ')[\\s\\S])*?' + gt, 'gi');
+    t = t.replace(strip, '');
   }
   return t;
 }
@@ -7266,7 +7270,9 @@ async function enrichMemberProfiles(members){
   const now = Date.now();
   const stale = members.filter(m => {
     const p = S.profileCache?.[m.uid];
-    return !p || !p._ts || (now - p._ts) > 30000;
+    // Entries written by other loaders (messages/friends) have _ts but no
+    // presence — treat those as stale so the members list can show online status.
+    return !p || !p._ts || p.presence === undefined || (now - p._ts) > 30000;
   });
   for(let i = 0; i < stale.length; i += 15){
     await Promise.all(stale.slice(i, i + 15).map(async m => {
