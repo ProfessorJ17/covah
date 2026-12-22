@@ -130,8 +130,8 @@ service cloud.firestore {
             request.resource.data.uid == request.auth.uid;
           allow update: if isServerMember(serverId) && (
             resource.data.uid == request.auth.uid || isServerStaff(serverId) || isAdmin() ||
-            // members may update only the poll field (vote changes)
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['poll']));
+            // members may update only poll votes / forum reply counters
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['poll', 'replyCount']));
           allow delete: if isServerMember(serverId) &&
             (resource.data.uid == request.auth.uid || isServerStaff(serverId) || isAdmin());
         }
@@ -146,6 +146,18 @@ service cloud.firestore {
         match /typing/{userId} {
           allow read: if isServerMember(serverId);
           allow write: if isSelf(userId) && isServerMember(serverId);
+        }
+        match /scheduled/{schedId} {
+          allow read: if isServerMember(serverId);
+          allow create: if isServerMember(serverId) &&
+            request.resource.data.uid == request.auth.uid;
+          allow update, delete: if isServerMember(serverId) &&
+            (resource.data.uid == request.auth.uid || isServerStaff(serverId) || isAdmin());
+        }
+        match /stageRequests/{userId} {
+          allow read: if isServerMember(serverId);
+          allow write: if isServerMember(serverId) &&
+            (isSelf(userId) || isServerStaff(serverId) || isAdmin());
         }
       }
       match /categories/{categoryId} {

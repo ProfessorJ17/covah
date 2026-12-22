@@ -794,9 +794,10 @@
           <button type="button" id="gifBtn" onclick="openGifPicker()" class="hidden text-slate-500 hover:text-bch-bright p-1.5 rounded" title="GIF"><span class="text-[10px] font-bold">GIF</span></button>
           <button type="button" id="emojiBtn" onclick="openEmojiPicker()" class="hidden text-slate-500 hover:text-bch-bright p-1.5 rounded" title="Emoji"><i class="fa-regular fa-face-smile"></i></button>
           <button type="button" id="audioClipBtn" onclick="toggleAudioRecord()" class="hidden text-slate-500 hover:text-bch-bright p-1.5 rounded" title="Record audio clip"><i class="fa-solid fa-microphone"></i></button>
+          <button type="button" id="schedBtn" onclick="openScheduleModal()" class="hidden text-slate-500 hover:text-bch-bright p-1.5 rounded" title="Schedule message"><i class="fa-regular fa-clock"></i></button>
           <input type="file" id="imgFileInput" accept="image/*" class="hidden" onchange="handleImageSelect(event)">
           <input type="file" id="fileInput" class="hidden" onchange="handleFileSelect(event)">
-          <input type="text" id="chatInput" placeholder="Select a channel to chat…" autocomplete="off" class="flex-1 bg-transparent text-white text-sm focus:outline-none placeholder-white min-w-0" disabled>
+          <input type="text" id="chatInput" placeholder="Select a channel to chat…" autocomplete="off" class="flex-1 bg-transparent text-white text-sm focus:outline-none placeholder-white min-w-0" disabled oninput="saveDraft()">
           <button type="submit" class="btn-primary px-3 py-1.5 text-xs"><i class="fa-solid fa-paper-plane"></i></button>
         </form>
         <div id="typingIndicator" class="hidden h-6 px-2 mt-1 flex items-center gap-2">
@@ -852,6 +853,7 @@
         <p class="text-slate-400 text-sm mono" id="voiceStatus">Connecting…</p>
       </div>
       <div id="videoGrid" class="video-grid mb-6 hidden"></div>
+      <div id="stagePanel" class="hidden w-full max-w-lg mb-4 bg-dark-900/70 border border-dark-700 rounded-xl p-3"></div>
       <div id="voicePeers" class="flex flex-wrap gap-4 justify-center mb-6 max-w-lg"></div>
       <div class="flex flex-wrap gap-3 justify-center">
         <button id="muteBtn" onclick="toggleMic()" class="px-4 py-2 bg-dark-800 hover:bg-dark-700 border border-dark-600 rounded-lg text-sm font-bold"><i class="fa-solid fa-microphone"></i> Mute</button>
@@ -1625,6 +1627,11 @@
     <h2 class="font-bold text-white mb-4"><i class="fa-solid fa-hashtag text-bch"></i> Add Text Channel</h2>
     <input type="text" id="newChanName" placeholder="channel-name" class="field mb-3">
     <select id="newChanCategory" class="field w-full text-xs mb-3"></select>
+    <select id="newChanType" class="field w-full text-xs mb-3">
+      <option value="text">Text Channel</option>
+      <option value="forum">Forum Channel</option>
+      <option value="stage">Stage Channel (voice)</option>
+    </select>
     <button onclick="createChan()" class="w-full py-2.5 btn-primary text-sm">Create</button>
   </div>
 </div>
@@ -1741,6 +1748,16 @@
           <p class="text-[10px] text-slate-600">New members see this once and must agree before chatting.</p>
         </div>
 
+        <div class="bg-dark-950/50 border border-dark-700 rounded-xl p-3 space-y-2">
+          <label class="text-[10px] mono text-slate-500 uppercase tracking-widest font-bold">Verification Level</label>
+          <select id="ssVerifyLevel" class="field w-full text-xs">
+            <option value="0">None — anyone can chat</option>
+            <option value="1">Verified email required</option>
+            <option value="2">Verified email + account older than 24h</option>
+          </select>
+          <p class="text-[10px] text-slate-600">Members who don't meet the level can't send messages (staff exempt).</p>
+        </div>
+
         <button onclick="saveServerSettings()" class="py-2 px-4 btn-primary text-xs">Save</button>
       </div>
       <div id="ssp-roles" class="space-y-4 hidden">
@@ -1803,6 +1820,15 @@
         <label class="text-[9px] mono text-slate-500 uppercase tracking-widest font-bold">Who can post <span class="normal-case text-slate-600">(@everyone = no restriction)</span></label>
         <div id="chanPostRoles" class="flex flex-wrap gap-x-3 gap-y-1 mt-1"></div>
       </div>
+      <div class="border-t border-dark-700/60 pt-2 space-y-2">
+        <label class="flex items-center gap-2 text-[10px] mono text-slate-400 cursor-pointer">
+          <input type="checkbox" id="chanIsAnnounce" class="accent-bch"> Announcement channel <span class="text-slate-600">(cross-posts to followers)</span>
+        </label>
+        <div>
+          <label class="text-[9px] mono text-slate-500 uppercase tracking-widest font-bold">Follow announcements from</label>
+          <select id="chanFollowAnn" class="field w-full text-xs mt-1"></select>
+        </div>
+      </div>
       <button onclick="saveChanExtras()" class="w-full py-2 bg-dark-800 text-white border border-dark-600 rounded text-xs font-bold mono hover:border-bch">Save Topic, Category &amp; Slowmode</button>
       <button onclick="adminToggleLock()" class="w-full py-2 bg-carrot/20 text-carrot border border-carrot/40 rounded text-xs font-bold mono">Toggle Lock</button>
       <button onclick="adminPurgeChannel()" class="w-full py-2 bg-red-900/30 text-red-300 border border-red-500/30 rounded text-xs font-bold mono">Purge</button>
@@ -1858,6 +1884,41 @@
       <input type="checkbox" id="welcomeAgree" class="accent-bch w-4 h-4"> I have read and agree to the rules
     </label>
     <button id="welcomeBtn" onclick="welcomeContinue()" disabled class="w-full py-2.5 btn-primary rounded text-sm font-bold mono disabled:opacity-40 disabled:cursor-not-allowed">Enter Server</button>
+  </div>
+</div>
+
+<div id="modal-schedule" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+  <div class="bg-dark-900 border border-dark-700 w-full max-w-sm rounded-xl p-5 relative">
+    <button onclick="closeModal('schedule')" class="absolute top-4 right-4 text-slate-500 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+    <h2 class="font-bold text-white mb-1 text-sm"><i class="fa-regular fa-clock text-bch"></i> Schedule Message</h2>
+    <p class="text-[10px] text-slate-500 mono mb-3">Posts to this channel at the chosen time.</p>
+    <div class="bg-dark-950 border border-dark-700 rounded-lg p-2.5 text-xs text-slate-300 mb-3 max-h-24 overflow-y-auto whitespace-pre-wrap" id="schedPreview"></div>
+    <label class="text-[9px] mono text-slate-500 uppercase tracking-widest font-bold">Send at</label>
+    <input type="datetime-local" id="schedTime" class="field w-full text-xs mt-1 mb-3">
+    <button onclick="scheduleMessage()" class="w-full py-2.5 btn-primary rounded text-xs font-bold mono">Schedule</button>
+  </div>
+</div>
+
+<div id="modal-forward" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+  <div class="bg-dark-900 border border-dark-700 w-full max-w-sm rounded-xl p-5 relative">
+    <button onclick="closeModal('forward')" class="absolute top-4 right-4 text-slate-500 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+    <h2 class="font-bold text-white mb-1 text-sm"><i class="fa-solid fa-share text-bch"></i> Forward Message</h2>
+    <p class="text-[10px] text-slate-500 mono mb-3">Choose a channel in this server.</p>
+    <div id="forwardList" class="space-y-1 max-h-64 overflow-y-auto"></div>
+  </div>
+</div>
+
+<div id="modal-forumPost" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+  <div class="bg-dark-900 border border-dark-700 w-full max-w-xl rounded-xl relative flex flex-col max-h-[85vh]">
+    <div class="flex items-center justify-between p-4 border-b border-dark-700">
+      <h2 class="font-bold text-white text-sm"><i class="fa-solid fa-table-list text-bch"></i> Post</h2>
+      <button onclick="closeModal('forumPost')" class="text-slate-500 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="forumPostBody" class="flex-1 overflow-y-auto p-4"></div>
+    <div class="border-t border-dark-700 p-3 flex gap-2">
+      <input type="text" id="forumReplyInput" placeholder="Reply to post…" class="field flex-1 text-xs" onkeydown="if(event.key==='Enter')sendForumReply()">
+      <button onclick="sendForumReply()" class="btn-primary px-3 py-1.5 text-xs"><i class="fa-solid fa-paper-plane"></i></button>
+    </div>
   </div>
 </div>
 
@@ -2691,6 +2752,7 @@ window.openModal = id => {
     $('ssWelcomeEnabled').checked = !!w.enabled;
     $('ssWelcomeTitle').value = w.title || '';
     $('ssWelcomeMsg').value = w.message || '';
+    $('ssVerifyLevel').value = String(S.server?.verifyLevel || 0);
 
     S.ssIconMode = 'seed';
     ssIconMethod('seed');
@@ -5216,13 +5278,13 @@ function updateMicUI() {
 window.toggleMic = () => {
   S.micMuted = !S.micMuted;
   updateMicUI();
-  if(S.localStream) S.localStream.getAudioTracks().forEach(t => t.enabled = !S.micMuted && !S.deafened);
+  if(S.localStream) S.localStream.getAudioTracks().forEach(t => t.enabled = (!S.stageMode || S._stageSpeaker) && !S.micMuted && !S.deafened);
 };
 
 window.toggleDeafen = () => {
   S.deafened = !S.deafened;
   $('deafenBtn').innerHTML = S.deafened ? '<i class="fa-solid fa-headphones text-red-400"></i>' : '<i class="fa-solid fa-headphones"></i>';
-  if(S.localStream) S.localStream.getAudioTracks().forEach(t => t.enabled = !S.micMuted && !S.deafened);
+  if(S.localStream) S.localStream.getAudioTracks().forEach(t => t.enabled = (!S.stageMode || S._stageSpeaker) && !S.micMuted && !S.deafened);
   document.querySelectorAll('audio[data-remote]').forEach(a => a.muted = S.deafened);
   // Auto-mute if deafening
   if (S.deafened && !S.micMuted) window.toggleMic();
@@ -5778,6 +5840,8 @@ function listenChannels(serverId){
       return;
     }
     renderChannels();
+    // Stage channels: speaker list may have changed — re-gate mic + panel
+    if(S.stageMode){ applyStageAudio(); renderStagePanel(); }
   }, err => console.error('listenChannels error:', err));
 }
 // ===== UNREAD / LAST-READ TRACKING (per server, localStorage) =====
@@ -5803,7 +5867,7 @@ function markChanRead(cid, ts){
 let S_categories = [];
 
 function chanHasUnread(c, readMap){
-  if(c.type === 'voice' || c.id === S.channel) return false;
+  if(c.type === 'voice' || c.type === 'stage' || c.id === S.channel) return false;
   const lastTs = latestChanActivity(c);
   return lastTs > (readMap[c.id]||0) && lastTs > 0;
 }
@@ -6013,10 +6077,13 @@ function buildChanBtn(c, readMap){
 
   const chanIconHtml = c.icon
     ? `<span class="text-xs w-4 text-center shrink-0">${emojify(c.icon)}</span>`
-    : `<i class="fa-solid fa-volume-high text-[10px] ${S.channel === c.id ? 'text-bch-bright' : 'text-slate-600 group-hover:text-slate-400'}"></i>`;
+    : isStageChan(c)
+      ? `<i class="fa-solid fa-microphone-lines text-[10px] ${S.channel === c.id ? 'text-bch-bright' : 'text-slate-600 group-hover:text-slate-400'}"></i>`
+      : `<i class="fa-solid fa-volume-high text-[10px] ${S.channel === c.id ? 'text-bch-bright' : 'text-slate-600 group-hover:text-slate-400'}"></i>`;
 
-  if(c.type === 'voice'){
+  if(c.type === 'voice' || c.type === 'stage'){
     btn.onclick = () => joinVoice(c);
+    btn.oncontextmenu = (e) => showChanContext(e, c.id);
     btn.innerHTML = `
       ${dragHandle}
       ${chanIconHtml}
@@ -6030,6 +6097,7 @@ function buildChanBtn(c, readMap){
     console.log('Clicked channel:', c);
     switchChannel(c);
   };
+  btn.oncontextmenu = (e) => showChanContext(e, c.id);
 
   const unread = chanHasUnread(c, readMap);
   if(unread) btn.classList.add('chan-unread');
@@ -6037,7 +6105,11 @@ function buildChanBtn(c, readMap){
     ${dragHandle}
     ${c.icon
       ? `<span class="text-xs w-4 text-center shrink-0">${emojify(c.icon)}</span>`
-      : `<i class="fa-solid fa-hashtag text-xs ${S.channel === c.id ? 'text-bch' : 'text-slate-600 group-hover:text-slate-400'}"></i>`}
+      : c.isAnnounce
+        ? `<i class="fa-solid fa-bullhorn text-xs ${S.channel === c.id ? 'text-amber-400' : 'text-amber-500/70 group-hover:text-amber-400'}"></i>`
+        : c.type === 'forum'
+          ? `<i class="fa-solid fa-table-list text-xs ${S.channel === c.id ? 'text-bch' : 'text-slate-600 group-hover:text-slate-400'}"></i>`
+          : `<i class="fa-solid fa-hashtag text-xs ${S.channel === c.id ? 'text-bch' : 'text-slate-600 group-hover:text-slate-400'}"></i>`}
     ${unread?'<span class="unread-dot"></span>':''}
     <span class="chan-name truncate flex-1 text-left font-medium">${emojify(c.name || c.id)}</span>
     ${S.canManage ? `<span onclick="event.stopPropagation();openChanSettings('${esc(c.id)}','${esc(String(c.name||c.id).replace(/'/g,''))}')" class="hidden group-hover:inline text-slate-500 hover:text-white text-[10px] shrink-0 cursor-pointer" title="Edit Channel"><i class="fa-solid fa-pen"></i></span>` : ''}
@@ -6117,6 +6189,9 @@ function switchChannel(c){
   const cs = $('chanSearch'); if(cs) cs.value = '';
   S.channel = c.id; S.channelType = 'text';
   updateAdBanner();
+  restoreDraft();
+  checkScheduled();
+  const schedBtn = $('schedBtn'); if(schedBtn) schedBtn.classList.toggle('hidden', !S.user);
 
   // Save last visited channel for this server
   if(S.server && c.id) {
@@ -6164,8 +6239,9 @@ window.createChan = async () => {
       await loadCategories(S.server.id);
     } else catId = null;
   }
+  const chanType = $('newChanType')?.value || 'text';
   const pos = S_channels.filter(c => (c.categoryId || null) === catId).reduce((m,c)=>Math.max(m, c.position||0), -1) + 1;
-  await setDoc(doc(db,'servers',S.server.id,'channels',name), {name,type:'text',createdAt:Date.now(),categoryId:catId,position:pos});
+  await setDoc(doc(db,'servers',S.server.id,'channels',name), {name,type:chanType,createdAt:Date.now(),categoryId:catId,position:pos});
   closeModal('createChan'); $('newChanName').value = '';
   // Reload channels to include the new one
   await loadChannels(S.server.id);
@@ -6600,6 +6676,10 @@ window.jumpToMessage = (id) => {
 
 async function renderMsgs(msgs){
   const feed = $('msgFeed'); feed.innerHTML = '';
+  const curChanType = S_channels.find(c=>c.id===S.channel)?.type;
+  const isForum = curChanType === 'forum';
+  // Forum channels show only top-level posts; replies live inside the post view
+  if(isForum) msgs = msgs.filter(m => !m.replyTo);
   if(!msgs.length){ feed.innerHTML = '<div class="text-center py-12 text-slate-600 mono text-xs">No messages yet.</div>'; return; }
   await resolveProfiles(msgs.map(m => m.uid));
   const msgById = new Map(msgs.map(x => [x.id, x]));
@@ -6710,9 +6790,12 @@ async function renderMsgs(msgs){
           ${m.uid === S.user?.uid || S.canManage ? `<button onclick="deleteChannelMessage('${esc(m.id)}')" class="hidden group-hover:inline text-red-500 text-[10px] ml-auto" title="Delete Message"><i class="fa-solid fa-trash"></i></button>` : ''}
         </div>
         ${m.replyTo ? replyLineHtml(m, msgById) : ''}
+        ${m.announceFrom?`<div class="text-[10px] mono text-amber-400/80 mb-0.5"><i class="fa-solid fa-bullhorn"></i> ${esc(m.announceFrom)}</div>`:''}
+        ${m.fwdHandle?`<div class="text-[10px] mono text-slate-500 mb-0.5"><i class="fa-solid fa-share"></i> Forwarded from ${esc(m.fwdHandle)}</div>`:''}
         <div class="msg-content text-xs text-slate-200 mt-0.5 break-words leading-relaxed">${contentHtml}</div>
         ${pollHtml(m)}
         ${reactHtml}
+        ${isForum?`<button onclick="openForumPost('${esc(m.id)}')" class="mt-1.5 inline-flex items-center gap-1.5 text-[10px] mono text-slate-500 hover:text-bch transition-colors"><i class="fa-regular fa-comment"></i> ${m.replyCount||0} repl${(m.replyCount||0)===1?'y':'ies'}</button>`:''}
       </div>`;
     feed.appendChild(div);
     const nameEl = div.querySelector('.msg-handle');
@@ -7055,6 +7138,305 @@ window.votePoll = async (msgId, optIdx) => {
   }catch(e){ console.error('vote failed', e); }
 };
 
+// ===== MESSAGE DRAFTS (per-channel, localStorage) =====
+function draftKey(){
+  if(S.inDMs) return `havoc_draft_dm_${typeof S.dmTarget==='string'?S.dmTarget:(S.dmTarget?.uid||'')}`;
+  return `havoc_draft_${S.server?.id||''}_${S.channel||''}`;
+}
+window.saveDraft = () => {
+  const inp = $('chatInput'); if(!inp) return;
+  const k = draftKey();
+  if(inp.value) localStorage.setItem(k, inp.value);
+  else localStorage.removeItem(k);
+};
+function restoreDraft(){
+  const inp = $('chatInput'); if(!inp) return;
+  if(S.user) inp.value = localStorage.getItem(draftKey()) || '';
+}
+
+// ===== TOAST =====
+window.showToast = (msg, ms=4500) => {
+  const el = document.createElement('div');
+  el.className = 'fixed bottom-20 left-1/2 -translate-x-1/2 z-[700] bg-dark-900 border border-amber-500/40 rounded-xl shadow-2xl px-4 py-3 flex items-center gap-3 max-w-md';
+  el.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-400 shrink-0"></i><span class="text-xs text-slate-200">${esc(msg)}</span>`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), ms);
+};
+
+// ===== CHANNEL CONTEXT MENU (mark read/unread, settings) =====
+window.showChanContext = (e, cid) => {
+  e.preventDefault(); e.stopPropagation();
+  const c = S_channels.find(x => x.id === cid); if(!c) return;
+  const menu = $('ctxMenu');
+  const readMap = chanReadMap();
+  const isRead = (readMap[cid]||0) >= latestChanActivity(c);
+  menu.innerHTML = `
+    <div class="ctx-item" onclick="markChanReadMenu('${esc(cid)}');hideCtx()"><i class="fa-solid fa-check w-4"></i> Mark As Read</div>
+    <div class="ctx-item" onclick="markChanUnread('${esc(cid)}');hideCtx()"><i class="fa-solid fa-envelope w-4"></i> Mark As Unread</div>
+    ${S.canManage ? `<div class="ctx-item" onclick="openChanSettings('${esc(cid)}','${esc(String(c.name||cid).replace(/'/g,''))}');hideCtx()"><i class="fa-solid fa-gear w-4"></i> Channel Settings</div>` : ''}
+  `;
+  menu.style.left = Math.min(e.clientX, window.innerWidth-200)+'px';
+  menu.style.top = Math.min(e.clientY, window.innerHeight-150)+'px';
+  menu.classList.remove('hidden');
+};
+window.markChanReadMenu = (cid) => { markChanRead(cid); renderChannels(); };
+window.markChanUnread = (cid) => {
+  const m = chanReadMap(); m[cid] = 0;
+  localStorage.setItem(`havoc_read_${S.server.id}`, JSON.stringify(m));
+  renderChannels();
+};
+
+// ===== ANNOUNCEMENT / FOLLOWER CHANNELS =====
+function populateFollowAnnSelect(){
+  const sel = $('chanFollowAnn'); if(!sel) return;
+  const anns = S_channels.filter(c => c.isAnnounce && c.id !== S.chanEditId && c.type !== 'voice' && c.type !== 'stage');
+  sel.innerHTML = `<option value="">None</option>` + anns.map(c =>
+    `<option value="${esc(c.id)}">#${esc(c.name||c.id)}</option>`).join('');
+}
+// Cross-post a channel message into every channel that follows it
+async function crossPostAnnouncement(data, ch){
+  if(!ch?.isAnnounce || S.inDMs) return;
+  const followers = S_channels.filter(c => c.followAnn === ch.id && c.type === 'text' && c.id !== ch.id);
+  for(const f of followers){
+    try{
+      const copy = { ...data };
+      delete copy.signature;
+      delete copy.replyTo; delete copy.replyHandle; delete copy.replyUid; delete copy.replySnippet;
+      copy.announceFrom = ch.name || ch.id;
+      copy.ts = Date.now();
+      await addDoc(collection(db,'servers',S.server.id,'channels',f.id,'messages'), copy);
+      try{ await setDoc(doc(db,'servers',S.server.id,'channels',f.id), {lastTs: Date.now()}, {merge:true}); }catch(e){}
+    }catch(e){ console.error('crosspost failed', f.id, e); }
+  }
+}
+
+// ===== SCHEDULED MESSAGES =====
+window.openScheduleModal = () => {
+  if(S.inDMs || !S.server || S.channelType !== 'text') return alert('Schedule messages in a server text channel');
+  const v = ($('chatInput')?.value||'').trim();
+  if(!v) return alert('Type a message first');
+  $('schedPreview').textContent = v.slice(0, 500);
+  const dt = $('schedTime');
+  if(dt && !dt.value) { const d = new Date(Date.now()+3600e3); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); dt.value = d.toISOString().slice(0,16); }
+  openModal('schedule');
+};
+window.scheduleMessage = async () => {
+  const content = ($('chatInput')?.value||'').trim();
+  const sendAt = new Date($('schedTime')?.value||'').getTime();
+  if(!content) return alert('Type a message first');
+  if(!sendAt || isNaN(sendAt)) return alert('Pick a date & time');
+  if(sendAt <= Date.now()) return alert('Pick a future time');
+  try{
+    await addDoc(collection(db,'servers',S.server.id,'channels',S.channel,'scheduled'), {
+      uid: S.user.uid,
+      handle: safe(S.profile?.handle,'User'),
+      avatar: safe(S.profile?.avatar, userAvatar(S.user.uid)),
+      content, sendAt, createdAt: Date.now()
+    });
+    $('chatInput').value = ''; saveDraft();
+    closeModal('schedule');
+    showToast('Message scheduled');
+  }catch(e){ alert(e.message); }
+};
+async function checkScheduled(){
+  if(S.inDMs || !S.server || !S.channel || S.channelType !== 'text') return;
+  try{
+    const snap = await getDocs(query(
+      collection(db,'servers',S.server.id,'channels',S.channel,'scheduled'),
+      where('sendAt','<=',Date.now()), limit(10)));
+    for(const d of snap.docs){
+      const s = d.data();
+      try{
+        await actuallySendMessage(s.content||'', null, null, null, null);
+        await deleteDoc(d.ref);
+      }catch(e){ console.error('scheduled send failed', e); }
+    }
+  }catch(e){}
+}
+setInterval(checkScheduled, 30000);
+
+// ===== MESSAGE FORWARDING =====
+let S.forwardMsgId = null;
+window.openForwardModal = async (msgId) => {
+  if(!S.server || S.inDMs) return;
+  const snap = await getDoc(doc(db,'servers',S.server.id,'channels',S.channel,'messages',msgId));
+  if(!snap.exists()) return alert('Message not found');
+  S.forwardMsgId = msgId;
+  const targets = S_channels.filter(c => c.type === 'text' || c.type === 'forum');
+  const box = $('forwardList');
+  box.innerHTML = targets.map(c => `
+    <button onclick="forwardToChannel('${esc(c.id)}')" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-dark-950 border border-dark-700 hover:border-bch text-xs text-slate-300 text-left">
+      <i class="fa-solid fa-hashtag text-slate-500"></i> ${esc(c.name||c.id)}
+    </button>`).join('') || '<div class="text-xs text-slate-600 p-3">No channels</div>';
+  openModal('forward');
+};
+window.forwardToChannel = async (cid) => {
+  if(!S.forwardMsgId || !S.server) return;
+  try{
+    const snap = await getDoc(doc(db,'servers',S.server.id,'channels',S.channel,'messages',S.forwardMsgId));
+    if(!snap.exists()) return alert('Message not found');
+    const m = snap.data();
+    await addDoc(collection(db,'servers',S.server.id,'channels',cid,'messages'), {
+      uid: S.user.uid,
+      handle: safe(S.profile?.handle,'User'),
+      avatar: safe(S.profile?.avatar, userAvatar(S.user.uid)),
+      content: typeof m.content==='string' ? m.content : '',
+      imageUrl: m.imageUrl||null, audioUrl: m.audioUrl||null,
+      fileUrl: m.fileUrl||null, fileName: m.fileName||null, fileSize: m.fileSize||null,
+      ts: Date.now(), reactions: {},
+      fwdHandle: m.handle||'User', fwdUid: m.uid||null
+    });
+    try{ await setDoc(doc(db,'servers',S.server.id,'channels',cid), {lastTs: Date.now()}, {merge:true}); }catch(e){}
+    closeModal('forward');
+    showToast('Message forwarded');
+  }catch(e){ alert(e.message); }
+};
+
+// ===== FORUM CHANNELS =====
+let S.forumPostId = null;
+window.openForumPost = async (msgId) => {
+  if(!S.server) return;
+  S.forumPostId = msgId;
+  openModal('forumPost');
+  await renderForumPost();
+};
+async function renderForumPost(){
+  const body = $('forumPostBody'); if(!body || !S.forumPostId || !S.server) return;
+  body.innerHTML = '<div class="text-center py-8 text-slate-500 mono text-xs animate-pulse">Loading…</div>';
+  try{
+    const postSnap = await getDoc(doc(db,'servers',S.server.id,'channels',S.channel,'messages',S.forumPostId));
+    if(!postSnap.exists()){ body.innerHTML = '<div class="text-center py-8 text-slate-600 mono text-xs">Post not found.</div>'; return; }
+    const post = {id:postSnap.id, ...postSnap.data()};
+    const repSnap = await getDocs(query(collection(db,'servers',S.server.id,'channels',S.channel,'messages'), where('replyTo','==',S.forumPostId)));
+    const replies = [];
+    repSnap.forEach(d => replies.push({id:d.id, ...d.data()}));
+    replies.sort((a,b)=>(a.ts||0)-(b.ts||0));
+    const postHtml = `
+      <div class="flex items-start gap-3 pb-3 border-b border-dark-700/60">
+        <img src="${esc(post.avatar||userAvatar(post.uid||'x'))}" class="w-9 h-9 rounded-full object-cover shrink-0">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2"><span class="font-bold text-xs text-white">${esc(post.handle||'User')}</span><span class="text-[10px] text-slate-500 mono">${post.ts?new Date(post.ts).toLocaleString():''}</span></div>
+          <div class="msg-content text-xs text-slate-200 mt-0.5 break-words leading-relaxed">${formatMsgContent(typeof post.content==='string'?post.content:'')}</div>
+        </div>
+      </div>`;
+    const repHtml = replies.map(r => `
+      <div class="flex items-start gap-3 py-2.5 ${r.uid===S.user?.uid?'bg-bch/5':''} rounded-lg px-2">
+        <img src="${esc(r.avatar||userAvatar(r.uid||'x'))}" class="w-7 h-7 rounded-full object-cover shrink-0">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2"><span class="font-bold text-[11px] text-white">${esc(r.handle||'User')}</span><span class="text-[9px] text-slate-500 mono">${r.ts?new Date(r.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''}</span></div>
+          <div class="msg-content text-xs text-slate-300 mt-0.5 break-words leading-relaxed">${formatMsgContent(typeof r.content==='string'?r.content:'')}</div>
+        </div>
+      </div>`).join('');
+    body.innerHTML = postHtml + (repHtml || '<div class="text-center py-6 text-slate-600 mono text-[10px]">No replies yet.</div>');
+    body.scrollTop = body.scrollHeight;
+  }catch(e){ body.innerHTML = `<div class="text-center py-8 text-red-400 mono text-xs">${esc(e.message)}</div>`; }
+}
+window.sendForumReply = async () => {
+  const inp = $('forumReplyInput');
+  const content = (inp?.value||'').trim();
+  if(!content || !S.forumPostId || !S.server || !S.user) return;
+  try{
+    const postRef = doc(db,'servers',S.server.id,'channels',S.channel,'messages',S.forumPostId);
+    await addDoc(collection(db,'servers',S.server.id,'channels',S.channel,'messages'), {
+      uid: S.user.uid,
+      handle: safe(S.profile?.handle,'User'),
+      avatar: safe(S.profile?.avatar, userAvatar(S.user.uid)),
+      content, ts: Date.now(), reactions: {},
+      replyTo: S.forumPostId,
+      replyHandle: S.profile?.handle||'User',
+      replyUid: S.user.uid,
+      replySnippet: content.slice(0,80)
+    });
+    await updateDoc(postRef, { replyCount: increment(1) }).catch(()=>{});
+    inp.value = '';
+    await renderForumPost();
+  }catch(e){ alert(e.message); }
+};
+
+// ===== STAGE CHANNELS =====
+S.stageRequests = {};
+S._stageUnsub = null;
+function isStageChan(c){ return c?.type === 'stage'; }
+function stageSpeakerList(){
+  const c = S_channels.find(x => x.id === S.channel);
+  return c?.stageSpeakers || [];
+}
+function applyStageAudio(){
+  if(!S.localStream) return;
+  S._stageSpeaker = stageSpeakerList().includes(S.user?.uid) || !!S.canManage;
+  const canSpeak = !S.stageMode || S._stageSpeaker;
+  S.localStream.getAudioTracks().forEach(t => { t.enabled = canSpeak && !S.micMuted && !S.deafened; });
+}
+function listenStageRequests(){
+  if(S._stageUnsub){ try{S._stageUnsub();}catch(e){} S._stageUnsub=null; }
+  if(!S.stageMode || !S.server || !S.channel) return;
+  S._stageUnsub = onSnapshot(collection(db,'servers',S.server.id,'channels',S.channel,'stageRequests'), snap => {
+    S.stageRequests = {};
+    snap.forEach(d => { S.stageRequests[d.id] = d.data(); });
+    renderStagePanel();
+  });
+}
+function renderStagePanel(){
+  const panel = $('stagePanel'); if(!panel) return;
+  if(!S.stageMode){ panel.classList.add('hidden'); panel.innerHTML=''; return; }
+  panel.classList.remove('hidden');
+  const speakers = stageSpeakerList();
+  const reqs = Object.entries(S.stageRequests||{});
+  const speakerRows = speakers.map(uid => {
+    const m = (S.membersCache||[]).find(x=>x.uid===uid) || {};
+    const p = S.profileCache?.[uid] || {};
+    return `<div class="flex items-center gap-2 py-1">
+      <img src="${esc(p.avatar||m.avatar||userAvatar(uid))}" class="w-6 h-6 rounded-full object-cover">
+      <span class="text-xs text-white flex-1 truncate">${esc(p.handle||m.handle||uid.slice(0,6))}</span>
+      ${S.canManage?`<button onclick="removeStageSpeaker('${esc(uid)}')" class="text-[9px] mono text-red-400 hover:text-red-300">remove</button>`:''}
+    </div>`;
+  }).join('') || '<div class="text-[10px] text-slate-600 mono py-1">No speakers yet</div>';
+  const reqRows = reqs.map(([uid,r]) => `
+    <div class="flex items-center gap-2 py-1">
+      <img src="${esc(r.avatar||userAvatar(uid))}" class="w-6 h-6 rounded-full object-cover">
+      <span class="text-xs text-slate-300 flex-1 truncate">${esc(r.handle||'User')}</span>
+      ${S.canManage?`<button onclick="promoteStageSpeaker('${esc(uid)}')" class="text-[9px] mono text-bch hover:text-bch-bright">make speaker</button>`:''}
+    </div>`).join('');
+  const myReq = S.stageRequests?.[S.user?.uid];
+  panel.innerHTML = `
+    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mono mb-2"><i class="fa-solid fa-person-chalkboard text-bch"></i> Stage — Speakers</div>
+    <div class="space-y-0.5 mb-2">${speakerRows}</div>
+    ${reqRows?`<div class="text-[9px] font-bold text-slate-600 uppercase tracking-wider mono mt-2 mb-1">Requests</div><div class="space-y-0.5">${reqRows}</div>`:''}
+    <div class="mt-3 flex gap-2">
+      ${!S._stageSpeaker && !myReq ? `<button onclick="raiseHand()" class="flex-1 py-1.5 bg-dark-800 border border-dark-600 rounded text-[10px] mono font-bold text-slate-300 hover:border-bch">✋ Raise Hand</button>`:''}
+      ${myReq ? `<span class="flex-1 text-center text-[10px] mono text-amber-400 py-1.5">Hand raised — waiting…</span>`:''}
+      ${S._stageSpeaker ? `<span class="flex-1 text-center text-[10px] mono text-bch py-1.5">🎤 You are speaking</span>`:''}
+    </div>`;
+}
+window.raiseHand = async () => {
+  if(!S.server || !S.channel || !S.user) return;
+  try{
+    await setDoc(doc(db,'servers',S.server.id,'channels',S.channel,'stageRequests',S.user.uid), {
+      handle: safe(S.profile?.handle,'User'), avatar: safe(S.profile?.avatar,''), ts: Date.now()
+    });
+    showToast('Hand raised — a moderator will promote you');
+  }catch(e){ alert(e.message); }
+};
+window.promoteStageSpeaker = async (uid) => {
+  if(!S.canManage || !S.server || !S.channel) return;
+  const speakers = [...new Set([...stageSpeakerList(), uid])];
+  try{
+    await updateDoc(doc(db,'servers',S.server.id,'channels',S.channel), { stageSpeakers: speakers });
+    await deleteDoc(doc(db,'servers',S.server.id,'channels',S.channel,'stageRequests',uid)).catch(()=>{});
+    const ch = S_channels.find(x=>x.id===S.channel); if(ch) ch.stageSpeakers = speakers;
+    applyStageAudio(); renderStagePanel();
+  }catch(e){ alert(e.message); }
+};
+window.removeStageSpeaker = async (uid) => {
+  if(!S.canManage || !S.server || !S.channel) return;
+  const speakers = stageSpeakerList().filter(x => x !== uid);
+  try{
+    await updateDoc(doc(db,'servers',S.server.id,'channels',S.channel), { stageSpeakers: speakers });
+    const ch = S_channels.find(x=>x.id===S.channel); if(ch) ch.stageSpeakers = speakers;
+    applyStageAudio(); renderStagePanel();
+  }catch(e){ alert(e.message); }
+};
+
 // ===== LINK PREVIEWS (via microlink.io, cached per URL) =====
 S.linkCache = S.linkCache || {};
 function injectLinkPreview(contentEl, p){
@@ -7351,6 +7733,15 @@ async function actuallySendMessage(content, imageUrl, audioUrl, fileMeta, poll){
 
   // Send using secure wrapper
   await PQFirestore.secureAddDoc(collection(db,'servers',S.server.id,'channels',S.channel,'messages'), data);
+  // Forum channels: bump the parent post's reply counter
+  if(data.replyTo){
+    const curChan = S_channels.find(c => c.id === S.channel);
+    if(curChan?.type === 'forum'){
+      try{ await updateDoc(doc(db,'servers',S.server.id,'channels',S.channel,'messages',data.replyTo), { replyCount: increment(1) }); }catch(e){}
+    }
+  }
+  // Announcement channels: cross-post to follower channels
+  crossPostAnnouncement(data, S_channels.find(c => c.id === S.channel));
   // Track last activity for unread badges + enforce slowmode timestamp
   try{ await setDoc(doc(db,'servers',S.server.id,'channels',S.channel), {lastTs: Date.now()}, {merge:true}); }catch(e){}
   localStorage.setItem(`havoc_slow_${S.server.id}_${S.channel}`, String(Date.now()));
@@ -7462,6 +7853,20 @@ window.sendMsg = async e => {
       const ok = ch.postRoles.includes('everyone') || ch.postRoles.some(r=>myRoles.includes(r));
       if(!ok) return alert('You don\'t have permission to post in this channel');
     }
+    // Verification level (client-side gate; staff exempt)
+    const vl = S.server?.verifyLevel || 0;
+    if(vl > 0){
+      let vok = true, vmsg = '';
+      if(vl >= 1 && !S.user.emailVerified){ vok = false; vmsg = 'This server requires a verified email to chat.'; }
+      if(vok && vl >= 2){
+        const ct = S.user.metadata?.creationTime ? new Date(S.user.metadata.creationTime).getTime() : 0;
+        if(!ct || Date.now() - ct < 24*3600e3){ vok = false; vmsg = 'This server requires an account older than 24 hours.'; }
+      }
+      if(!vok){ if(!S._verifyWarned){ S._verifyWarned = true; alert(vmsg); } return; }
+    }
+    // Automod: link spam — max 3 URLs per message for non-staff
+    const linkCount = (content.match(/https?:\/\/\S+|www\.\S+/gi)||[]).length;
+    if(linkCount > 3) return alert('Automod: messages are limited to 3 links.');
   }
 
   // Poll command: /poll Question | Option A | Option B ...
@@ -7479,6 +7884,7 @@ window.sendMsg = async e => {
   S._lastSend = Date.now();
 
   input.value = '';
+  saveDraft();
   let imageUrl = null;
   try{
     if(S.pendingImageUrl){ 
@@ -7525,6 +7931,13 @@ window.deleteChannelMessage = async id => {
   
   if(!confirm('Delete this message?')) return;
   await deleteDoc(msgRef);
+  // Forum channels: keep the parent post's reply counter accurate
+  if(msg.replyTo){
+    const curChan = S_channels.find(c => c.id === S.channel);
+    if(curChan?.type === 'forum'){
+      try{ await updateDoc(doc(db,'servers',S.server.id,'channels',S.channel,'messages',msg.replyTo), { replyCount: increment(-1) }); }catch(e){}
+    }
+  }
   const c = $('msgContainer'); if(c) c.scrollTop = c.scrollHeight;
 };
 
@@ -7662,6 +8075,13 @@ function listenMembers(serverId){
     const members = [];
     snap.forEach(d => { const m = {uid:d.id, ...d.data()}; members.push(m); });
     S.membersCache = members;
+    // Raid heuristic: sudden member-count spike → warn staff once per minute
+    const n = members.length, now = Date.now();
+    if(S._raidCheck && now - S._raidCheck.t < 60000 && n - S._raidCheck.n >= 5 && S.canManage){
+      showToast(`Possible raid: +${n - S._raidCheck.n} members joined in under a minute`);
+      S._raidCheck.t = now; // throttle
+    }
+    S._raidCheck = { n, t: now };
     // Paint immediately from cache — no blank frame while profiles load
     renderMembersList();
     enrichMemberProfiles(members);
@@ -8154,6 +8574,8 @@ window.startDM = (uid, handle, avatar) => {
   $('chanHeader').textContent = handle;
   $('chatInput').disabled = false;
   $('chatInput').placeholder = `Message @${handle}`;
+  restoreDraft();
+  $('schedBtn')?.classList.add('hidden');
   $('textArea').classList.remove('hidden');
   $('voiceArea').classList.add('hidden');
   $('membersContent')?.classList.add('hidden');
@@ -8655,7 +9077,8 @@ async function joinVoice(c){
   if(!S.user || !S.server) return;
   leaveVoice();
   S.channel = c.id; S.channelType = 'voice';
-  $('chanIcon').className = 'fa-solid fa-volume-high text-bch-bright text-xs';
+  S.stageMode = isStageChan(c);
+  $('chanIcon').className = S.stageMode ? 'fa-solid fa-microphone-lines text-bch-bright text-xs' : 'fa-solid fa-volume-high text-bch-bright text-xs';
   $('chanHeader').innerHTML = emojify(c.name || c.id);
   $('voiceChanName').textContent = c.name || c.id;
   $('textArea').classList.add('hidden');
@@ -8674,9 +9097,10 @@ async function joinVoice(c){
       video: false 
     };
     S.localStream = await navigator.mediaDevices.getUserMedia(constraints);
-    S.localStream.getAudioTracks().forEach(t => t.enabled = !S.micMuted && !S.deafened);
+    applyStageAudio();
     startVolumeMonitor(S.user.uid, S.localStream);
-    $('voiceStatus').textContent = 'Connected — waiting for peers';
+    $('voiceStatus').textContent = S.stageMode ? 'Stage — audience mode (raise hand for speaker)' : 'Connected — waiting for peers';
+    if(S.stageMode){ listenStageRequests(); renderStagePanel(); }
     const roomKey = `${S.server.id}_${c.id}`;
     
     // Use Firestore for voice signaling - proper nested collection structure
@@ -8813,6 +9237,9 @@ window.toggleCamera = async () => {
 };
 window.leaveVoice = () => {
   if(window._voiceKeep) clearInterval(window._voiceKeep);
+  S.stageMode = false; S._stageSpeaker = false;
+  if(S._stageUnsub){ try{ S._stageUnsub(); }catch(e){} S._stageUnsub = null; }
+  $('stagePanel')?.classList.add('hidden');
   if(S.voiceUnsub) { S.voiceUnsub(); S.voiceUnsub = null; }
   if(S.signalUnsub) { S.signalUnsub(); S.signalUnsub = null; }
   // Clean up voice room presence
@@ -8947,10 +9374,11 @@ window.saveServerSettings = async () => {
     title: ($('ssWelcomeTitle')?.value || '').trim().slice(0,80),
     message: ($('ssWelcomeMsg')?.value || '').trim().slice(0,1000)
   };
+  const verifyLevel = Math.max(0, Math.min(2, parseInt($('ssVerifyLevel')?.value)||0));
 
   const updateData = {
     name, desc, iconUrl, isPublic, tags, bannerUrl,
-    tag, tagEmoji, tagBgColor, tagEmojiColor, welcome
+    tag, tagEmoji, tagBgColor, tagEmojiColor, welcome, verifyLevel
   };
 
   await updateDoc(doc(db,'servers',S.server.id), updateData);
@@ -9027,7 +9455,10 @@ window.openChanSettings = (id, name) => {
   const iconInp = $('chanIconInput'); if(iconInp) iconInp.value = ch?.icon || '';
   const slowInp = $('chanSlowmodeInput'); if(slowInp) slowInp.value = ch?.slowmode || 0;
   populateCategorySelects();
+  populateFollowAnnSelect();
   const catSel = $('chanCategory'); if(catSel) catSel.value = ch?.categoryId || '';
+  const annCb = $('chanIsAnnounce'); if(annCb) annCb.checked = !!ch?.isAnnounce;
+  const folSel = $('chanFollowAnn'); if(folSel) folSel.value = ch?.followAnn || '';
   // Post-permission role checkboxes (postRoles undefined/null = unrestricted)
   const pr = $('chanPostRoles');
   if(pr){
@@ -9049,10 +9480,12 @@ window.saveChanExtras = async () => {
   const cbs = [...document.querySelectorAll('.post-role-cb:checked')].map(c=>c.value);
   const postRoles = cbs.includes('everyone') ? null : cbs;
   const categoryId = $('chanCategory')?.value || null;
+  const isAnnounce = $('chanIsAnnounce')?.checked || false;
+  const followAnn = $('chanFollowAnn')?.value || null;
   try{
-    await updateDoc(doc(db,'servers',S.server.id,'channels',cid), {topic, icon, slowmode, postRoles, categoryId});
+    await updateDoc(doc(db,'servers',S.server.id,'channels',cid), {topic, icon, slowmode, postRoles, categoryId, isAnnounce, followAnn});
     const ch = S_channels.find(x=>x.id===cid);
-    if(ch){ ch.topic = topic; ch.icon = icon || null; ch.slowmode = slowmode; ch.postRoles = postRoles; ch.categoryId = categoryId; }
+    if(ch){ ch.topic = topic; ch.icon = icon || null; ch.slowmode = slowmode; ch.postRoles = postRoles; ch.categoryId = categoryId; ch.isAnnounce = isAnnounce; ch.followAnn = followAnn; }
     if(S.channel === cid){ showChanTopic(topic); const ci=$('chanIcon'); if(ci){ if(icon){ ci.className='text-slate-500 text-xs'; ci.innerHTML=emojify(icon);} else { ci.className='fa-solid fa-hashtag text-slate-500 text-xs'; ci.innerHTML=''; } } }
     renderChannels();
     closeModal('chanSettings');
