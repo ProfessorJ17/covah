@@ -2314,12 +2314,15 @@ function anchorFromEscaped(m, levels){
 }
 function unescapeEscapedAnchors(t){
   if(typeof t !== 'string') return t;
-  // Single-escaped: &lt;a href=&quot;...&quot;&gt;...&lt;/a&gt;
-  if(t.indexOf('&lt;a') !== -1)
-    t = t.replace(/&lt;a\b(?:(?!&lt;a\b)[\s\S])*?&lt;\/a&gt;/gi, m => anchorFromEscaped(m, 1));
-  // Double-escaped (copied rendered HTML): &amp;lt;a href=&amp;quot;...&amp;gt;...&amp;lt;/a&amp;gt;
-  if(t.indexOf('&amp;lt;a') !== -1)
-    t = t.replace(/&amp;lt;a\b(?:(?!&amp;lt;a\b)[\s\S])*?&amp;lt;\/a&amp;gt;/gi, m => anchorFromEscaped(m, 2));
+  // Peeled-HTML anchors at any escape depth: &lt;a ...&gt; (d=1),
+  // &amp;lt;a ...&amp;gt; (d=2, copied rendered HTML), &amp;amp;lt;... (d=3).
+  for(let d = 1; d <= 3; d++){
+    const p  = '&' + 'amp;'.repeat(d - 1);
+    const lt = p + 'lt;', gt = p + 'gt;';
+    if(t.indexOf(lt + 'a') === -1) continue;
+    const re = new RegExp(lt + 'a\\b(?:(?!' + lt + 'a\\b)[\\s\\S])*?' + lt + '/a' + gt, 'gi');
+    t = t.replace(re, m => anchorFromEscaped(m, d));
+  }
   return t;
 }
 // ===== MARKDOWN RENDERER (Discord-style) =====
