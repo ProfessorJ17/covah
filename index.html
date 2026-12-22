@@ -2325,13 +2325,21 @@ function unescapeEscapedAnchors(t){
   for(let d = 1; d <= 3; d++){
     const p  = '&' + 'amp;'.repeat(d - 1);
     const lt = p + 'lt;', gt = p + 'gt;';
-    if(t.indexOf(lt + 'a') === -1 && t.indexOf(lt + '/a') === -1) continue;
-    const re = new RegExp(lt + 'a\\b(?:(?!' + lt + 'a\\b)[\\s\\S])*?' + lt + '/a' + gt, 'gi');
-    t = t.replace(re, m => anchorFromEscaped(m, d));
-    // Strip leftover escaped <a>/<a > tag markup (unclosed tags, variant
-    // closers) so attributes never leak — inner text is preserved.
-    const strip = new RegExp(lt + '\\/?a\\b(?:(?!' + gt + ')[\\s\\S])*?' + gt, 'gi');
-    t = t.replace(strip, '');
+    if(t.indexOf(lt + 'a') !== -1 || t.indexOf(lt + '/a') !== -1){
+      const re = new RegExp(lt + 'a\\b(?:(?!' + lt + 'a\\b)[\\s\\S])*?' + lt + '/a' + gt, 'gi');
+      t = t.replace(re, m => anchorFromEscaped(m, d));
+    }
+  }
+  // Strip leftover escaped formatting-tag markup (unclosed tags, variant
+  // closers, pasted rendered HTML) so attributes never leak — inner text
+  // is preserved. script/style/etc. stay visible as literal text.
+  const TAGS = 'a|span|div|p|b|strong|i|em|u|s|del|code|pre|img|ul|ol|li|h[1-6]|font|small|sub|sup|mark|blockquote|section|article|header|footer|table|thead|tbody|tr|td|th|br|hr';
+  for(let d = 1; d <= 3; d++){
+    const p  = '&' + 'amp;'.repeat(d - 1);
+    const lt = p + 'lt;', gt = p + 'gt;';
+    if(t.indexOf(lt) === -1) continue;
+    const tagRe = new RegExp(lt + '\\/?(?:' + TAGS + ')\\b(?:(?!' + gt + ')[\\s\\S])*?' + gt, 'gi');
+    t = t.replace(tagRe, '');
   }
   return t;
 }
@@ -2437,6 +2445,8 @@ function formatMsgContent(content){
   t = t.replace(/<a\b[^>]*>[\s\S]*?<\/a>|<img\b[^>]*>/g, m => { anchors.push(m); return ANCHOR_PH(anchors.length-1); });
   // 6. Mentions (everyone/here/roles/users)
   t = parseMentions(t);
+  // 6b. Protect mention spans — data-avatar holds a URL that parseLinks would shred
+  t = t.replace(/<span class="mention[^"]*"[^>]*>[\s\S]*?<\/span>/g, m => { anchors.push(m); return ANCHOR_PH(anchors.length-1); });
   // 7. Autolink bare URLs, restore anchors, restore code stash
   t = parseLinks(t);
   t = t.replace(/(\d+)/g,(m,i)=>anchors[+i]||m);
