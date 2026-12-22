@@ -2299,19 +2299,28 @@ function unescHtml(s){
     .replace(/&gt;/g,'>')
     .replace(/&amp;/g,'&');
 }
+function anchorFromEscaped(m, levels){
+  try{
+    let s = m;
+    for(let i = 0; i < levels; i++) s = unescHtml(s);
+    const doc = new DOMParser().parseFromString(s, 'text/html');
+    const a = doc.querySelector('a');
+    if(!a) return m;
+    const href = (a.getAttribute('href') || '').trim();
+    const text = (a.textContent || '').replace(/\s+/g,' ').trim() || href;
+    if(!/^(https?:\/\/|mailto:)/i.test(href)) return esc(text);
+    return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" class="text-bch hover:underline break-all">${esc(text)}</a>`;
+  }catch(e){ return m; }
+}
 function unescapeEscapedAnchors(t){
-  if(typeof t !== 'string' || t.indexOf('&lt;a') === -1) return t;
-  return t.replace(/&lt;a\b(?:(?!&lt;a\b)[\s\S])*?&lt;\/a&gt;/gi, m => {
-    try{
-      const doc = new DOMParser().parseFromString(unescHtml(m), 'text/html');
-      const a = doc.querySelector('a');
-      if(!a) return m;
-      const href = (a.getAttribute('href') || '').trim();
-      const text = (a.textContent || '').replace(/\s+/g,' ').trim() || href;
-      if(!/^(https?:\/\/|mailto:)/i.test(href)) return esc(text);
-      return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" class="text-bch hover:underline break-all">${esc(text)}</a>`;
-    }catch(e){ return m; }
-  });
+  if(typeof t !== 'string') return t;
+  // Single-escaped: &lt;a href=&quot;...&quot;&gt;...&lt;/a&gt;
+  if(t.indexOf('&lt;a') !== -1)
+    t = t.replace(/&lt;a\b(?:(?!&lt;a\b)[\s\S])*?&lt;\/a&gt;/gi, m => anchorFromEscaped(m, 1));
+  // Double-escaped (copied rendered HTML): &amp;lt;a href=&amp;quot;...&amp;gt;...&amp;lt;/a&amp;gt;
+  if(t.indexOf('&amp;lt;a') !== -1)
+    t = t.replace(/&amp;lt;a\b(?:(?!&amp;lt;a\b)[\s\S])*?&amp;lt;\/a&amp;gt;/gi, m => anchorFromEscaped(m, 2));
+  return t;
 }
 // ===== MARKDOWN RENDERER (Discord-style) =====
 // MD_STASH holds generated HTML (code blocks, inline code) so later passes
