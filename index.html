@@ -65,6 +65,7 @@
     .muted-server{opacity:.4;filter:grayscale(.7)}
     .voice-user{font-size:11px;padding:2px 0 2px 26px;color:#b5bac1}
     .dm-active{background:#0AC18E!important;border-radius:12px!important}
+    .icon-btn{padding:6px 7px;margin:-4px -5px;border-radius:6px;line-height:1;flex-shrink:0;cursor:pointer}
     .reaction-bar{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
     .reaction{background:#1c222e;border:1px solid #323c52;border-radius:12px;padding:1px 7px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:3px;position:relative}
     .reaction:hover,.reaction.mine{border-color:#0AC18E;background:rgba(10,193,142,.15)}
@@ -6088,7 +6089,7 @@ function buildChanBtn(c, readMap){
       ${dragHandle}
       ${chanIconHtml}
       <span class="truncate flex-1 text-left font-medium">${emojify(c.name || c.id)}</span>
-      ${S.canManage ? `<span onclick="event.stopPropagation();openChanSettings('${esc(c.id)}','${esc(String(c.name||c.id).replace(/'/g,''))}')" class="hidden group-hover:inline text-slate-500 hover:text-white text-[10px] shrink-0 cursor-pointer" title="Edit Channel"><i class="fa-solid fa-pen"></i></span>` : ''}
+      ${S.canManage ? `<span onclick="event.stopPropagation();openChanSettings('${esc(c.id)}','${esc(String(c.name||c.id).replace(/'/g,''))}')" class="hidden group-hover:inline-flex icon-btntext-slate-500 hover:text-white text-[10px] shrink-0 cursor-pointer" title="Edit Channel"><i class="fa-solid fa-pen"></i></span>` : ''}
     `;
     return btn;
   }
@@ -6112,7 +6113,7 @@ function buildChanBtn(c, readMap){
           : `<i class="fa-solid fa-hashtag text-xs ${S.channel === c.id ? 'text-bch' : 'text-slate-600 group-hover:text-slate-400'}"></i>`}
     ${unread?'<span class="unread-dot"></span>':''}
     <span class="chan-name truncate flex-1 text-left font-medium">${emojify(c.name || c.id)}</span>
-    ${S.canManage ? `<span onclick="event.stopPropagation();openChanSettings('${esc(c.id)}','${esc(String(c.name||c.id).replace(/'/g,''))}')" class="hidden group-hover:inline text-slate-500 hover:text-white text-[10px] shrink-0 cursor-pointer" title="Edit Channel"><i class="fa-solid fa-pen"></i></span>` : ''}
+    ${S.canManage ? `<span onclick="event.stopPropagation();openChanSettings('${esc(c.id)}','${esc(String(c.name||c.id).replace(/'/g,''))}')" class="hidden group-hover:inline-flex icon-btntext-slate-500 hover:text-white text-[10px] shrink-0 cursor-pointer" title="Edit Channel"><i class="fa-solid fa-pen"></i></span>` : ''}
   `;
   return btn;
 }
@@ -6145,7 +6146,7 @@ function renderChannels(){
       <i class="fa-solid fa-folder text-[10px] text-slate-500"></i>
       <span class="cat-name">${emojify(cat.name)}</span>
       <span class="cat-count">${kids.length}</span>
-      ${S.canManage ? `<span onclick="event.stopPropagation();openCatSettings('${esc(cat.id)}')" class="hidden group-hover:inline text-slate-500 hover:text-white text-[10px] px-1 shrink-0" title="Edit Category"><i class="fa-solid fa-pen"></i></span>` : ''}
+      ${S.canManage ? `<span onclick="event.stopPropagation();openCatSettings('${esc(cat.id)}')" class="hidden group-hover:inline-flex icon-btntext-slate-500 hover:text-white text-[10px] px-1 shrink-0" title="Edit Category"><i class="fa-solid fa-pen"></i></span>` : ''}
     `;
     header.onclick = () => toggleCategory(cat.id);
     header.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); if(S.canManage) openCatSettings(cat.id); };
@@ -6783,11 +6784,11 @@ async function renderMsgs(msgs){
           ${isNewMember(m.uid)?'<span class="new-member-leaf" title="New member (joined within the last week)"><i class="fa-solid fa-seedling"></i></span>':''}
           ${isOwner?'<span class="badge-owner">OWNER</span>':''}
           <span class="text-[10px] text-slate-600 mono">${shortTime(m.ts)}${m.edited?' <span class="italic">(edited)</span>':''}</span>
-          <button onclick="startReply('${esc(m.id)}','${esc(displayHandle)}','${esc(contentStr.slice(0,80))}','${esc(m.uid)}','${esc(displayAvatar)}')" class="hidden group-hover:inline text-slate-500 hover:text-bch text-[11px] ml-1" title="Reply"><i class="fa-solid fa-reply"></i></button>
-          <button onclick="showReactionPicker(event,'${esc(m.id)}')" class="hidden group-hover:inline text-slate-500 hover:text-bch text-[11px] ml-1" title="Add reaction"><i class="fa-regular fa-face-smile"></i></button>
-          <button onclick="pinMessage('${esc(m.id)}','${esc(contentStr.replace(/'/g,"").slice(0,150))}','${esc(displayHandle)}')" class="hidden group-hover:inline text-slate-500 hover:text-bch text-[11px] ml-1" title="Pin Message"><i class="fa-solid fa-thumbtack"></i></button>
-          ${m.uid === S.user?.uid || S.canManage ? `<button onclick="startEditMsg('${esc(m.id)}')" class="hidden group-hover:inline text-slate-500 hover:text-bch text-[11px] ml-1" title="Edit Message"><i class="fa-solid fa-pen"></i></button>` : ''}
-          ${m.uid === S.user?.uid || S.canManage ? `<button onclick="deleteChannelMessage('${esc(m.id)}')" class="hidden group-hover:inline text-red-500 text-[10px] ml-auto" title="Delete Message"><i class="fa-solid fa-trash"></i></button>` : ''}
+          <button onclick="startReply('${esc(m.id)}','${esc(displayHandle)}','${esc(contentStr.slice(0,80))}','${esc(m.uid)}','${esc(displayAvatar)}')" class="hidden group-hover:inline-flex icon-btntext-slate-500 hover:text-bch text-[11px] ml-1" title="Reply"><i class="fa-solid fa-reply"></i></button>
+          <button onclick="showReactionPicker(event,'${esc(m.id)}')" class="hidden group-hover:inline-flex icon-btntext-slate-500 hover:text-bch text-[11px] ml-1" title="Add reaction"><i class="fa-regular fa-face-smile"></i></button>
+          <button onclick="pinMessage('${esc(m.id)}','${esc(contentStr.replace(/'/g,"").slice(0,150))}','${esc(displayHandle)}')" class="hidden group-hover:inline-flex icon-btntext-slate-500 hover:text-bch text-[11px] ml-1" title="Pin Message"><i class="fa-solid fa-thumbtack"></i></button>
+          ${m.uid === S.user?.uid || S.canManage ? `<button onclick="startEditMsg('${esc(m.id)}')" class="hidden group-hover:inline-flex icon-btntext-slate-500 hover:text-bch text-[11px] ml-1" title="Edit Message"><i class="fa-solid fa-pen"></i></button>` : ''}
+          ${m.uid === S.user?.uid || S.canManage ? `<button onclick="deleteChannelMessage('${esc(m.id)}')" class="hidden group-hover:inline-flex icon-btntext-red-500 text-[10px] ml-auto" title="Delete Message"><i class="fa-solid fa-trash"></i></button>` : ''}
         </div>
         ${m.replyTo ? replyLineHtml(m, msgById) : ''}
         ${m.announceFrom?`<div class="text-[10px] mono text-amber-400/80 mb-0.5"><i class="fa-solid fa-bullhorn"></i> ${esc(m.announceFrom)}</div>`:''}
@@ -8371,7 +8372,7 @@ async function renderDMList(){
         <span class="member-status-dot ${dotClass}"></span>
       </div>
       <span class="text-xs truncate msg-handle flex-1" style="${nameStyle}">${esc(f.handle)}</span>
-      <button onclick="deleteDMConversation('${esc(f.uid)}','${esc(f.handle)}')" class="delete-dm-btn hidden group-hover:inline text-slate-500 hover:text-red-400 text-[10px] ml-1" title="Delete Conversation"><i class="fa-solid fa-xmark"></i></button>
+      <button onclick="deleteDMConversation('${esc(f.uid)}','${esc(f.handle)}')" class="delete-dm-btn hidden group-hover:inline-flex icon-btntext-slate-500 hover:text-red-400 text-[10px] ml-1" title="Delete Conversation"><i class="fa-solid fa-xmark"></i></button>
     `;
     el.appendChild(div);
     const nameEl = div.querySelector('.msg-handle');
@@ -8872,11 +8873,11 @@ function loadDms(targetUid){
     }
     
     // Add delete/edit buttons for own messages
-    const deleteBtn = mine ? `<button onclick="deleteDMMessage('${m.id}')" class="ml-2 text-slate-500 hover:text-red-400 text-[10px]" title="Delete Message"><i class="fa-solid fa-trash"></i></button>` : '';
-    const editBtn = mine ? `<button onclick="startEditMsg('${m.id}')" class="ml-1 text-slate-500 hover:text-bch text-[10px]" title="Edit Message"><i class="fa-solid fa-pen"></i></button>` : '';
+    const deleteBtn = mine ? `<button onclick="deleteDMMessage('${m.id}')" class="icon-btn ml-1 text-slate-500 hover:text-red-400" title="Delete Message"><i class="fa-solid fa-trash"></i></button>` : '';
+    const editBtn = mine ? `<button onclick="startEditMsg('${m.id}')" class="icon-btn ml-1 text-slate-500 hover:text-bch" title="Edit Message"><i class="fa-solid fa-pen"></i></button>` : '';
     const editedMark = m.edited ? ' <span class="italic">(edited)</span>' : '';
     const dmContentStr = String(content||'');
-    const replyBtn = `<button onclick="startReply('${m.id}','${esc((m.handle||'User').replace(/'/g,''))}','${esc(dmContentStr.replace(/'/g,'').slice(0,80))}','${esc(m.from||'')}','${esc(m.avatar||'')}')" class="hidden group-hover:inline text-slate-400 hover:text-bch mr-1 align-middle" title="Reply"><i class="fa-solid fa-reply"></i></button>`;
+    const replyBtn = `<button onclick="startReply('${m.id}','${esc((m.handle||'User').replace(/'/g,''))}','${esc(dmContentStr.replace(/'/g,'').slice(0,80))}','${esc(m.from||'')}','${esc(m.avatar||'')}')" class="hidden group-hover:inline-flex icon-btntext-slate-400 hover:text-bch mr-1 align-middle" title="Reply"><i class="fa-solid fa-reply"></i></button>`;
     const replyLine = m.replyTo ? replyLineHtml(m, dmById) : '';
 
     div.dataset.mid = m.id;
