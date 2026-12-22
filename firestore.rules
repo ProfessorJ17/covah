@@ -122,8 +122,10 @@ service cloud.firestore {
           allow read: if isServerMember(serverId);
           allow create: if isServerMember(serverId) &&
             request.resource.data.uid == request.auth.uid;
-          allow update: if isServerMember(serverId) &&
-            (resource.data.uid == request.auth.uid || isServerStaff(serverId) || isAdmin());
+          allow update: if isServerMember(serverId) && (
+            resource.data.uid == request.auth.uid || isServerStaff(serverId) || isAdmin() ||
+            // members may update only the poll field (vote changes)
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['poll']));
           allow delete: if isServerMember(serverId) &&
             (resource.data.uid == request.auth.uid || isServerStaff(serverId) || isAdmin());
         }
@@ -145,6 +147,10 @@ service cloud.firestore {
         allow write: if isServerStaff(serverId) || isAdmin();
       }
       match /roles/{roleId} {
+        allow read: if isServerMember(serverId);
+        allow write: if isServerStaff(serverId) || isAdmin();
+      }
+      match /events/{eventId} {
         allow read: if isServerMember(serverId);
         allow write: if isServerStaff(serverId) || isAdmin();
       }

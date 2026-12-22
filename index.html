@@ -578,6 +578,8 @@
     /* Discord-style date divider between days */
     .msg-date-divider{display:flex;align-items:center;gap:10px;margin:16px 4px 8px;color:#949ba4;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
     .msg-date-divider::before,.msg-date-divider::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.09)}
+    @keyframes msgFlash{0%{background:rgba(10,193,142,.28)}100%{background:transparent}}
+    .msg-flash{animation:msgFlash 1.6s ease-out;border-radius:8px}
 
     /* DISCOVERY MODAL */
     .discover-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
@@ -746,6 +748,8 @@
       <div class="flex items-center gap-0.5 shrink-0">
         <button onclick="openThreadsPanel()" title="Threads" class="w-8 h-8 rounded hover:bg-dark-800 text-slate-400 hover:text-white flex items-center justify-center text-sm"><i class="fa-solid fa-comments"></i></button>
         <button onclick="toggleNotifMenu(event)" title="Notification Settings" class="w-8 h-8 rounded hover:bg-dark-800 text-slate-400 hover:text-white flex items-center justify-center text-sm"><i class="fa-solid fa-bell"></i></button>
+        <button onclick="openMsgSearch()" title="Search Messages" class="w-8 h-8 rounded hover:bg-dark-800 text-slate-400 hover:text-white flex items-center justify-center text-sm"><i class="fa-solid fa-magnifying-glass"></i></button>
+        <button onclick="openEvents()" title="Server Events" class="w-8 h-8 rounded hover:bg-dark-800 text-slate-400 hover:text-white flex items-center justify-center text-sm"><i class="fa-solid fa-calendar-days"></i></button>
         <button onclick="openPinsPanel()" title="Pinned Messages" class="w-8 h-8 rounded hover:bg-dark-800 text-slate-400 hover:text-white flex items-center justify-center text-sm"><i class="fa-solid fa-thumbtack"></i></button>
         <div class="hidden md:flex items-center ml-1">
           <input type="text" id="chanSearch" placeholder="Search" oninput="filterChanSearch(this.value)" class="bg-dark-950 border border-dark-700 rounded px-2 py-1 text-[11px] text-white w-28 focus:outline-none focus:border-bch placeholder-slate-600">
@@ -1706,7 +1710,20 @@
             </div>
           </div>
         </div>
-        
+
+        <div class="bg-dark-950/50 border border-dark-700 rounded-xl p-3 space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-[10px] mono text-slate-500 uppercase tracking-widest font-bold">Welcome / Onboarding Screen</label>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="ssWelcomeEnabled" class="sr-only peer">
+              <div class="w-9 h-5 bg-dark-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-bch"></div>
+            </label>
+          </div>
+          <div><label class="field-label">Welcome Title</label><input type="text" id="ssWelcomeTitle" placeholder="Welcome to our server!" maxlength="80" class="field text-xs"></div>
+          <div><label class="field-label">Welcome Message / Rules</label><textarea id="ssWelcomeMsg" rows="3" maxlength="1000" placeholder="Shown to new members — include rules here…" class="field text-xs"></textarea></div>
+          <p class="text-[10px] text-slate-600">New members see this once and must agree before chatting.</p>
+        </div>
+
         <button onclick="saveServerSettings()" class="py-2 px-4 btn-primary text-xs">Save</button>
       </div>
       <div id="ssp-roles" class="space-y-4 hidden">
@@ -1754,6 +1771,10 @@
         <select id="chanCategory" class="field w-full text-xs mt-1"></select>
       </div>
       <div>
+        <label class="text-[9px] mono text-slate-500 uppercase tracking-widest font-bold">Channel Icon <span class="normal-case text-slate-600">(emoji, optional)</span></label>
+        <input type="text" id="chanIconInput" placeholder="e.g. 📢 or :mega:" maxlength="32" class="field w-full text-xs mt-1">
+      </div>
+      <div>
         <label class="text-[9px] mono text-slate-500 uppercase tracking-widest font-bold">Channel Topic</label>
         <input type="text" id="chanTopicInput" placeholder="What's this channel about?" maxlength="1024" class="field w-full text-xs mt-1">
       </div>
@@ -1770,6 +1791,56 @@
       <button onclick="adminPurgeChannel()" class="w-full py-2 bg-red-900/30 text-red-300 border border-red-500/30 rounded text-xs font-bold mono">Purge</button>
       <button onclick="deleteCurrentChannel()" class="w-full py-2 bg-red-950 text-red-200 border border-red-500/40 rounded text-xs font-bold mono">Delete Channel</button>
     </div>
+  </div>
+</div>
+
+<div id="modal-msgSearch" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+  <div class="bg-dark-900 border border-dark-700 w-full max-w-lg rounded-xl relative flex flex-col max-h-[85vh]">
+    <div class="flex items-center justify-between p-4 border-b border-dark-700">
+      <h2 class="font-bold text-white text-sm"><i class="fa-solid fa-magnifying-glass text-bch"></i> Search <span id="msgSearchChan" class="text-slate-500 mono text-xs"></span></h2>
+      <button onclick="closeModal('msgSearch')" class="text-slate-500 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="p-4 border-b border-dark-700">
+      <input type="text" id="msgSearchInput" placeholder="Search messages…" class="field w-full text-sm" oninput="debounceMsgSearch(this.value)" onkeydown="if(event.key==='Enter')runMsgSearch()">
+    </div>
+    <div id="msgSearchResults" class="flex-1 overflow-y-auto p-2"></div>
+  </div>
+</div>
+
+<div id="modal-msgResult" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[55] flex items-center justify-center p-4 hidden">
+  <div class="bg-dark-900 border border-dark-700 w-full max-w-lg rounded-xl relative">
+    <button onclick="closeModal('msgResult')" class="absolute top-3 right-3 text-slate-500 hover:text-white z-10"><i class="fa-solid fa-xmark"></i></button>
+    <div id="msgResultBody" class="p-5"></div>
+  </div>
+</div>
+
+<div id="modal-events" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+  <div class="bg-dark-900 border border-dark-700 w-full max-w-lg rounded-xl relative flex flex-col max-h-[85vh]">
+    <div class="flex items-center justify-between p-4 border-b border-dark-700">
+      <h2 class="font-bold text-white text-sm"><i class="fa-solid fa-calendar-days text-bch"></i> Server Events</h2>
+      <button onclick="closeModal('events')" class="text-slate-500 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="eventsList" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+    <div id="eventCreate" class="hidden border-t border-dark-700 p-4 space-y-2">
+      <input type="text" id="evName" placeholder="Event name" maxlength="80" class="field w-full text-xs">
+      <textarea id="evDesc" placeholder="Description (optional)" rows="2" maxlength="500" class="field w-full text-xs"></textarea>
+      <input type="datetime-local" id="evDate" class="field w-full text-xs">
+      <button onclick="createEvent()" class="w-full py-2 btn-primary rounded text-xs font-bold mono">Create Event</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-welcome" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[70] flex items-center justify-center p-4 hidden">
+  <div class="bg-dark-900 border border-bch/40 w-full max-w-md rounded-xl p-6 text-center relative">
+    <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-bch/15 border border-bch/40 flex items-center justify-center">
+      <i class="fa-solid fa-hand-sparkles text-bch text-2xl"></i>
+    </div>
+    <h2 id="welcomeTitle" class="font-extrabold text-white text-lg mb-2">Welcome!</h2>
+    <p id="welcomeMsg" class="text-sm text-slate-300 whitespace-pre-wrap mb-4"></p>
+    <label class="flex items-center justify-center gap-2 text-xs text-slate-400 mb-4 cursor-pointer">
+      <input type="checkbox" id="welcomeAgree" class="accent-bch w-4 h-4"> I have read and agree to the rules
+    </label>
+    <button id="welcomeBtn" onclick="welcomeContinue()" disabled class="w-full py-2.5 btn-primary rounded text-sm font-bold mono disabled:opacity-40 disabled:cursor-not-allowed">Enter Server</button>
   </div>
 </div>
 
@@ -2598,6 +2669,11 @@ window.openModal = id => {
     $('ssTagEmoji').value = S.server?.tagEmoji || '⚡';
     $('ssTagBgColor').value = S.server?.tagBgColor || '#0AC18E';
     $('ssTagEmojiColor').value = S.server?.tagEmojiColor || '#ffffff';
+
+    const w = S.server?.welcome || {};
+    $('ssWelcomeEnabled').checked = !!w.enabled;
+    $('ssWelcomeTitle').value = w.title || '';
+    $('ssWelcomeMsg').value = w.message || '';
 
     S.ssIconMode = 'seed';
     ssIconMethod('seed');
@@ -5639,6 +5715,7 @@ async function switchServer(s){
   if(serverTypingUnsub){ try{ serverTypingUnsub(); }catch(e){} serverTypingUnsub = null; }
   otherTypers = {}; // Reset other typers when switching servers
   await loadMyServers();
+  maybeShowWelcome(s);
   await loadChannels(s.id);
   listenChannels(s.id);
   await loadRoles(s.id);
@@ -5917,11 +5994,15 @@ function buildChanBtn(c, readMap){
   // Add drag handle for admins
   const dragHandle = S.canManage ? `<i class="fa-solid fa-grip-vertical text-[10px] text-slate-600 cursor-grab hover:text-slate-400 mr-1 opacity-0 group-hover:opacity-100 transition-opacity"></i>` : '';
 
+  const chanIconHtml = c.icon
+    ? `<span class="text-xs w-4 text-center shrink-0">${emojify(c.icon)}</span>`
+    : `<i class="fa-solid fa-volume-high text-[10px] ${S.channel === c.id ? 'text-bch-bright' : 'text-slate-600 group-hover:text-slate-400'}"></i>`;
+
   if(c.type === 'voice'){
     btn.onclick = () => joinVoice(c);
     btn.innerHTML = `
       ${dragHandle}
-      <i class="fa-solid fa-volume-high text-[10px] ${S.channel === c.id ? 'text-bch-bright' : 'text-slate-600 group-hover:text-slate-400'}"></i>
+      ${chanIconHtml}
       <span class="truncate flex-1 text-left font-medium">${emojify(c.name || c.id)}</span>
       ${S.canManage ? `<span onclick="event.stopPropagation();openChanSettings('${esc(c.id)}','${esc(String(c.name||c.id).replace(/'/g,''))}')" class="hidden group-hover:inline text-slate-500 hover:text-white text-[10px] shrink-0 cursor-pointer" title="Edit Channel"><i class="fa-solid fa-pen"></i></span>` : ''}
     `;
@@ -5937,7 +6018,9 @@ function buildChanBtn(c, readMap){
   if(unread) btn.classList.add('chan-unread');
   btn.innerHTML = `
     ${dragHandle}
-    <i class="fa-solid fa-hashtag text-xs ${S.channel === c.id ? 'text-bch' : 'text-slate-600 group-hover:text-slate-400'}"></i>
+    ${c.icon
+      ? `<span class="text-xs w-4 text-center shrink-0">${emojify(c.icon)}</span>`
+      : `<i class="fa-solid fa-hashtag text-xs ${S.channel === c.id ? 'text-bch' : 'text-slate-600 group-hover:text-slate-400'}"></i>`}
     ${unread?'<span class="unread-dot"></span>':''}
     <span class="chan-name truncate flex-1 text-left font-medium">${emojify(c.name || c.id)}</span>
     ${S.canManage ? `<span onclick="event.stopPropagation();openChanSettings('${esc(c.id)}','${esc(String(c.name||c.id).replace(/'/g,''))}')" class="hidden group-hover:inline text-slate-500 hover:text-white text-[10px] shrink-0 cursor-pointer" title="Edit Channel"><i class="fa-solid fa-pen"></i></span>` : ''}
@@ -6023,7 +6106,9 @@ function switchChannel(c){
     localStorage.setItem(`havoc_last_channel_${S.server.id}`, c.id);
   }
 
-  $('chanIcon').className = 'fa-solid fa-hashtag text-slate-500 text-xs';
+  const chanIconEl = $('chanIcon');
+  if(c.icon){ chanIconEl.className = 'text-slate-500 text-xs'; chanIconEl.innerHTML = emojify(c.icon); }
+  else { chanIconEl.className = 'fa-solid fa-hashtag text-slate-500 text-xs'; chanIconEl.innerHTML = ''; }
   $('chanHeader').innerHTML = emojify(c.name || c.id);
   $('chanSettingsName').textContent = c.name || c.id;
   // Clear unread state for this channel immediately
@@ -6609,6 +6694,7 @@ async function renderMsgs(msgs){
         </div>
         ${m.replyTo ? replyLineHtml(m, msgById) : ''}
         <div class="msg-content text-xs text-slate-200 mt-0.5 break-words leading-relaxed">${contentHtml}</div>
+        ${pollHtml(m)}
         ${reactHtml}
       </div>`;
     feed.appendChild(div);
@@ -6731,6 +6817,225 @@ window.filterChanSearch = (q) => {
   feed.querySelectorAll(':scope > div').forEach(el => {
     el.style.display = (!q || el.textContent.toLowerCase().includes(q)) ? '' : 'none';
   });
+};
+
+// ===== IN-CHANNEL MESSAGE SEARCH =====
+let _msgSearchTimer = null;
+window.debounceMsgSearch = (q) => {
+  clearTimeout(_msgSearchTimer);
+  _msgSearchTimer = setTimeout(() => runMsgSearch(q), 400);
+};
+window.openMsgSearch = () => {
+  if(!S.server || !S.channel || S.inDMs) return alert('Open a server text channel first');
+  $('msgSearchChan').textContent = '#'+(S_channels.find(c=>c.id===S.channel)?.name || S.channel);
+  $('msgSearchInput').value = '';
+  $('msgSearchResults').innerHTML = '<div class="text-center py-8 text-slate-600 mono text-xs">Type to search this channel.</div>';
+  openModal('msgSearch');
+  setTimeout(() => $('msgSearchInput')?.focus(), 50);
+};
+window.runMsgSearch = async (q) => {
+  q = (q ?? $('msgSearchInput')?.value ?? '').trim();
+  const box = $('msgSearchResults'); if(!box || !S.server || !S.channel) return;
+  if(q.length < 2){ box.innerHTML = '<div class="text-center py-8 text-slate-600 mono text-xs">Type at least 2 characters.</div>'; return; }
+  box.innerHTML = '<div class="text-center py-8 text-slate-500 mono text-xs animate-pulse">Searching…</div>';
+  try{
+    const snap = await getDocs(query(
+      collection(db,'servers',S.server.id,'channels',S.channel,'messages'),
+      orderBy('ts','desc'), limit(300)));
+    const ql = q.toLowerCase();
+    const hits = [];
+    snap.forEach(d => {
+      const m = {id:d.id, ...d.data()};
+      const c = typeof m.content === 'string' ? m.content : '';
+      if(c.toLowerCase().includes(ql)) hits.push(m);
+      if(hits.length >= 25) return;
+    });
+    if(!hits.length){ box.innerHTML = '<div class="text-center py-8 text-slate-600 mono text-xs">No results.</div>'; return; }
+    box.innerHTML = '';
+    hits.forEach(m => {
+      const row = document.createElement('div');
+      row.className = 'flex items-start gap-3 px-3 py-2 rounded-lg hover:bg-dark-800 cursor-pointer';
+      const snippet = (typeof m.content==='string'?m.content:'').replace(/\s+/g,' ');
+      const idx = snippet.toLowerCase().indexOf(ql);
+      const hl = idx>=0 ? snippet.slice(Math.max(0,idx-30), idx+q.length+50) : snippet.slice(0,80);
+      row.innerHTML = `
+        <img src="${esc(m.avatar||userAvatar(m.uid||'x'))}" class="w-8 h-8 rounded-full object-cover shrink-0 mt-0.5">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2"><span class="text-xs font-bold text-white">${esc(m.handle||'User')}</span><span class="text-[10px] text-slate-500 mono">${m.ts?new Date(m.ts).toLocaleString():''}</span></div>
+          <div class="text-xs text-slate-400 truncate">…${esc(hl)}…</div>
+        </div>`;
+      row.onclick = () => jumpToSearchResult(m.id);
+      box.appendChild(row);
+    });
+  }catch(e){ box.innerHTML = `<div class="text-center py-8 text-red-400 mono text-xs">${esc(e.message)}</div>`; }
+};
+window.jumpToSearchResult = async (msgId) => {
+  closeModal('msgSearch');
+  const el = document.querySelector(`#msgFeed [data-mid="${CSS.escape(msgId)}"]`);
+  if(el){
+    el.scrollIntoView({behavior:'smooth', block:'center'});
+    el.classList.add('msg-flash');
+    setTimeout(()=>el.classList.remove('msg-flash'), 1600);
+    return;
+  }
+  // Not in the loaded window — fetch and show it in a preview modal
+  try{
+    const snap = await getDoc(doc(db,'servers',S.server.id,'channels',S.channel,'messages',msgId));
+    if(!snap.exists()){ alert('Message not found'); return; }
+    const m = {id:snap.id, ...snap.data()};
+    const content = typeof m.content==='string' ? m.content : '';
+    $('msgResultBody').innerHTML = `
+      <div class="flex items-center gap-3 mb-3">
+        <img src="${esc(m.avatar||userAvatar(m.uid||'x'))}" class="w-10 h-10 rounded-full object-cover">
+        <div><div class="font-bold text-sm text-white">${esc(m.handle||'User')}</div>
+        <div class="text-[10px] text-slate-500 mono">${m.ts?new Date(m.ts).toLocaleString():''}</div></div>
+      </div>
+      <div class="msg-content text-sm text-slate-200 break-words leading-relaxed">${formatMsgContent(content)}</div>
+      ${m.imageUrl?`<img src="${esc(m.imageUrl)}" class="mt-3 max-w-full rounded-lg border border-dark-600">`:''}`;
+    openModal('msgResult');
+  }catch(e){ alert(e.message); }
+};
+
+// ===== SCHEDULED EVENTS =====
+window.openEvents = async () => {
+  if(!S.server) return;
+  $('eventCreate')?.classList.toggle('hidden', !S.canManage);
+  openModal('events');
+  await renderEventsList();
+};
+async function renderEventsList(){
+  const box = $('eventsList'); if(!box || !S.server) return;
+  box.innerHTML = '<div class="text-center py-8 text-slate-500 mono text-xs animate-pulse">Loading…</div>';
+  try{
+    const snap = await getDocs(query(collection(db,'servers',S.server.id,'events'), orderBy('startTs','asc')));
+    const evts = [];
+    snap.forEach(d => evts.push({id:d.id, ...d.data()}));
+    const now = Date.now();
+    const upcoming = evts.filter(e => (e.startTs||0) >= now - 86400000);
+    const past = evts.filter(e => (e.startTs||0) < now - 86400000);
+    box.innerHTML = '';
+    const renderEvt = (e) => {
+      const d = new Date(e.startTs||0);
+      const row = document.createElement('div');
+      row.className = 'flex items-start gap-3 bg-dark-950/60 border border-dark-700/60 rounded-lg px-3 py-2.5';
+      row.innerHTML = `
+        <div class="w-10 h-10 rounded-lg bg-bch/10 border border-bch/30 flex flex-col items-center justify-center shrink-0">
+          <span class="text-[13px] font-black text-bch leading-none">${d.getDate()}</span>
+          <span class="text-[8px] mono text-slate-400 uppercase">${d.toLocaleString('en',{month:'short'})}</span>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="text-xs font-bold text-white truncate">${esc(e.name||'Event')}</div>
+          <div class="text-[10px] text-slate-500 mono">${d.toLocaleString()} ${e.startTs < now ? '· <span class="text-carrot">ended</span>' : ''}</div>
+          ${e.desc?`<div class="text-[11px] text-slate-400 mt-0.5 break-words">${esc(e.desc)}</div>`:''}
+        </div>
+        ${S.canManage?`<button onclick="deleteEvent('${esc(e.id)}')" class="text-slate-600 hover:text-red-400 text-xs shrink-0" title="Delete"><i class="fa-solid fa-trash"></i></button>`:''}`;
+      box.appendChild(row);
+    };
+    if(!evts.length){ box.innerHTML = '<div class="text-center py-10 text-slate-600 mono text-xs">No events scheduled.</div>'; return; }
+    upcoming.forEach(renderEvt);
+    if(past.length){
+      const hdr = document.createElement('div');
+      hdr.className = 'text-[10px] font-bold text-slate-600 uppercase tracking-wider mono px-1 pt-2';
+      hdr.textContent = 'Past';
+      box.appendChild(hdr);
+      past.slice().reverse().forEach(renderEvt);
+    }
+  }catch(e){ box.innerHTML = `<div class="text-center py-8 text-red-400 mono text-xs">${esc(e.message)}</div>`; }
+}
+window.createEvent = async () => {
+  if(!S.canManage || !S.server) return;
+  const name = ($('evName')?.value||'').trim();
+  const desc = ($('evDesc')?.value||'').trim();
+  const startTs = new Date($('evDate')?.value||'').getTime();
+  if(!name) return alert('Enter an event name');
+  if(!startTs || isNaN(startTs)) return alert('Pick a date & time');
+  try{
+    await addDoc(collection(db,'servers',S.server.id,'events'), {
+      name: name.slice(0,80), desc: desc.slice(0,500), startTs,
+      createdBy: S.user.uid, createdAt: Date.now()
+    });
+    $('evName').value=''; $('evDesc').value=''; $('evDate').value='';
+    await renderEventsList();
+  }catch(e){ alert(e.message); }
+};
+window.deleteEvent = async (id) => {
+  if(!S.canManage || !S.server || !confirm('Delete this event?')) return;
+  try{ await deleteDoc(doc(db,'servers',S.server.id,'events',id)); await renderEventsList(); }catch(e){ alert(e.message); }
+};
+
+// ===== WELCOME / ONBOARDING =====
+window.maybeShowWelcome = async (s) => {
+  try{
+    const w = s?.welcome;
+    if(!w?.enabled || !S.user) return;
+    const mSnap = await getDoc(doc(db,'servers',s.id,'members',S.user.uid));
+    if(!mSnap.exists() || mSnap.data().welcomed) return;
+    $('welcomeTitle').textContent = w.title || `Welcome to ${s.name||'the server'}!`;
+    $('welcomeMsg').textContent = w.message || '';
+    const agree = $('welcomeAgree'); agree.checked = false;
+    const btn = $('welcomeBtn'); btn.disabled = true;
+    agree.onchange = () => { btn.disabled = !agree.checked; };
+    openModal('welcome');
+  }catch(e){ console.error('welcome check', e); }
+};
+window.welcomeContinue = async () => {
+  if(!S.server || !S.user) return;
+  try{
+    await setDoc(doc(db,'servers',S.server.id,'members',S.user.uid), {welcomed:true}, {merge:true});
+  }catch(e){ console.error(e); }
+  closeModal('welcome');
+};
+
+// ===== POLLS (/poll Question | Option A | Option B ...) =====
+function parsePollCommand(text){
+  const body = text.replace(/^\/poll\s*/i, '');
+  const parts = body.split('|').map(s => s.trim()).filter(Boolean);
+  if(parts.length < 3) return null;
+  const question = parts[0].slice(0, 200);
+  const options = parts.slice(1, 11).map(t => ({ text: t.slice(0, 80), votes: [] }));
+  if(options.length < 2) return null;
+  return { question, options };
+}
+function pollHtml(m){
+  const p = m.poll;
+  if(!p || !Array.isArray(p.options) || p.options.length < 2) return '';
+  const myUid = S.user?.uid;
+  const total = p.options.reduce((n,o)=>n+(o.votes?.length||0),0);
+  const myVote = p.options.findIndex(o => (o.votes||[]).includes(myUid));
+  const opts = p.options.map((o,i) => {
+    const count = o.votes?.length || 0;
+    const pct = total ? Math.round(count/total*100) : 0;
+    const voted = myVote === i;
+    return `<button onclick="votePoll('${esc(m.id)}',${i})" class="w-full text-left px-3 py-2 rounded-lg border text-xs transition-all ${voted?'border-bch bg-bch/10':'border-dark-600 bg-dark-950/60 hover:border-bch/50 hover:bg-dark-800'}">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-slate-200 font-medium">${voted?'<i class="fa-solid fa-check text-bch mr-1.5"></i>':''}${esc(o.text||'')}</span>
+        <span class="mono text-[10px] text-slate-500 shrink-0">${count} · ${pct}%</span>
+      </div>
+      <div class="h-1 mt-1.5 rounded-full bg-dark-800 overflow-hidden"><div class="h-full bg-bch/70" style="width:${pct}%"></div></div>
+    </button>`;
+  }).join('');
+  return `<div class="mt-2 bg-dark-950/50 border border-dark-700/60 rounded-xl p-3 max-w-md">
+    <div class="text-[10px] mono text-slate-500 uppercase tracking-widest mb-2"><i class="fa-solid fa-square-poll-vertical text-bch"></i> Poll · ${total} vote${total===1?'':'s'} · click to vote</div>
+    <div class="font-bold text-sm text-white mb-2">${esc(p.question||'')}</div>
+    <div class="space-y-1.5">${opts}</div>
+  </div>`;
+}
+window.votePoll = async (msgId, optIdx) => {
+  if(!S.server || S.inDMs || !S.user) return;
+  const ref = doc(db,'servers',S.server.id,'channels',S.channel,'messages',msgId);
+  try{
+    const snap = await getDoc(ref);
+    if(!snap.exists()) return;
+    const m = snap.data();
+    if(!m.poll || !m.poll.options?.[optIdx]) return;
+    const poll = JSON.parse(JSON.stringify(m.poll));
+    const myUid = S.user.uid;
+    const alreadyVotedThis = (m.poll.options[optIdx].votes||[]).includes(myUid);
+    // Discord-style: one vote per user — clear all, re-add unless toggling off
+    poll.options.forEach(o => { o.votes = (o.votes||[]).filter(u => u !== myUid); });
+    if(!alreadyVotedThis) poll.options[optIdx].votes = [...(poll.options[optIdx].votes||[]), myUid];
+    await updateDoc(ref, { poll });
+  }catch(e){ console.error('vote failed', e); }
 };
 
 // ===== LINK PREVIEWS (via microlink.io, cached per URL) =====
@@ -6947,7 +7252,7 @@ window.saveEditMsg = async (msgId) => {
     }
   }catch(e){ alert('Edit failed: ' + e.message); }
 };
-async function actuallySendMessage(content, imageUrl, audioUrl, fileMeta){
+async function actuallySendMessage(content, imageUrl, audioUrl, fileMeta, poll){
   if(S.inDMs && S.dmTarget){
     const targetUid = typeof S.dmTarget === 'string' ? S.dmTarget : S.dmTarget.uid;
     const isFriend = S.friends.some(f => f.uid === targetUid);
@@ -7011,7 +7316,8 @@ async function actuallySendMessage(content, imageUrl, audioUrl, fileMeta){
     replyTo: S.replyingTo ? S.replyingTo.msgId : null,
     replyHandle: S.replyingTo ? S.replyingTo.handle : null,
     replyUid: S.replyingTo ? S.replyingTo.uid : null,
-    replySnippet: S.replyingTo ? S.replyingTo.preview : null
+    replySnippet: S.replyingTo ? S.replyingTo.preview : null,
+    ...(poll ? { poll } : {})
   };
   
   // Sign message with post-quantum signature
@@ -7139,6 +7445,16 @@ window.sendMsg = async e => {
       const ok = ch.postRoles.includes('everyone') || ch.postRoles.some(r=>myRoles.includes(r));
       if(!ok) return alert('You don\'t have permission to post in this channel');
     }
+  }
+
+  // Poll command: /poll Question | Option A | Option B ...
+  if(!S.inDMs && /^\/poll\b/i.test(content)){
+    const poll = parsePollCommand(content);
+    if(!poll) return alert('Poll format: /poll Your question | Option 1 | Option 2 (2-10 options)');
+    input.value = '';
+    try{ await actuallySendMessage(poll.question, null, null, null, poll); }
+    catch(err){ alert('Send failed: '+err.message); }
+    return;
   }
 
   // Rate limiting (400ms cooldown)
@@ -8609,9 +8925,15 @@ window.saveServerSettings = async () => {
     } catch(e){ console.error(e); }
   }
 
+  const welcome = {
+    enabled: $('ssWelcomeEnabled')?.checked || false,
+    title: ($('ssWelcomeTitle')?.value || '').trim().slice(0,80),
+    message: ($('ssWelcomeMsg')?.value || '').trim().slice(0,1000)
+  };
+
   const updateData = {
     name, desc, iconUrl, isPublic, tags, bannerUrl,
-    tag, tagEmoji, tagBgColor, tagEmojiColor
+    tag, tagEmoji, tagBgColor, tagEmojiColor, welcome
   };
 
   await updateDoc(doc(db,'servers',S.server.id), updateData);
@@ -8685,6 +9007,7 @@ window.openChanSettings = (id, name) => {
   $('chanSettingsName').textContent = name || ch?.name || S.chanEditId || '';
   const inp = $('chanRenameInput'); if(inp) inp.value = '';
   const topicInp = $('chanTopicInput'); if(topicInp) topicInp.value = ch?.topic || '';
+  const iconInp = $('chanIconInput'); if(iconInp) iconInp.value = ch?.icon || '';
   const slowInp = $('chanSlowmodeInput'); if(slowInp) slowInp.value = ch?.slowmode || 0;
   populateCategorySelects();
   const catSel = $('chanCategory'); if(catSel) catSel.value = ch?.categoryId || '';
@@ -8704,15 +9027,16 @@ window.saveChanExtras = async () => {
   const cid = S.chanEditId || S.channel;
   if(!S.canManage || !S.server || !cid) return;
   const topic = ($('chanTopicInput')?.value || '').trim().slice(0,1024);
+  const icon = ($('chanIconInput')?.value || '').trim().slice(0,32);
   const slowmode = Math.max(0, Math.min(21600, parseInt($('chanSlowmodeInput')?.value)||0));
   const cbs = [...document.querySelectorAll('.post-role-cb:checked')].map(c=>c.value);
   const postRoles = cbs.includes('everyone') ? null : cbs;
   const categoryId = $('chanCategory')?.value || null;
   try{
-    await updateDoc(doc(db,'servers',S.server.id,'channels',cid), {topic, slowmode, postRoles, categoryId});
+    await updateDoc(doc(db,'servers',S.server.id,'channels',cid), {topic, icon, slowmode, postRoles, categoryId});
     const ch = S_channels.find(x=>x.id===cid);
-    if(ch){ ch.topic = topic; ch.slowmode = slowmode; ch.postRoles = postRoles; ch.categoryId = categoryId; }
-    if(S.channel === cid) showChanTopic(topic);
+    if(ch){ ch.topic = topic; ch.icon = icon || null; ch.slowmode = slowmode; ch.postRoles = postRoles; ch.categoryId = categoryId; }
+    if(S.channel === cid){ showChanTopic(topic); const ci=$('chanIcon'); if(ci){ if(icon){ ci.className='text-slate-500 text-xs'; ci.innerHTML=emojify(icon);} else { ci.className='fa-solid fa-hashtag text-slate-500 text-xs'; ci.innerHTML=''; } } }
     renderChannels();
     closeModal('chanSettings');
   }catch(e){ alert(e.message); }
