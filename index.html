@@ -233,27 +233,22 @@
     /* Convert teal highlights to lavender/purple when themed */
     body.chat-themed .text-bch,
     body.chat-themed .text-bch-bright{color:#e8e4f0!important}
+    /* Message links: solid black→dark-gray chip so they stay readable over themes */
     body.chat-themed a.text-bch,
-    body.chat-themed a.text-bch-bright{
-      background:var(--ct-gradient,#4a3f6c);
-      -webkit-background-clip:text;
-      background-clip:text;
-      color:transparent!important;
+    body.chat-themed a.text-bch-bright,
+    body.chat-themed #msgFeed a:not(.link-preview),
+    body.chat-themed .msg-content a:not(.link-preview){
+      background:linear-gradient(180deg,#1c2028,#0e1116);
+      color:#e8e4f0!important;
+      padding:1px 6px;
+      border-radius:6px;
+      border:1px solid rgba(255,255,255,.09);
       text-decoration:none;
     }
     body.chat-themed a.text-bch:hover,
-    body.chat-themed a.text-bch-bright:hover{text-decoration:underline}
-    /* Message content links use theme gradient */
-    body.chat-themed #msgFeed a,
-    body.chat-themed .msg-content a{
-      background:var(--ct-gradient,#4a3f6c);
-      -webkit-background-clip:text;
-      background-clip:text;
-      color:transparent!important;
-      text-decoration:none;
-    }
-    body.chat-themed #msgFeed a:hover,
-    body.chat-themed .msg-content a:hover{text-decoration:underline}
+    body.chat-themed a.text-bch-bright:hover,
+    body.chat-themed #msgFeed a:not(.link-preview):hover,
+    body.chat-themed .msg-content a:not(.link-preview):hover{text-decoration:underline;border-color:rgba(10,193,142,.5)}
     body.chat-themed .bg-bch\/20{background-color:rgba(74,63,108,.15)!important}
     body.chat-themed .bg-bch\/30{background-color:rgba(74,63,108,.22)!important}
     body.chat-themed .border-bch{border-color:rgba(107,90,138,.4)!important}
@@ -485,6 +480,18 @@
     #newMsgPill{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);background:#0AC18E;color:#000;font-weight:700;font-size:11px;padding:6px 16px;border-radius:14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.55);z-index:60;display:none}
     #newMsgPill:hover{background:#00E5A3}
     .server-emoji{height:1.35em;width:auto;vertical-align:-0.25em;display:inline}
+    /* Message links: black→dark-gray chip for readability on any background */
+    #msgFeed a:not(.link-preview),
+    .msg-content a:not(.link-preview){
+      background:linear-gradient(180deg,#1c2028,#0e1116);
+      color:#e6e9ef;
+      padding:1px 6px;
+      border-radius:6px;
+      border:1px solid rgba(255,255,255,.08);
+      text-decoration:none;
+    }
+    #msgFeed a:not(.link-preview):hover,
+    .msg-content a:not(.link-preview):hover{text-decoration:underline;border-color:rgba(10,193,142,.5)}
     .link-preview{display:flex;gap:10px;margin-top:6px;background:rgba(255,255,255,.04);border:1px solid #323c52;border-left:4px solid #0AC18E;border-radius:8px;padding:8px 10px;max-width:420px;text-decoration:none;color:inherit}
     .link-preview:hover{background:rgba(255,255,255,.07)}
     .link-preview img{width:64px;height:64px;object-fit:cover;border-radius:6px;flex-shrink:0;background:#0a0c10}
