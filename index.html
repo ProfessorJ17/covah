@@ -746,7 +746,7 @@
   </div><!-- /left column -->
 
   <!-- RESIZE HANDLE -->
-  <div id="sidebarResize" class="w-1 bg-dark-700 hover:bg-bch cursor-col-resize shrink-0 z-20"></div>
+  <div id="sidebarResize" class="w-2 -mx-0.5 bg-dark-700/70 hover:bg-bch cursor-col-resize shrink-0 z-20"></div>
 
   <!-- MAIN -->
   <main class="flex-1 flex flex-col min-w-0">
@@ -11156,26 +11156,29 @@ window.toggleSidebar = function(){
     sidebar.style.padding = '0';
     sidebar.style.overflow = 'hidden';
     sidebar.style.border = 'none';
-    resizeHandle.style.display = 'none';
     openBtn?.classList.remove('hidden');
   } else {
     sidebar.style.width = S.sidebarWidth + 'px';
     sidebar.style.padding = '';
     sidebar.style.overflow = '';
     sidebar.style.border = '';
-    resizeHandle.style.display = '';
     openBtn?.classList.add('hidden');
   }
   if(toggleBtn) toggleBtn.innerHTML = S.sidebarCollapsed ? '<i class="fa-solid fa-chevron-right"></i>' : '<i class="fa-solid fa-chevron-left"></i>';
 };
 
-// Sidebar resize drag
+// Sidebar resize drag — width is measured from the sidebar's left edge
+// (the server nav sits to its left, so raw clientX overshoots by ~72px).
 let isResizing = false;
 document.addEventListener('mousemove', (e) => {
   if(!isResizing) return;
   const sidebar = $('sidebar');
-  if(!sidebar) return;
-  const newWidth = Math.max(180, Math.min(400, e.clientX));
+  if(!sidebar || S.sidebarCollapsed) return;
+  const rect = sidebar.getBoundingClientRect();
+  const raw = e.clientX - rect.left;
+  // Dragged narrow enough → collapse like Discord
+  if(raw < 140){ isResizing = false; document.body.style.cursor=''; document.body.style.userSelect=''; window.toggleSidebar(); return; }
+  const newWidth = Math.max(180, Math.min(480, Math.min(raw, window.innerWidth * 0.6)));
   sidebar.style.width = newWidth + 'px';
   S.sidebarWidth = newWidth;
   localStorage.setItem('havoc_sidebar_width', String(newWidth));
@@ -11199,10 +11202,16 @@ const initSidebar = () => {
   const resizeHandle = $('sidebarResize');
   if(resizeHandle){
     resizeHandle.addEventListener('mousedown', (e) => {
+      // Edge stays visible when collapsed — first grab just reopens it
+      // (resizing starts on the next drag once the sidebar has width again)
+      if(S.sidebarCollapsed){ window.toggleSidebar(); return; }
       isResizing = true;
       document.body.style.cursor = 'col-resize';
       document.body.style.userSelect = 'none';
       e.preventDefault();
+    });
+    resizeHandle.addEventListener('dblclick', () => {
+      if(!S.sidebarCollapsed) window.toggleSidebar();
     });
   }
 };
