@@ -11185,18 +11185,15 @@ const applyCollapsedUI = (collapsed) => {
   const sidebar = $('sidebar');
   if(!sidebar) return;
   if(collapsed){
-    sidebar.style.width = '0';
-    sidebar.style.padding = '0';
-    sidebar.style.overflow = 'hidden';
-    sidebar.style.border = 'none';
+    // display:none guarantees zero leftover space — chat extends flush to
+    // the server icon rail regardless of width/flex quirks.
+    sidebar.style.display = 'none';
     const rh = $('sidebarResize');
-    if(rh) rh.style.display = 'none'; // chat grows flush to the server icons
+    if(rh) rh.style.display = 'none';
     $('sidebarOpenBtn')?.classList.remove('hidden');
   } else {
+    sidebar.style.display = '';
     sidebar.style.width = S.sidebarWidth + 'px';
-    sidebar.style.padding = '';
-    sidebar.style.overflow = '';
-    sidebar.style.border = '';
     const rh = $('sidebarResize');
     if(rh) rh.style.display = '';
     $('sidebarOpenBtn')?.classList.add('hidden');
