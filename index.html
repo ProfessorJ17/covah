@@ -65,7 +65,9 @@
     .muted-server{opacity:.4;filter:grayscale(.7)}
     .voice-user{font-size:11px;padding:2px 0 2px 26px;color:#b5bac1}
     .dm-active{background:#0AC18E!important;border-radius:12px!important}
-    .icon-btn{padding:6px 7px;margin:-4px -5px;border-radius:6px;line-height:1;flex-shrink:0;cursor:pointer}
+    .icon-btn{align-items:center;justify-content:center;padding:6px 7px;border-radius:6px;line-height:1;flex-shrink:0;cursor:pointer}
+    body.sidebar-collapsed #userBar .uc-collapse-hide{display:none}
+    body.sidebar-collapsed #userBar{overflow:hidden}
     .reaction-bar{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
     .reaction{background:#1c222e;border:1px solid #323c52;border-radius:12px;padding:1px 7px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:3px;position:relative}
     .reaction:hover,.reaction.mine{border-color:#0AC18E;background:rgba(10,193,142,.15)}
@@ -638,7 +640,7 @@
 <div class="flex-1 flex overflow-hidden">
 
   <!-- LEFT COLUMN: server rail + channel sidebar + user bar (Discord bottom section) -->
-  <div class="flex flex-col shrink-0 min-w-0">
+  <div id="leftCol" class="flex flex-col shrink-0 min-w-0">
   <div class="flex flex-1 min-h-0">
 
   <!-- SERVER RAIL -->
@@ -730,11 +732,11 @@
         <img id="ucAvatar" src="https://api.dicebear.com/7.x/bottts/svg?seed=Guest" class="w-8 h-8 rounded-full bg-dark-800 border border-dark-600">
         <span id="ucStatusDot" class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-dark-950 status-offline"></span>
       </div>
-      <div class="min-w-0 flex-1">
+      <div class="min-w-0 flex-1 uc-collapse-hide">
         <div id="ucHandle" class="font-bold text-white text-xs truncate">Guest</div>
         <button id="ucRole" onclick="event.stopPropagation();openStatusMenu(event)" class="text-[10px] text-slate-500 mono truncate hover:text-bch text-left max-w-full">Not signed in</button>
       </div>
-      <div class="flex items-center gap-0.5 shrink-0">
+      <div class="flex items-center gap-0.5 shrink-0 uc-collapse-hide">
         <button id="micBtn" onclick="toggleMic()" oncontextmenu="showAudioDevices(event, 'input')" class="w-7 h-7 rounded hover:bg-dark-700 text-slate-400 hover:text-white flex items-center justify-center text-xs" title="Mute"><i class="fa-solid fa-microphone"></i></button>
         <button id="deafenBtn" onclick="toggleDeafen()" oncontextmenu="showAudioDevices(event, 'output')" class="w-7 h-7 rounded hover:bg-dark-700 text-slate-400 hover:text-white flex items-center justify-center text-xs" title="Deafen"><i class="fa-solid fa-headphones"></i></button>
         <button onclick="openModal('profile')" class="w-7 h-7 rounded hover:bg-dark-700 text-slate-400 hover:text-white flex items-center justify-center text-xs" title="Settings"><i class="fa-solid fa-gear"></i></button>
@@ -8873,8 +8875,8 @@ function loadDms(targetUid){
     }
     
     // Add delete/edit buttons for own messages
-    const deleteBtn = mine ? `<button onclick="deleteDMMessage('${m.id}')" class="icon-btn ml-1 text-slate-500 hover:text-red-400" title="Delete Message"><i class="fa-solid fa-trash"></i></button>` : '';
-    const editBtn = mine ? `<button onclick="startEditMsg('${m.id}')" class="icon-btn ml-1 text-slate-500 hover:text-bch" title="Edit Message"><i class="fa-solid fa-pen"></i></button>` : '';
+    const deleteBtn = mine ? `<button onclick="deleteDMMessage('${m.id}')" class="icon-btn inline-flex ml-1 text-slate-500 hover:text-red-400" title="Delete Message"><i class="fa-solid fa-trash"></i></button>` : '';
+    const editBtn = mine ? `<button onclick="startEditMsg('${m.id}')" class="icon-btn inline-flex ml-1 text-slate-500 hover:text-bch" title="Edit Message"><i class="fa-solid fa-pen"></i></button>` : '';
     const editedMark = m.edited ? ' <span class="italic">(edited)</span>' : '';
     const dmContentStr = String(content||'');
     const replyBtn = `<button onclick="startReply('${m.id}','${esc((m.handle||'User').replace(/'/g,''))}','${esc(dmContentStr.replace(/'/g,'').slice(0,80))}','${esc(m.from||'')}','${esc(m.avatar||'')}')" class="hidden group-hover:inline-flex icon-btntext-slate-400 hover:text-bch mr-1 align-middle" title="Reply"><i class="fa-solid fa-reply"></i></button>`;
@@ -11185,6 +11187,11 @@ document.addEventListener('mouseup', () => {
 const applyCollapsedUI = (collapsed) => {
   const sidebar = $('sidebar');
   if(!sidebar) return;
+  document.body.classList.toggle('sidebar-collapsed', collapsed);
+  // Pin the whole left column to the 64px server rail when collapsed —
+  // otherwise #userBar's content keeps the column wide and leaves a gap.
+  const col = $('leftCol');
+  if(col) col.style.width = collapsed ? '64px' : '';
   if(collapsed){
     // display:none guarantees zero leftover space — chat extends flush to
     // the server icon rail regardless of width/flex quirks.
