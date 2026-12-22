@@ -7256,7 +7256,7 @@ async function checkScheduled(){
 setInterval(checkScheduled, 30000);
 
 // ===== MESSAGE FORWARDING =====
-let S.forwardMsgId = null;
+S.forwardMsgId = null;
 window.openForwardModal = async (msgId) => {
   if(!S.server || S.inDMs) return;
   const snap = await getDoc(doc(db,'servers',S.server.id,'channels',S.channel,'messages',msgId));
@@ -7293,7 +7293,7 @@ window.forwardToChannel = async (cid) => {
 };
 
 // ===== FORUM CHANNELS =====
-let S.forumPostId = null;
+S.forumPostId = null;
 window.openForumPost = async (msgId) => {
   if(!S.server) return;
   S.forumPostId = msgId;
