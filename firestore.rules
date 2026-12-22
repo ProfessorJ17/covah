@@ -53,6 +53,12 @@ service cloud.firestore {
       match /friendRequests/{requesterUid} {
         allow read, write: if isSelf(uid) || isSelf(requesterUid);
       }
+      match /outgoingRequests/{targetUid} {
+        allow read, write: if isSelf(uid) || isSelf(targetUid);
+      }
+      match /blocked/{blockedUid} {
+        allow read, write: if isSelf(uid);
+      }
       match /notes/{noteId} {
         allow read, write: if isSelf(uid);
       }
