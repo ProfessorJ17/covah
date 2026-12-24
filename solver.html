@@ -4,20 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LP2 Swarm — Liber Primus Seed Sweep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%98%A6%EF%B8%8E%3C/text%3E%3C/svg%3E">
 <style>
-  :root{--bg:#0b0e14;--panel:#12161f;--line:#232a3a;--txt:#d7deeb;--dim:#8b96ad;
-        --acc:#4cc2ff;--grn:#3ddc84;--amb:#ffb454;--red:#ff5d5d;--pur:#b78cff}
+  :root{--bg:#0b0e14;--panel:#12161f;--panel2:#0e1219;--line:#2a2620;--txt:#e8e0cd;--dim:#9a917c;
+        --acc:#e0654f;--grn:#86b06f;--amb:#ffb454;--red:#e0483e;--pur:#c9a0ff;--gold:#ffd479}
+  .rune-c{color:var(--acc);font-weight:bold}
+  .orth{color:var(--amb)}
   *{box-sizing:border-box;margin:0;padding:0}
   body{background:var(--bg);color:var(--txt);font:14px/1.5 ui-monospace,Consolas,monospace;padding:18px;max-width:1200px;margin:auto}
-  h1{font-size:20px;letter-spacing:2px;color:var(--acc)}
+  h1{font-size:20px;letter-spacing:2px;color:var(--acc);text-shadow:0 0 18px rgba(76,194,255,.25)}
   h1 small{color:var(--dim);font-size:12px;letter-spacing:1px}
   .bar{display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap}
   input,button{background:var(--panel);border:1px solid var(--line);color:var(--txt);
                font:inherit;padding:7px 10px;border-radius:6px}
   button{cursor:pointer;background:#16324a;border-color:#1f4a6e}
   button:hover{background:#1d4060}
+  input:focus{outline:none;border-color:var(--acc)}
   .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:8px;padding:12px}
   .card .v{font-size:22px;color:var(--acc)}
   .card .k{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:1px}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin:14px 0}
@@ -26,7 +30,7 @@
   .lane .lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:3px}
   .track{height:10px;background:#0a0d13;border-radius:5px;overflow:hidden;border:1px solid var(--line)}
   .fill{height:100%;background:linear-gradient(90deg,#1f6fb2,var(--acc));transition:width .6s}
-  .fill.done{background:var(--grn)}
+  .fill.done{background:linear-gradient(90deg,#1d7a4f,var(--grn))}
   .workers{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
   .wk{background:#0e1219;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px}
   .wk .nm{color:var(--acc);font-weight:bold}
@@ -37,6 +41,7 @@
   table{width:100%;border-collapse:collapse;font-size:11px}
   td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;color:var(--dim)}
   td b{color:var(--txt)}
+  tr:hover td{background:rgba(76,194,255,.04)}
   .joinbox{background:#0e1a26;border:1px solid #1f4a6e;border-radius:8px;padding:14px;margin:14px 0}
   .joinbox code{display:block;background:#000;padding:10px;border-radius:6px;margin:8px 0;overflow-x:auto;white-space:nowrap;color:var(--grn)}
   .expl{padding:12px 4px;font-size:13px;line-height:1.6}
@@ -44,10 +49,33 @@
   .expl p:last-child{margin-bottom:0}
   .expl code{display:inline;background:#0e1a26;border:1px solid #1f4a6e;padding:1px 5px;border-radius:4px;color:var(--grn);font-size:12px;white-space:normal}
   .muted{color:var(--dim);font-size:12px}
+  /* solved pages browser */
+  .spbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .spbar input{flex:1;min-width:200px}
+  .spcount{color:var(--dim);font-size:12px}
+  .spgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
+  .spcard{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:6px}
+  .spcard .t{color:var(--gold);font-weight:bold;font-size:13px}
+  .spcard .m{color:var(--pur);font-size:11px}
+  .sptext{background:#0a0d13;border:1px solid var(--line);border-radius:6px;padding:8px;font-size:11.5px;line-height:1.55;color:var(--txt);
+          white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto}
+  .sptext mark{background:rgba(255,180,84,.35);color:#fff;border-radius:2px;padding:0 1px}
+  .spmeta{color:var(--dim);font-size:10.5px}
+  .sppager{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:12px}
+  .sppager a{color:var(--acc);cursor:pointer;text-decoration:none}
+  /* research checklist */
+  .ck{list-style:none;padding:0;columns:2;column-gap:24px}
+  .ck li{break-inside:avoid;margin:7px 0;font-size:12.5px;line-height:1.5;padding-left:24px;position:relative}
+  .ck li::before{content:'☑';position:absolute;left:0;color:var(--grn)}
+  .ck li b{color:var(--txt)}
+  .ckgroup{color:var(--acc);font-size:12px;text-transform:uppercase;letter-spacing:1px;margin:12px 0 4px}
+  .statline{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0;font-size:12px;color:var(--dim)}
+  .statline b{color:var(--grn)}
+  @media(max-width:700px){.ck{columns:1}}
 </style>
 </head>
 <body>
-<h1>◈ LIBER PRIMUS SWARM <small>2³² Py2.7-MT seed sweep · panel-R36 · grind27</small></h1>
+<h1 class="rl">☦︎ LIBER PRIMUS SWARM <small>2³² Py2.7-MT seed sweep · panel-R36 · grind27</small></h1>
 
 <div class="bar">
   <input id="srv" placeholder="coordinator URL e.g. https://xxx.trycloudflare.com" size="52">
@@ -58,9 +86,11 @@
 <div class="hit" id="hitbar">⚠ FLAGGED SURVIVOR(S) — see below</div>
 
 <div class="panel" id="survpanel" style="display:none;margin-bottom:14px">
-  <h2>⚠ flagged survivors — pending adjudication</h2>
+  <h2 class="rl">⚠ flagged survivors — pending adjudication</h2>
   <p class="muted" style="margin:4px 0 10px">These seeds cleared the C-engine claim bar and are <b>auto-adjudicated on arrival</b> by the Python gate (panel-R36 clause-1 + held-out recovery now; full <code>hitfn20</code> 3-clause when the R19 panel model is available). Most flagged seeds are statistical near-misses — "rejected · near-miss" is the expected outcome.</p>
+  <div id="survbest" class="muted" style="margin:0 0 8px"></div>
   <table id="surv"><tr><th>time</th><th>chunk</th><th>lane</th><th>worker</th><th>seed</th><th>pmax</th><th>claim bar</th><th>decoded preview</th><th>status</th></tr></table>
+  <div id="survpager" class="muted" style="margin-top:8px"></div>
 </div>
 
 <div class="cards">
@@ -73,52 +103,23 @@
   <div class="card"><div class="v" id="c-hits">0</div><div class="k">flagged hits</div></div>
 </div>
 
-<div class="panel"><h2>lanes — S2 tail + 6 reducers × 2³²</h2><div id="lanes"></div></div>
+<div class="panel"><h2 class="rl">solved pages — searchable archive</h2>
+  <div class="spbar">
+    <input id="spq" placeholder="search plaintext — e.g. DIVINITY, CIRCV, INSTAR, TRVTH…" oninput="spRender()">
+    <span class="spcount" id="spcount"></span>
+  </div>
+  <div class="spgrid" id="spgrid"></div>
+  <div class="sppager" id="sppager"></div>
+</div>
 
-<div class="panel"><h2>solver leaderboard — all-time</h2>
+<div class="panel"><h2 class="rl">lanes — S2 tail + 6 reducers × 2³²</h2><div id="lanes"></div></div>
+
+<div class="panel"><h2 class="rl">solver leaderboard — all-time</h2>
   <table id="lb"><tr><th>#</th><th>solver</th><th>email</th><th>machine</th><th>status</th><th>chunks</th><th>seeds</th><th>speed</th><th>share</th><th>vs top</th><th></th>best pmax</th><th>last seen</th></tr>
   <tr><td colspan="10" class="muted">waiting…</td></tr></table>
 </div>
 
-<div class="panel"><h2>claim your solver tag</h2>
-  <div class="joinbox">
-    <div class="muted">Pick a name + optional email — it's yours forever on the leaderboard. Same name+email on any machine = same solver. Change your email anytime by resubmitting.</div>
-    <div style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap">
-      <input id="idname" placeholder="solver name" size="20">
-      <input id="idemail" placeholder="email (optional)" size="24">
-      <button onclick="claim()">Claim / update</button>
-    </div>
-    <div id="mycard" class="muted" style="display:none"></div>
-  </div>
-</div>
-
-<div class="panel"><h2>join the swarm</h2>
-  <div class="joinbox">
-    <b>Requirements:</b> Python 3.8+ and a C compiler (gcc/clang/cc — Xcode CLT on macOS, build-essential on Linux, MSVC/mingw on Windows). Everything else self-installs.
-    <div class="muted">Linux / macOS — paste in a terminal:</div>
-    <code id="cmd-unix">curl -sL https://raw.githubusercontent.com/ProfessorJ17/lp2-swarm/main/join.sh | bash -s -- SERVER_URL</code>
-    <div class="muted">Windows (PowerShell):</div>
-    <code id="cmd-win">Set-ExecutionPolicy -Scope Process Bypass -Force; irm https://raw.githubusercontent.com/ProfessorJ17/lp2-swarm/main/join.ps1 -OutFile $env:TEMP\lp2join.ps1; &amp; $env:TEMP\lp2join.ps1 -Server SERVER_URL</code>
-    <div class="muted">Or manually — no script needed, just Python (works if PowerShell blocks .ps1 files):</div>
-    <code id="cmd-manual">irm https://raw.githubusercontent.com/ProfessorJ17/lp2-swarm/main/worker.py -OutFile $env:TEMP\lp2worker.py</code>
-    <code>python $env:TEMP\lp2worker.py --server SERVER_URL --name YOURTAG --email you@mail.com</code>
-    <div class="muted">It downloads the engine, compiles, self-tests, and starts grinding. Press Ctrl+C to leave; your lease requeues automatically.</div>
-  </div>
-</div>
-
-<div class="panel"><h2>browser worker — zero install, works on phones</h2>
-  <div class="joinbox">
-    <div class="muted">Your browser <i>is</i> the worker — no downloads, no compiler, works on Android/iOS/desktop. It fetches the WASM engine once (~2&nbsp;MB), then grinds seed chunks in this tab. Single-threaded (~10–30k seeds/s); each chunk takes ~15–40&nbsp;min. <b>Keep the tab open</b> — if it closes mid-chunk the lease auto-requeues, nothing is lost. Claim a solver tag above first so your chunks count on the leaderboard.</div>
-    <div id="bwstatus" class="muted" style="margin:6px 0">idle</div>
-    <div style="display:flex;gap:8px;margin:4px 0;flex-wrap:wrap">
-      <button id="bwgo" onclick="bwStart()">▶ start browser worker</button>
-      <button id="bwstop" onclick="bwStop()" disabled>■ stop</button>
-    </div>
-    <div id="bwlog" class="muted" style="font-size:12px;max-height:140px;overflow:auto;white-space:pre-wrap"></div>
-  </div>
-</div>
-
-<div class="panel"><h2>how this works &amp; what happens next</h2>
+<div class="panel"><h2 class="rl">how this works &amp; what happens next</h2>
 <details><summary class="muted" style="cursor:pointer">the full pipeline — click to expand</summary>
 <div class="expl">
 <p><b>What your CPU is doing.</b> Each chunk is a slice of the <i>live lane</i> — currently 16.7 million candidate seeds (phase-2c wordlist lanes are smaller: one dictionary word per seed). For every seed the engine generates the keystream the lane's PRNG model would produce — Python&nbsp;2.7 <code>random</code> in phases 1–2 — decrypts the LP2 page candidate, and scores how "runic-English" the result looks (custom panel-R36 fitness model, calibrated on the actual cipher's spelling quirks). Wrong seeds score ~5-7; the claim bar (~7.38–7.63 depending on relation) is calibrated so random noise essentially never crosses it. Which lane you're on is shown live in the lanes panel and the phase table below.</p>
@@ -147,13 +148,94 @@
 </details>
 </div>
 
-<div class="panel"><h2>recent chunk reports</h2><table id="feed"><tr><th>time</th><th>chunk</th><th>worker</th><th>lane</th><th>best pmax</th><th>cands</th><th>elapsed</th></tr></table></div>
+<div class="panel"><h2 class="rl">research log — what's already been tried locally (don't re-chase)</h2>
+<div class="statline"><span>attack families closed: <b>12</b></span><span>local decryptions scored: <b>~500k+</b></span><span>adjudications: <b>323 · 0 hits</b></span><span>manifest pinned: <b>1,170 sha256</b></span></div>
+<details><summary class="muted" style="cursor:pointer">click to expand the full falsification ledger</summary>
+<p style="font-size:13px;line-height:1.5">
+<b>How the solved pages (LP1, pages 00–16) actually work</b> — this is the template LP2 is believed to follow:
+classical pen-and-paper transforms over the 29-rune Gematria Primus (indices 0–28):
+direct substitution, Atbash (reversed alphabet), Caesar shifts, and Vigenère —
+with a deliberate quirk where <b>F (ᚠ, index 0) is skipped</b> during keystream
+stepping. Known keys are <i>themed English words</i>, not random integers:
+<code>DIVINITY</code> (Welcome), <code>FIRFUMFERENFE</code> (Koan 2 / Loss of Divinity),
+plus direct/Atbash+3 sections. No quantum anything — just layered classical
+mechanics with quirks. Browse the recovered plaintexts in the archive panel above.
+</p>
+<p style="font-size:13px;line-height:1.5"><b>LP2 fingerprint (all 14 unsolved blocks, verified):</b>
+flat symbol histogram (IoC ≈ 0.034 ≈ uniform 1/29), adjacent-equal doublets
+suppressed to 0.3–1.1% vs 3.45% expected, word-length sequence i.i.d. (no English
+serial syntax — χ²=35 vs real English 193), no exact repeats ≥4 runes, flat
+lag-IoC 1–64, second-difference statistics inside null envelope. The
+<b>only</b> surviving anomaly is the doublet suppression.
+</p>
+<div class="ckgroup">closed attack families — each a permanent falsification</div>
+<ul class="ck">
+<li><b>PRNG seed sweeps</b> — Py2.7 MT19937 ints (phases 1–2, ~124B seeds), getrandbits(8/16/32), 370k-word init_by_array, PHP mt_rand queued; offsets 1–2 done. Clean nulls / near-miss noise only.</li>
+<li><b>External running-key corpora</b> — 69 texts (Crowley, Emerson, Blake, Mabinogion, GEB, Kybalion, Carroll, manifestos): 0 solves, best tri −3.43 vs threshold ≈ −2.65.</li>
+<li><b>Note-stream keystreams</b> — 11 transcriptions × 7 mod-29 key families × fwd/rev × running-key + Rule A: 63,360 decryptions, 0 solves.</li>
+<li><b>Rotor / stepping permutations</b> — 812 affine + 200 PRNG perms, Enigma-style collision-avoidant beams (~12k beams/block), PRNG/LFSR streams, per-word key stepping: ~280k candidates, 0 solves.</li>
+<li><b>F-skip / delimiter-step / autokey / accumulator</b> — 3,704 thematic+dictionary keys × 3 modes × 5 key-step rules + ciphertext-autokey + unseeded accumulator grid: 62,297 decryptions on Block 22, 0 hits; null max −3.80.</li>
+<li><b>Word-length crib attacks</b> — full word-length signatures of blocks 22/20/18/10 slid across all 69 corpora (~3M positions): within shuffled-null noise. ᛫ boundaries can't be trusted as plaintext words.</li>
+<li><b>Keystream reuse</b> — K=C−P extracted from all 9 verified solved pages: zero keystream shared across blocks; 4/9 solved pages unencrypted (direct/atbash+3).</li>
+<li><b>Image steganography</b> — DCT domain (JSteg/F5/JPHide/OutGuess; F5 sweep 1,218 candidates all noise) + pixel-domain LSB (263 images × ~9,000 bitstreams, 0 valid magics). Closed.</li>
+<li><b>Audio steganography</b> — mp3stegz closed; MP3Stego on cicada_761 done; interconnectedness.mp3 delta-wordlist sweep running (toolchain verified by synthetic round-trip).</li>
+<li><b>Swarm near-misses</b> — 323 adjudications, all rejected; bar-clearing seeds were offset-neighborhood noise. pmax deterministic per (seed,lane,offset,reducer).</li>
+<li><b>Structural invariants</b> — Δ² curvature, mod-6 residues, lag-IoC 1–64, Kasiski repeats, boundary-conditioned doublets: all null-consistent after matched controls (Wave 82).</li>
+<li><b>Homophonic / word-length models</b> — Wave 17 digraph-split &amp; homophonic expansions all fail vs U1 edge-null model.</li>
+</ul>
+<p style="font-size:13px;line-height:1.5"><b>Scorer calibration (verified):</b> known-solved plaintexts score comb −0.78..−1.27 vs U1-fingerprint nulls max −3.96 (0% false-positive, ~1.46 margin). Caveat: heavily edge-nulled real English shows 12.5% false-negative — a true solve with heavy null-padding can score marginal; tri is the robust clause, wordRate is a soft diagnostic only.</p>
+<p style="font-size:13px;line-height:1.5"><b>What's still open:</b> the cipher family itself. Honest frontier = U1-model inversion (generate-then-match), structured-feedback LFSRs tied to LP2 arithmetic, or a construction not yet guessed. All manifests sha256-pinned (1,170 entries) so nothing silently drifts.</p>
+</details></div>
+
+<div class="panel"><h2 class="rl">recent chunk reports</h2><table id="feed"><tr><th>time</th><th>chunk</th><th>worker</th><th>lane</th><th>best pmax</th><th>cands</th><th>elapsed</th></tr></table></div>
+
+<div class="panel"><h2 class="rl">☦︎ claim your solver tag</h2>
+  <div class="joinbox">
+    <div class="muted">Pick a name + optional email — it's yours forever on the leaderboard. Same name+email on any machine = same solver. Change your email anytime by resubmitting.</div>
+    <div style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap">
+      <input id="idname" placeholder="solver name" size="20">
+      <input id="idemail" placeholder="email (optional)" size="24">
+      <button onclick="claim()">Claim / update</button>
+    </div>
+    <div id="mycard" class="muted" style="display:none"></div>
+  </div>
+</div>
+
+<div class="panel"><h2 class="rl">☦︎ join the swarm</h2>
+  <div class="joinbox">
+    <b>Requirements:</b> Python 3.8+ and a C compiler (gcc/clang/cc — Xcode CLT on macOS, build-essential on Linux, MSVC/mingw on Windows). Everything else self-installs.
+    <div class="muted">Linux / macOS — paste in a terminal:</div>
+    <code id="cmd-unix">curl -sL https://raw.githubusercontent.com/ProfessorJ17/lp2-swarm/main/join.sh | bash -s -- SERVER_URL</code>
+    <div class="muted">Windows (PowerShell):</div>
+    <code id="cmd-win">Set-ExecutionPolicy -Scope Process Bypass -Force; irm https://raw.githubusercontent.com/ProfessorJ17/lp2-swarm/main/join.ps1 -OutFile $env:TEMP\lp2join.ps1; &amp; $env:TEMP\lp2join.ps1 -Server SERVER_URL</code>
+    <div class="muted">Or manually — no script needed, just Python (works if PowerShell blocks .ps1 files):</div>
+    <code id="cmd-manual">irm https://raw.githubusercontent.com/ProfessorJ17/lp2-swarm/main/worker.py -OutFile $env:TEMP\lp2worker.py</code>
+    <code>python $env:TEMP\lp2worker.py --server SERVER_URL --name YOURTAG --email you@mail.com</code>
+    <div class="muted">It downloads the engine, compiles, self-tests, and starts grinding. Press Ctrl+C to leave; your lease requeues automatically.</div>
+  </div>
+</div>
+
+<div class="panel"><h2 class="rl">☦︎ browser worker — zero install, works on phones</h2>
+  <div class="joinbox">
+    <div class="muted">Your browser <i>is</i> the worker — no downloads, no compiler, works on Android/iOS/desktop. It fetches the WASM engine once (~2&nbsp;MB), then grinds seed chunks in this tab. Single-threaded (~10–30k seeds/s); each chunk takes ~15–40&nbsp;min. <b>Keep the tab open</b> — if it closes mid-chunk the lease auto-requeues, nothing is lost. Claim a solver tag above first so your chunks count on the leaderboard.</div>
+    <div id="bwstatus" class="muted" style="margin:6px 0">idle</div>
+    <div style="display:flex;gap:8px;margin:4px 0;flex-wrap:wrap">
+      <button id="bwgo" onclick="bwStart()">▶ start browser worker</button>
+      <button id="bwstop" onclick="bwStop()" disabled>■ stop</button>
+    </div>
+    <div id="bwlog" class="muted" style="font-size:12px;max-height:140px;overflow:auto;white-space:pre-wrap"></div>
+  </div>
+</div>
 
 <script>
 // ====== EDIT THIS ONE LINE before uploading to GitHub Pages ======
 const DEFAULT_SERVER = 'https://lp2.caimeo-ai.online';   // coordinator URL (named Cloudflare tunnel)
 // ==================================================================
 const $=id=>document.getElementById(id);
+// Elder-Futhark lookalike capitals — first letter of .rl headings renders as a rune (LP ink = red)
+const RUNES={a:'ᚨ',b:'ᛒ',c:'ᚲ',d:'ᛞ',e:'ᛖ',f:'ᚠ',g:'ᚷ',h:'ᚺ',i:'ᛁ',j:'ᛃ',k:'ᚲ',l:'ᛚ',m:'ᛗ',n:'ᚾ',o:'ᛟ',p:'ᛈ',q:'ᚲ',r:'ᚱ',s:'ᛋ',t:'ᛏ',u:'ᚢ',v:'ᚢ',w:'ᚹ',x:'ᚷ',y:'ᛉ',z:'ᛉ'};
+function runeCap(el){for(const n of el.childNodes){if(n.nodeType!==3)continue;const m=n.nodeValue.match(/[A-Za-z]/);if(!m)continue;const r=RUNES[n.nodeValue[m.index].toLowerCase()];if(!r)return;const s=document.createElement('span');s.className='rune-c';s.textContent=r;n.nodeValue=n.nodeValue.slice(0,m.index);el.insertBefore(s,n);n.nodeValue=n.nodeValue.slice(m.index+1);return;}}
+document.querySelectorAll('.rl').forEach(runeCap);
 let SRV=localStorage.getItem('lp2srv')||DEFAULT_SERVER;
 $('srv').value=SRV;
 function setSrv(){SRV=$('srv').value.trim().replace(/\/+$/,'');localStorage.setItem('lp2srv',SRV);tick();}
@@ -164,6 +246,90 @@ function tstr(t){return t?new Date(t*1000).toLocaleTimeString():'–';}
 async function jget(p){const r=await fetch(SRV+p);if(!r.ok)throw 0;return r.json();}
 async function jpost(p,d){const r=await fetch(SRV+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});const j=await r.json().catch(()=>({}));if(!r.ok)throw j;return j;}
 
+// ===== solved pages archive =====
+const SOLVED_PAGES = [
+ {
+  "method": "Atbash: decimal[i] = 28 - decimal[i]",
+  "text": "A WARNNG BELIEVE NOTHNG FROM THIS BOOC EXCEPT WHAT YOV CNOW TO BE TRVE TEST THE CNOWLEDGE FIND YOVR TRVTH EXPERIENCE YOVR DEATH DO NOT EDIT OR CHANGE THIS BOOC OR THE MESSAGE CONTAINED WITHIN EITHER THE WORDS OR THEIR NVMBERS FOR ALL IS SACRED Welcome LiberPrimuspage5",
+  "name": "A Warning (Atbash)"
+ },
+ {
+  "method": "Vigenere key DIVINITY + 11 skip-F indices [48,74,84,132,159,160,250,421,443,465,514]",
+  "text": "WELCOME WELCOME PILGRIM TO THE GREAT JOVRNEY TOWARD THE END OF ALL THNGS IT IS NOT AN EASY TRIP BVT FOR THOSE WHO FIND THEIR WAY HERE IT IS A NECESSARY ONE ALONG THE WAY YOV WILL FIND AN END TO ALL STRVGGLE AND SVFFERNG YOVR INNOCENCE YOVR ILLVSIANS YOVR CERTAINTY AND YOVR REALITY VLTIMATELY YOV WILL DISCOVER AN END TO SELF IT IS THROVGH THIS PILGRIMAGE THAT WE SHAPE OVRSELVES AND OVR REALITIES JOVRNEY DEEP WITHIN AND YOV WILL ARRIVE OVTSIDE LICE THE INSTAR IT IS ONLY THROVGH GONG WITHIN THAT WE MAY EMERGE WIDSOM YOV ARE A BENG VNTO YOVRSELF YOV ARE A LAW VNTO YOVRSELF EACH INTELLIGENCE IS HOLY FOR ALL THAT LIVES IS HOLY AN INSTRVCTIAN COMMAND YOVR OWN SELF Some wisdom Onion 3 v3",
+  "name": "Welcome (Vigenère DIVINITY)"
+ },
+ {
+  "method": "Reversed Gematria + Caesar shift +3 (Atbash+3)",
+  "text": "A COAN A MAN DECIDED TO GO AND STVDY WITH A MASTER HE WENT TO THE DOOR OF THE MASTER WHO ARE YOV WHO WISHES TO STVDY HERE ASCED THE MASTER THE STVDENT TOLD THE MASTER HIS NAME THAT IS NOT WAT YOV ARE THAT IS ONLY WHAT YOV ARE CALLED WHO ARE YOV WHO WISHES TO STVDY HERE HE ASCED AGAIN THE MAN THOVGHT FOR A MOMENT AND REPLIED I AM A PROFESSOR THAT IS WHAT YOV DO NOT WAT YOV ARE REPLIED THE MASTER WHO ARE YOV WHO WISHES TO STVDY HERE CONFVSED THE MAN THOVGHT SOME MORE FINALLY HE ANSWERED I AM A HVMAN BENG THAT IS ONLY YOVR SPECIES NOT WHO YOV ARE WHO ARE YOV WHO WISHES TO STVDY HERE ASCED THE MASTER AGAIN AFTER A MOMENT OF THOVGHT THE PROFESSOR REPLIED THEN YOV ARE WELCOME TO COME STVDY AN INSTRVCTIAN DO FOVR VNREASONABLE THNGS EACH DAY The loss of divinity 1/4 Ciphertext ᚦᛖ-ᛚᚩᛋᛋ-ᚩᚠ-ᛞᛁᚢᛁᚾᛁᛏᚣ.ᚦᛖ-ᚳᛁᚱᚳᚢ/ ᛗᚠᛖᚱᛖᚾᚳᛖ-ᛈᚱᚪᚳᛏᛁᚳᛖᛋ-ᚦᚱᛖ/ ᛖ-ᛒᛖᚻᚪᚢᛡᚱᛋ-ᚹᚻᛁᚳᚻ-ᚳᚪᚢᛋᛖ-ᚦ/ ᛖ-ᛚᚩᛋᛋ-ᚩᚠ-ᛞᛁᚢᛁᚾᛁᛏᚣ./ & ᚳᚩᚾᛋᚢᛗᛈᛏᛡᚾ.ᚹᛖ-ᚳᚩᚾᛋᚢᛗᛖ-ᛏᚩᚩ/ -ᛗᚢᚳᚻ-ᛒᛖᚳᚪᚢᛋᛖ-ᚹᛖ-ᛒᛖᛚᛁᛖᚢᛖ-ᚦᛖ-/ ᚠᚩᛚᛚᚩᚹᛝ-ᛏᚹᚩ-ᛖᚱᚱᚩᚱᛋ-ᚹᛁᚦᛁᚾ-ᚦᛖ-ᛞᛖᚳ/ ᛖᛈᛏᛡᚾ./ 1-ᚹᛖ-ᛞᚩ-ᚾᚩᛏ-ᚻᚪᚢᛖ-ᛖᚾᚩᚢᚷᚻ-/ ᚩᚱ-ᚦᛖᚱᛖ-ᛁᛋ-ᚾᚩᛏ-ᛖᚾᚩᚢᚷᚻ./ % 2-ᚹᛖ-ᚻᚪᚢᛖ-ᚹᚻᚪᛏ-ᚹᛖ-ᚻᚪᚢᛖ-ᚾ/ ᚩᚹ-ᛒᚣ-ᛚᚢᚳᚳ.ᚪᚾᛞ-ᚹᛖ-ᚹᛁᛚᛚ-ᚾᚩᛏ-/ ᛒᛖ-ᛋᛏᚱᚩᛝ-ᛖᚾᚩᚢᚷᚻ-ᛚᚪᛏᛖᚱ-ᛏ/ ᚩ-ᚩᛒᛏᚪᛁᚾ-ᚹᚻᚪᛏ-ᚹᛖ-ᚾᛖᛖᛞ./ ᛗᚩᛋᛏ-ᚦᛝᛋ-ᚪᚱᛖ-ᚾᚩᛏ-ᚹᚩᚱᚦ-ᚳᚩᚾᛋᚢᛗᛝ./ & ᛈᚱᛖᛋᛖᚱᚢᚪᛏᛡᚾ.ᚹᛖ-ᛈᚱᛖᛋᛖᚱᚢᛖ-/ ᚦᛝᛋ-ᛒᛖᚳᚪᚢᛋᛖ-ᚹᛖ-ᛒᛖᛚᛁᛖᚢᛖ-ᚹᛖ-ᚪᚱ/ ᛖ-ᚹᛠᚳ.ᛁᚠ-ᚹᛖ-ᛚᚩᛋᛖ-ᚦᛖᛗ-ᚹᛖ-ᚹᛁᛚᛚ-ᚾᚩ/ ᛏ-ᛒᛖ-ᛋᛏᚱᚩᛝ-ᛖᚾᚩᚢᚷᚻ-ᛏᚩ-ᚷᚪᛁᚾ-ᚦᛖᛗ-/ ᚪᚷᚪᛁᚾ.ᚦᛁᛋ-ᛁᛋ-ᚦᛖ-ᛞᛖᚳᛖᛈᛏᛡᚾ./ % ᛗᚩᛋᛏ-ᚦᛝᛋ-ᚪᚱᛖ-ᚾᚩᛏ-ᚹᚩᚱᚦ-ᛈᚱᛖᛋᛖᚱᚢᛝ./ & ᚪᛞᚻᛖᚱᛖᚾᚳᛖ.ᚹᛖ-ᚠᚩᛚᛚᚩᚹ-ᛞᚩᚷᛗᚪ-/ ᛋᚩ-ᚦᚪᛏ-ᚹᛖ-ᚳᚪᚾ-ᛒᛖᛚᚩᛝ-ᚪᚾᛞ-ᛒᛖ-ᚱᛁᚷᚻ/ ᛏ.ᚩᚱ-ᚹᛖ-ᚠᚩᛚᛚᚩᚹ-ᚱᛠᛋᚩᚾ-ᛋᚩ-ᚹᛖ-ᚳᚪᚾ-/ ᛒᛖᛚᚩᛝ-ᚪᚾᛞ-ᛒᛖ-ᚱᛁᚷᚻᛏ./ ᚦᛖᚱᛖ-ᛁᛋ-ᚾᚩᚦᛝ-ᛏᚩ-ᛒᛖ-ᚱᛁᚷᚻᛏ-ᚪᛒᚩᚢᛏ./ ᛏᚩ-ᛒᛖᛚᚩᛝ-ᛁᛋ-ᛞᛠᚦ./ ᛁᛏ-ᛁᛋ-ᚦᛖ-ᛒᛖᚻᚪᚢᛡᚱᛋ-ᚩᚠ-ᚳᚩᚾᛋᚢᛗᛈᛏᛡᚾ.ᛈᚱᛖᛋᛖᚱᚢᚪᛏᛡᚾ.ᚪᚾᛞ-ᚪᛞᚻᛖᚱᛖᚾ/ % ᚳᛖ-ᚦᚪᛏ-ᚻᚪᚢᛖ-ᚢᛋ-ᛚᚩᛋᛖ-ᚩᚢᚱ-ᛈᚱᛁᛗᚪᛚᛁᛏᚣ.ᚪᚾᛞ-ᚦᚢᛋ-ᚩᚢᚱ-ᛞᛁᚢᛁᚾᛁᛏᚣ./ & ᛋᚩᛗᛖ-ᚹᛁᛋᛞᚩᛗ.ᚪᛗᚪᛋᛋ-ᚷᚱᛠᛏ-ᚹᛠᛚᚦ.ᚾᛖᚢᛖᚱ-ᛒᛖᚳᚩᛗᛖ-ᚪᛏᛏᚪᚳᚻᛖᛞ-ᛏᚩ-ᚹᚻᚪᛏ-ᚣᚩᚢ-ᚩᚹᚾ.ᛒᛖ-ᛈᚱᛖᛈᚪᚱᛖᛞ-ᛏᚩ-ᛞᛖᛋᛏᚱᚩᚣ-ᚪᛚᛚ-ᚦᚪᛏ-ᚣᚩᚢ-ᚩᚹᚾ./ & ᚪᚾ-ᛁᚾᛋᛏᚱᚢᚳᛏᛡᚾ.ᛈᚱᚩᚷᚱᚪᛗ-ᚣᚩᚢᚱ-ᛗᛁᚾᛞ.ᛈᚱᚩᚷᚱᚪᛗ-ᚱᛠᛚᛁᛏᚣ./",
+  "name": "Koan 1 (Atbash+3)"
+ },
+ {
+  "method": "Vigenere key FIRFUMFERENFE + skip-F",
+  "text": "THE LOSS OF DIVINITY THE CIRCVMFERENCE PRACTICES THREE BEHAVIARS WHICH CAVSE THE LOSS OF DIVINITY CONSVMPTIAN WE CONSVME TOO MVCH BECAVSE WE BELIEVE THE FOLLOWNG TWO ERRORS WITHIN THE DECEPTIAN 1 WE DO NOT HAVE ENOVGH OR THERE IS NOT ENOVGH 2 WE HAVE WHAT WE HAVE NOW BY LVCC AND WE WILL NOT BE STRONG ENOVGH LATER TO OBTAIN WHAT WE NEED MOST THNGS ARE NOT WORTH CONSVMNG PRESERVATIAN WE PRESERVE THNGS BECAVSE WE BELIEVE WE ARE WEAC IF WE LOSE THEM WE WILL NOT BE STRONG ENOVGH TO GAIN THEM AGAIN THIS IS THE DECEPTIAN MOST THNGS ARE NOT WORTH PRESERVNG ADHERENCE WE FOLLOW DOGMA SO THAT WE CAN BELONG AND BE RIGHT OR WE FOLLOW REASON SO WE CAN BELONG AND BE RIGHT THERE IS NOTHNG TO BE RIGHT ABOVT TO BELONG IS DEATH IT IS THE BEHAVIARS OF CONSVMPTIAN PRESERVATIAN AND ADHERENCE THAT HAVE VS LOSE OVR PRIMALITY AND THVS OVR DIVINITY SOME WISDOM AMASS GREAT WEALTH NEVER BECOME ATTACHED TO WHAT YOV OWN BE PREPARED TO DESTROY ALL THAT YOV OWN AN INSTRVCTIAN PROGRAM YOVR MIND PROGRAM REALITY Koan 2 1/2",
+  "name": "Loss of Divinity (Vigenère)"
+ },
+ {
+  "method": "Vigenere key FIRFUMFERENFE, letterSkips=[49,58]",
+  "text": "A COAN DVRNG A LESSON THE MASTER EXPLAINED THE I THE I IS THE VOICE OF THE CIRCVMFERENCE HE SAID WHEN ASCED BY A STVDENT TO EXPLAIN WHAT THAT MEANT THE MASTER SAID IT IS A VOICE INSIDE YOVR HEAD I DONT HAVE A VOICE IN MY HEAD THOVGHT THE STVDENT AND HE RAISED HIS HAND TO TELL THE MASTER THE MASTER STOPPED THE STVDENT AND SAID THE VOICE THAT JVST SAID YOV HAVE NO VOICE IN YOVR HEAD IS THE I AND THE STVDENTS WERE ENLIGHTENED An instruction 229",
+  "name": "Koan 2 (Vigenère)"
+ },
+ {
+  "method": "Direct substitution (default Gematria)",
+  "text": "AN INSTRVCTIAN CWESTIAN ALL THNGS DISCOVER TRVTH INSIDE YOVRSELF FOLLOW YOVR TRVTH IMPOSE NOTHNG ON OTHERS CNOW THIS 434 1311 312 278 966 204 812 934 280 1071 626 620 809 620 626 1071 280 934 812 204 966 278 312 1311 434 0.jpg to 55.jpg (UNSOLVED) An end (56.jpg) 56",
+  "name": "An Instruction (direct)"
+ },
+ {
+  "method": "Totient transform, letterSkips=[56]",
+  "text": "AN END WITHIN THE DEEP WEB THERE EXISTS A PAGE THAT HASHES TO 36367763ab73783c7af284446c59466b4cd653239a311cb7116d4618dee09a8425893dc7500b464fdaf1672d7bef5e891c6e2274568926a49fb4f45132c2a8b4 IT IS THE DVTY OF EVERY PILGRIM TO SEEC OVT THIS PAGE Parable (57.jpg) 57",
+  "name": "An End (Totient)"
+ },
+ {
+  "method": "Direct substitution (default Gematria)",
+  "text": "PARABLE LIKE THE INSTAR TUNNELING TO THE SURFACE WE MUST SHED OUR OWN CIRCUMFERENCES FIND THE DIVINITY WITHIN AND EMERGE",
+  "name": "Parable (direct)"
+ }
+];
+const SP_PER=4; let SP_PAGE=0, SP_Q='';
+function spFiltered(){
+  const q=SP_Q.trim().toUpperCase();
+  if(!q)return SOLVED_PAGES.map((p,i)=>({p,i}));
+  const out=[];
+  SOLVED_PAGES.forEach((p,i)=>{
+    if((p.name+' '+p.method+' '+p.text).toUpperCase().includes(q))out.push({p,i});
+  });
+  return out;
+}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function hl(text,q){
+  const t=esc(text);
+  if(!q)return t;
+  const eq=esc(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  try{return t.replace(new RegExp(eq,'gi'),m=>'<mark>'+m+'</mark>');}catch(e){return t;}
+}
+function spRender(){
+  SP_Q=$('spq').value; SP_PAGE=0; drawSp();
+}
+function drawSp(){
+  const f=spFiltered(), np=Math.max(1,Math.ceil(f.length/SP_PER));
+  if(SP_PAGE>=np)SP_PAGE=np-1;
+  $('spcount').textContent=f.length+' page'+(f.length===1?'':'s')+(SP_Q?' matching "'+SP_Q+'"':'')+' · '+SOLVED_PAGES.reduce((s,p)=>s+p.text.split(/\s+/).filter(Boolean).length,0)+' words total';
+  const pg=f.slice(SP_PAGE*SP_PER,SP_PAGE*SP_PER+SP_PER);
+  $('spgrid').innerHTML=pg.map(({p,i})=>{
+    const words=p.text.split(/\s+/).filter(Boolean).length;
+    return `<div class="spcard"><div class="t">${esc(p.name)}</div>
+      <div class="m">${esc(p.method)}</div>
+      <div class="sptext">${hl(p.text,SP_Q.trim())}</div>
+      <div class="spmeta">${words} words · ${p.text.length} chars · solved page #${i+1}/8</div></div>`;
+  }).join('')||'<div class="muted">no matches</div>';
+  $('sppager').innerHTML=np>1
+    ?`<a href="#" id="spprev">← prev</a> page ${SP_PAGE+1}/${np} <a href="#" id="spnext">next →</a>`
+    :'';
+  const pv=$('spprev'),nx=$('spnext');
+  if(pv)pv.onclick=e=>{e.preventDefault();SP_PAGE=Math.max(0,SP_PAGE-1);drawSp();};
+  if(nx)nx.onclick=e=>{e.preventDefault();SP_PAGE=Math.min(np-1,SP_PAGE+1);drawSp();};
+}
+drawSp();
+
 // ===== browser (WASM) worker =====
 let BW=null, BWCHUNKS=0;
 function bwLog(m){const el=$('bwlog');el.textContent=(el.textContent+m+'\n').slice(-6000);el.scrollTop=el.scrollHeight;}
@@ -171,9 +337,10 @@ function bwStart(){
   if(!MY||!MY.token){bwLog('claim a solver tag first (the box above)');return;}
   if(BW){bwLog('already running');return;}
   try{
-    BW=new Worker('swarm_worker.js?v=9');   // ?v= busts the 10-min HTTP cache
+    BW=new Worker('swarm_worker.js?v=10');   // ?v= busts the 10-min HTTP cache
     BW.onmessage=e=>{const m=e.data||{};
       if(m.type==='log'||m.type==='status')bwLog(m.msg||'');
+      else if(m.type==='token'&&m.token&&MY){MY.token=m.token;localStorage.setItem('lp2id',JSON.stringify(MY));bwLog('identity token refreshed — saved');}
       else if(m.type==='chunk'){BWCHUNKS++;
         bwLog('✓ '+m.chunk+' ('+m.lane+') pmax '+(m.best_pmax||0).toFixed(3)+' · '+fmt(m.seeds_done)+' seeds'+(m.failed?' · FAILED (requeued)':'')+' · total '+m.total);}
       else if(m.type==='error')bwLog('ERROR: '+m.msg);
@@ -181,7 +348,7 @@ function bwStart(){
         $('bwstatus').textContent='stopped · '+BWCHUNKS+' chunks this session';}
     };
     BW.onerror=e=>bwLog('worker error: '+(e.message||e));
-    BW.postMessage({type:'start',server:SRV,token:MY.token,name:MY.name});
+    BW.postMessage({type:'start',server:SRV,token:MY.token,name:MY.name,email:MY.email||null});
     $('bwgo').disabled=true;$('bwstop').disabled=false;
     $('bwstatus').textContent='starting for '+MY.name+' @ '+SRV+' …';
     bwLog('starting WASM worker as '+MY.name);
@@ -211,7 +378,11 @@ async function renderMine(){
     const rel=window.TOPSEEDS?Math.round(100*(s.seeds||0)/window.TOPSEEDS*10)/10:0;
     $('mycard').innerHTML=`<b style="color:var(--acc)">${m.name}</b>${m.email?` · ${m.email}`:''} — rank by seeds · chunks <b>${s.chunks||0}</b> · seeds <b>${fmt(s.seeds||0)}</b> (${s.share||0}% of swarm · <b>${rel}%</b> of top solver) · best pmax <b>${s.best_pmax?s.best_pmax.toFixed(3):'–'}</b> · speed <b>${s.rate_s!=null?fmt(s.rate_s)+'/s':'–'}</b> · <span style="color:var(--grn)">● connected</span>${s.online?' · <span style="color:var(--grn)">grinding now</span>':' · worker idle'}<br><span class="muted">first seen ${tstr(m.first_seen)} · resubmit to change email</span>`;
     $('mycard').style.display='block';
-  }catch(e){/* token stale */}
+  }catch(e){
+    // token rejected (e.g. coordinator state rebuilt) — tell them to reclaim
+    $('mycard').innerHTML='<span style="color:#ff5555;font-weight:bold">⚠ your token was rejected — resubmit your name + email in the claim box above to reclaim it</span>';
+    $('mycard').style.display='block';
+  }
 }
 
 async function tick(){
@@ -228,34 +399,52 @@ async function tick(){
     $('c-local').style.color=ls&&ls.active?'var(--grn)':'var(--acc)';
     const wl=Object.entries(s.workers||{});
     window.TOPSEEDS=wl.length?Math.max(...wl.map(([n,w])=>w.seeds||0)):0;
-    $('c-workers').textContent=wl.filter(([n,w])=>w.online).length+' / '+wl.length+(s.solvers?' · '+s.solvers+' solvers':'');
+    $('c-workers').textContent=wl.filter(([n,w])=>w.online).length+' / '+wl.length+(s.solvers?' · '+s.solvers+' solvers'+(s.solvers_active!=null?' ('+s.solvers_active+' active)':''):'');
     $('c-hits').textContent=s.hits||0;
     $('hitbar').style.display=s.hits?'block':'none';
     const surv=await jget('/survivors');
     if(surv.length){
       $('survpanel').style.display='block';
+      const srows=[]; let bestP=0, bestSeed=null, bestLane=null;
+      surv.forEach(r=>{
+        const f=r.flagged||{};
+        (f.hits||[]).forEach(h=>{
+          if((h.pmax||0)>bestP){bestP=h.pmax||0;bestSeed=h.seed;bestLane=r.lane||f.lane;}
+          const v=h.verdict;
+          let st='adjudicating…', cls='muted';
+          if(v){
+            if(v.hit===true){st='✅ CONFIRMED HIT';cls='';}
+            else if(v.status==='rejected-near-miss'){st='rejected · near-miss';}
+            else if(v.status==='inconclusive-panel-pending'){st='survived recovery · panel pending';cls='';}
+            else if(v.status==='survived-r36-panel'){st='⚠ survived panel-R36 · needs review';}
+            else if(v.error){st='adj error';}
+            else {st=v.status||v.mode||'adjudicated';}
+          }
+          const why=v&&v.reason?` title="${String(v.reason).replace(/"/g,'&quot;')}"`:'';
+          const pv=(v&&v.translit_head)||'';
+          const pvs=pv?`<td class="muted" style="font-family:monospace;font-size:11px;max-width:300px;white-space:normal;word-break:break-all" title="${pv.replace(/"/g,'&quot;')}">${pv.slice(0,90)}</td>`:'<td class="muted">–</td>';
+          srows.push(`<tr${why}><td>${tstr(r.t)}</td><td>${r.chunk}</td><td>${r.lane||f.lane||'–'}</td><td>${r.worker||'–'}</td><td><code>${h.seed}</code></td><td><b>${(h.pmax||0).toFixed(4)}</b></td><td>${(f.claim_bar||0).toFixed(4)}</td>${pvs}<td class="${cls}">${st}</td></tr>`);
+        });
+      });
+      $('survbest').innerHTML=bestSeed!=null
+        ?`🏆 all-time best near-miss: seed <code>${bestSeed}</code> · pmax <b>${bestP.toFixed(4)}</b> · lane ${bestLane||'–'} — ${srows.length} flagged hits total, sorted by pmax`
+        :'';
+      const PER=10, np=Math.max(1,Math.ceil(srows.length/PER));
+      window.SURV_PAGE=window.SURV_PAGE||0;
+      if(window.SURV_PAGE>=np)window.SURV_PAGE=np-1;
+      const pg=window.SURV_PAGE*PER;
       $('surv').innerHTML='<tr><th>time</th><th>chunk</th><th>lane</th><th>worker</th><th>seed</th><th>pmax</th><th>claim bar</th><th>decoded preview</th><th>status</th></tr>'+
-        surv.map(r=>{
-          const f=r.flagged||{};
-          return (f.hits||[]).map(h=>{
-            const v=h.verdict;
-            let st='adjudicating…', cls='muted';
-            if(v){
-              if(v.hit===true){st='✅ CONFIRMED HIT';cls='';}
-              else if(v.status==='rejected-near-miss'){st='rejected · near-miss';}
-              else if(v.status==='inconclusive-panel-pending'){st='survived recovery · panel pending';cls='';}
-              else if(v.status==='survived-r36-panel'){st='⚠ survived panel-R36 · needs review';}
-              else if(v.error){st='adj error';}
-              else {st=v.status||v.mode||'adjudicated';}
-            }
-            const why=v&&v.reason?` title="${String(v.reason).replace(/"/g,'&quot;')}"`:'';
-            const pv=(v&&v.translit_head)||'';
-            const pvs=pv?`<td class="muted" style="font-family:monospace;font-size:11px;max-width:300px;white-space:normal;word-break:break-all" title="${pv.replace(/"/g,'&quot;')}">${pv.slice(0,90)}</td>`:'<td class="muted">–</td>';
-            return `<tr${why}><td>${tstr(r.t)}</td><td>${r.chunk}</td><td>${r.lane||f.lane||'–'}</td><td>${r.worker||'–'}</td><td><code>${h.seed}</code></td><td><b>${(h.pmax||0).toFixed(4)}</b></td><td>${(f.claim_bar||0).toFixed(4)}</td>${pvs}<td class="${cls}">${st}</td></tr>`;
-          }).join('');
-        }).join('');
-    }else $('survpanel').style.display='none';
-    $('lanes').innerHTML=Object.entries(s.lanes).map(([k,l])=>
+        srows.slice(pg,pg+PER).join('');
+      $('survpager').innerHTML=np>1
+        ?`page ${window.SURV_PAGE+1}/${np} · ${srows.length} hits &nbsp; <a href="#" id="svprev" style="color:var(--acc)">← prev</a> &nbsp; <a href="#" id="svnext" style="color:var(--acc)">next →</a>`
+        :`${srows.length} hits`;
+      const svpv=$('svprev'),svnx=$('svnext');
+      if(svpv)svpv.onclick=e=>{e.preventDefault();window.SURV_PAGE=Math.max(0,window.SURV_PAGE-1);tick();};
+      if(svnx)svnx.onclick=e=>{e.preventDefault();window.SURV_PAGE=Math.min(np-1,window.SURV_PAGE+1);tick();};
+    }else {$('survpanel').style.display='none';$('survbest').textContent='';}
+    $('lanes').innerHTML=Object.entries(s.lanes)
+      .sort((a,b)=>(b[1].pct||0)-(a[1].pct||0))
+      .map(([k,l])=>
       `<div class="lane"><div class="lbl"><span>${k} · ${l.reducer} · ${l.done?'':'pending'} ${l.done}/${l.total}</span><span>${l.pct}%</span></div>
        <div class="track"><div class="fill ${l.pct>=100?'done':''}" style="width:${l.pct}%"></div></div></div>`).join('');
     // phase table — live status per phase group, computed from lane names
@@ -266,7 +455,9 @@ async function tick(){
       if(!es.length){el.textContent='queued — auto-loads on drain';el.style.color='var(--dim)';continue;}
       const d=es.reduce((a,[,l])=>a+l.done,0),t=es.reduce((a,[,l])=>a+l.total,0);
       const p=t?Math.round(100*d/t):0;
-      el.textContent=p>=100?'✓ complete':p+'% · '+fmt(d)+'/'+fmt(t)+' chunks';
+      // per-phase ETA: remaining chunks × 2^24 seeds/chunk ÷ combined rate
+      const phaseEta=(p<100&&s.rate_seeds_s)?' · ~'+eta((t-d)*16777216/s.rate_seeds_s):'';
+      el.textContent=(p>=100?'✓ complete':p+'% · '+fmt(d)+'/'+fmt(t)+' chunks')+phaseEta;
       el.style.color=p>=100?'var(--grn)':'var(--acc)';
     }
     $('lb').innerHTML='<tr><th>#</th><th>solver</th><th>email</th><th>machine</th><th>status</th><th>chunks</th><th>seeds</th><th>speed</th><th>share</th><th>vs top</th><th>best pmax</th><th>last seen</th></tr>'+
@@ -275,7 +466,7 @@ async function tick(){
         let mach=sp.device||[sp.cpu_name|| (sp.cpu?sp.cpu+'c':''),sp.os?sp.os.split(' ')[0]:'',sp.ram||''].filter(Boolean).join(' · ');
         if(sp.device&&sp.ram&&sp.ram!=='wasm')mach+=' · '+sp.ram;
         mach=mach||'–';
-        return `<tr><td>${w.rank}</td><td><b style="color:var(--acc)">${n}</b></td><td>${w.email||'–'}</td><td class="muted">${mach}</td>
+        return `<tr><td>${w.rank}</td><td><b style="color:var(--acc)">${n}</b>${w.token_rejected?` <span title="token rejected — reclaim your tag" style="color:#ff5555;font-weight:bold">⚠ reclaim</span>`:''}</td><td>${w.email||'–'}</td><td class="muted">${mach}</td>
           <td><span class="dot ${w.online?'on':'off'}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${w.online?'var(--grn)':'var(--dim)'}"></span> ${w.online?'online':'idle'}</td>
           <td>${w.chunks}</td><td>${fmt(w.seeds)}</td><td>${w.rate_s!=null?fmt(w.rate_s)+'/s':'–'}</td><td>${w.share||0}%</td><td><b>${w.rel||0}%</b></td>
           <td>${w.best_pmax?w.best_pmax.toFixed(3):'–'}</td><td>${tstr(w.last_seen)}</td></tr>`;

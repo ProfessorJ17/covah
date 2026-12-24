@@ -298,12 +298,35 @@ async function runChunk(lease) {
 }
 
 async function loop() {
-  let chunks = 0;
+  let chunks = 0, reclaiming = false;
   while (!STOP) {
     let lease;
-    try { lease = await api("/lease?token=" + encodeURIComponent(CFG.token) + "&minutes=90&small=1"); }
+    try { lease = await api("/lease?token=" + encodeURIComponent(CFG.token) + "&minutes=90&small=1&name=" + encodeURIComponent(CFG.name || "")); }
     catch (e) { log("lease error: " + e); await new Promise(r => setTimeout(r, 30000)); continue; }
-    if (!lease || !lease.id) { status("no work — retrying in 60s"); await new Promise(r => setTimeout(r, 60000)); continue; }
+    if (!lease || !lease.id) {
+      // stale/unknown token (e.g. coordinator state rebuilt) — re-claim the
+      // same name+email once and keep going instead of stalling forever
+      const lerr = String((lease && lease.error) || "");
+      if (!reclaiming && CFG.name && /register|token|401/i.test(lerr)) {
+        reclaiming = true;
+        status("identity token rejected — reclaiming " + CFG.name + "…");
+        try {
+          const r = await api("/register", { name: CFG.name, email: CFG.email || null });
+          if (r && r.token) {
+            CFG.token = r.token;
+            postMessage({ type: "token", token: r.token });
+            status("identity reclaimed — resuming");
+          } else {
+            status("reclaim failed: " + ((r && r.error) || "unknown") +
+                   " — resubmit your tag on the dashboard");
+          }
+        } catch (e) { status("reclaim error: " + e); }
+        reclaiming = false;
+        await new Promise(r => setTimeout(r, 5000));
+        continue;
+      }
+      status("no work — retrying in 60s"); await new Promise(r => setTimeout(r, 60000)); continue;
+    }
     let rep;
     try { rep = await runChunk(lease); }
     catch (e) {
