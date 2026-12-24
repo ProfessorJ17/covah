@@ -624,7 +624,7 @@ async function tick(){
 // (ING→TH→EO→NG→OE→AE→IA→IO→EA), U/V, C/K, S/Z collapse to shared runes.
 // Q has no GP rune — left as-is. Non-letters pass through untouched.
 // Idempotent: runes are not A-Z so re-runs are no-ops.
-let RUNES_ON=localStorage.getItem('lp2runes')!=='0';
+let RUNES_ON=localStorage.getItem('lp2runes')==='1';
 const GP_RUNES={ING:'ᛝ',TH:'ᚦ',EO:'ᛇ',NG:'ᛝ',OE:'ᛟ',AE:'ᚫ',IA:'ᛡ',IO:'ᛡ',EA:'ᛠ',
 F:'ᚠ',U:'ᚢ',V:'ᚢ',O:'ᚩ',R:'ᚱ',C:'ᚳ',K:'ᚳ',G:'ᚷ',W:'ᚹ',H:'ᚻ',N:'ᚾ',I:'ᛁ',J:'ᛄ',
 P:'ᛈ',X:'ᛉ',S:'ᛋ',Z:'ᛋ',T:'ᛏ',B:'ᛒ',E:'ᛖ',M:'ᛗ',L:'ᛚ',D:'ᛞ',A:'ᚪ',Y:'ᚣ'};
