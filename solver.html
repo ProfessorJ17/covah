@@ -223,9 +223,13 @@ lag-IoC 1–64, second-difference statistics inside null envelope. The
 
 <div class="panel"><h2>browser worker — zero install, works on phones</h2>
   <div class="joinbox">
-    <div class="muted">Your browser <i>is</i> the worker — no downloads, no compiler, works on Android/iOS/desktop. It fetches the WASM engine once (~2&nbsp;MB), then grinds seed chunks in this tab. Single-threaded (~10–30k seeds/s); each chunk takes ~15–40&nbsp;min. <b>Keep the tab open</b> — if it closes mid-chunk the lease auto-requeues, nothing is lost. Claim a solver tag above first so your chunks count on the leaderboard.</div>
+    <div class="muted">Your browser <i>is</i> the worker — no downloads, no compiler, works on Android/iOS/desktop. It fetches the WASM engine once (~2&nbsp;MB per worker), then grinds seed chunks in this tab. Each worker is single-threaded (~10–30k seeds/s); each chunk takes ~15–40&nbsp;min. <b>Keep the tab open</b> — if it closes mid-chunk the lease auto-requeues, nothing is lost. Claim a solver tag above first so your chunks count on the leaderboard.</div>
     <div id="bwstatus" class="muted" style="margin:6px 0">idle</div>
-    <div style="display:flex;gap:8px;margin:4px 0;flex-wrap:wrap">
+    <div style="display:flex;gap:8px;margin:4px 0;flex-wrap:wrap;align-items:center">
+      <label class="muted" for="bwthreads" style="font-size:13px">parallel workers:</label>
+      <select id="bwthreads" style="background:#1a1216;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:13px">
+        <option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="8">8</option>
+      </select>
       <button id="bwgo" onclick="bwStart()">▶ start browser worker</button>
       <button id="bwstop" onclick="bwStop()" disabled>■ stop</button>
     </div>
@@ -388,30 +392,34 @@ function drawSp(){
 drawSp();
 
 // ===== browser (WASM) worker =====
-let BW=null, BWCHUNKS=0;
+let BWS=[], BWCHUNKS=0;
+try{const _bt=parseInt(localStorage.getItem('lp2bwthreads')||'1',10);if([1,2,4,8].includes(_bt))$('bwthreads').value=String(_bt);}catch(e){}
+$('bwthreads').addEventListener('change',()=>{try{localStorage.setItem('lp2bwthreads',$('bwthreads').value);}catch(e){}});
 function bwLog(m){const el=$('bwlog');el.textContent=(el.textContent+m+'\n').slice(-6000);el.scrollTop=el.scrollHeight;}
+function bwStatus(){const n=BWS.filter(w=>w).length;$('bwstatus').textContent=n?('running · '+n+' worker'+(n>1?'s':'')+' · '+BWCHUNKS+' chunks this session'):'idle';}
 function bwStart(){
   if(!MY||!MY.token){bwLog('claim a solver tag first (the box above)');return;}
-  if(BW){bwLog('already running');return;}
-  try{
-    BW=new Worker('swarm_worker.js?v=10');   // ?v= busts the 10-min HTTP cache
-    BW.onmessage=e=>{const m=e.data||{};
-      if(m.type==='log'||m.type==='status')bwLog(m.msg||'');
-      else if(m.type==='token'&&m.token&&MY){MY.token=m.token;localStorage.setItem('lp2id',JSON.stringify(MY));bwLog('identity token refreshed — saved');}
-      else if(m.type==='chunk'){BWCHUNKS++;
-        bwLog('✓ '+m.chunk+' ('+m.lane+') pmax '+(m.best_pmax||0).toFixed(3)+' · '+fmt(m.seeds_done)+' seeds'+(m.failed?' · FAILED (requeued)':'')+' · total '+m.total);}
-      else if(m.type==='error')bwLog('ERROR: '+m.msg);
-      else if(m.type==='stopped'){BW=null;$('bwgo').disabled=false;$('bwstop').disabled=true;
-        $('bwstatus').textContent='stopped · '+BWCHUNKS+' chunks this session';}
-    };
-    BW.onerror=e=>bwLog('worker error: '+(e.message||e));
-    BW.postMessage({type:'start',server:SRV,token:MY.token,name:MY.name,email:MY.email||null});
-    $('bwgo').disabled=true;$('bwstop').disabled=false;
-    $('bwstatus').textContent='starting for '+MY.name+' @ '+SRV+' …';
-    bwLog('starting WASM worker as '+MY.name);
-  }catch(e){bwLog('cannot start: '+e+' — needs a browser with WebAssembly + Web Workers (all modern browsers; iOS 14.5+).');}
+  if(BWS.some(x=>x)){bwLog('already running');return;}
+  const N=parseInt($('bwthreads').value||'1',10);
+  for(let i=0;i<N;i++){
+    try{
+      const w=new Worker('swarm_worker.js?v=10');   // ?v= busts the 10-min HTTP cache
+      BWS[i]=w;
+      w.onmessage=e=>{const m=e.data||{};const tag=N>1?('w'+(i+1)+' '):'';
+        if(m.type==='log'||m.type==='status')bwLog(tag+(m.msg||''));
+        else if(m.type==='token'&&m.token&&MY){MY.token=m.token;localStorage.setItem('lp2id',JSON.stringify(MY));bwLog('identity token refreshed — saved');}
+        else if(m.type==='chunk'){BWCHUNKS++;
+          bwLog('✓ '+tag+m.chunk+' ('+m.lane+') pmax '+(m.best_pmax||0).toFixed(3)+' · '+fmt(m.seeds_done)+' seeds'+(m.failed?' · FAILED (requeued)':'')+' · total '+m.total);bwStatus();}
+        else if(m.type==='error')bwLog('ERROR: '+tag+m.msg);
+        else if(m.type==='stopped'){BWS[i]=null;if(!BWS.some(x=>x)){BWS=[];$('bwgo').disabled=false;$('bwstop').disabled=true;bwStatus();bwLog('all workers stopped · '+BWCHUNKS+' chunks this session');}}
+      };
+      w.onerror=e=>bwLog('worker '+(i+1)+' error: '+(e.message||e));
+      w.postMessage({type:'start',server:SRV,token:MY.token,name:MY.name,email:MY.email||null});
+    }catch(e){bwLog('cannot start worker '+(i+1)+': '+e+' — needs a browser with WebAssembly + Web Workers (all modern browsers; iOS 14.5+).');}
+  }
+  if(BWS.some(x=>x)){$('bwgo').disabled=true;$('bwstop').disabled=false;bwStatus();bwLog('starting '+N+' WASM worker'+(N>1?'s':'')+' as '+MY.name);}
 }
-function bwStop(){if(BW){BW.postMessage({type:'stop'});bwLog('stop requested — finishes the current chunk, then exits');}}
+function bwStop(){BWS.forEach(w=>{if(w)w.postMessage({type:'stop'});});bwLog('stop requested — workers finish their current chunk, then exit');}
 
 let MY=null; try{MY=JSON.parse(localStorage.getItem('lp2id')||'null');}catch(e){}
 async function claim(){
@@ -557,7 +565,7 @@ setSrv(); setInterval(tick,5000);
 if(SRV) tick();
 // returning solvers: a saved identity means you already opted in —
 // auto-start the browser worker so just opening this page rejoins the swarm.
-setTimeout(()=>{ if(MY&&MY.token&&!BW){ bwLog('welcome back '+MY.name+' — auto-starting browser worker'); bwStart(); } },1500);
+setTimeout(()=>{ if(MY&&MY.token&&!BWS.some(x=>x)){ bwLog('welcome back '+MY.name+' — auto-starting browser worker'); bwStart(); } },1500);
 </script>
 </body>
 </html>
