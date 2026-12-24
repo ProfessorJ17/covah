@@ -10,9 +10,12 @@
         --acc:#e0654f;--grn:#0AC18E;--amb:#F7931A;--red:#e0483e;--pur:#c9a0ff;--gold:#ffd479}
   *{box-sizing:border-box;margin:0;padding:0}
   body{background:var(--bg);color:var(--txt);font:14px/1.5 ui-monospace,Consolas,monospace;padding:18px;max-width:1200px;margin:auto}
-  h1{font-size:24px;letter-spacing:3px;color:var(--acc);text-shadow:0 0 22px rgba(224,101,79,.35);margin:6px 0 2px}
+  h1{font-size:24px;letter-spacing:3px;text-align:center;margin:6px 0 2px;
+     background:linear-gradient(90deg,var(--acc),var(--gold) 45%,var(--pur));
+     -webkit-background-clip:text;background-clip:text;color:transparent;
+     filter:drop-shadow(0 0 14px rgba(224,101,79,.35))}
   h1 small{color:var(--dim);font-size:12px;letter-spacing:1px}
-  .bar{display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap}
+  .bar{display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap;justify-content:center}
   input,button{background:var(--panel);border:1px solid var(--line);color:var(--txt);
                font:inherit;padding:7px 10px;border-radius:6px}
   button{cursor:pointer;background:#3a1d18;border-color:#6e3530}
@@ -24,16 +27,17 @@
   .card .v{font-size:22px;color:var(--acc)}
   .card .k{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:1px}
   .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:8px;padding:14px;margin:14px 0}
-  .panel h2{font-size:13px;color:var(--acc);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px}
-  .panel h2{--oc1:var(--acc);--oc2:var(--grn)}
-  .panel h2::before{content:'☦︎ ';font-weight:normal;color:var(--oc1)}
-  .panel h2::after{content:' ☦︎';font-weight:normal;color:var(--oc2)}
-  .panel h2.o1{--oc1:var(--grn);--oc2:var(--gold)}
-  .panel h2.o2{--oc1:var(--gold);--oc2:var(--pur)}
-  .panel h2.o3{--oc1:var(--pur);--oc2:var(--amb)}
-  .panel h2.o4{--oc1:var(--amb);--oc2:var(--acc)}
-  .panel h2.o5{--oc1:var(--red);--oc2:var(--txt)}
-  .panel h2.o6{--oc1:var(--txt);--oc2:var(--gold)}
+  .panel h2{font-size:13px;color:var(--oc,var(--acc));text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px;--oc:var(--acc)}
+  .panel h2::before{content:'☦︎ ';font-weight:normal;color:var(--oc)}
+  .panel h2::after{content:' ☦︎';font-weight:normal;color:var(--oc)}
+  .panel h2.o1{--oc:#0AC18E}
+  .panel h2.o2{--oc:#ffd479}
+  .panel h2.o3{--oc:#c9a0ff}
+  .panel h2.o4{--oc:#F7931A}
+  .panel h2.o5{--oc:#e0483e}
+  .panel h2.o6{--oc:#e8e0cd}
+  .panel h2.o7{--oc:#56b6ff}
+  .panel h2.o8{--oc:#ff7ad9}
   .lane{margin:8px 0}
   .lane .lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:3px}
   .track{height:10px;background:#0a0d13;border-radius:5px;overflow:hidden;border:1px solid var(--line)}
@@ -666,7 +670,7 @@ function runeTgl(){
 }
 // rotating ☦ ornament colors on panel headings
 (function(){
-  document.querySelectorAll('.panel h2').forEach((h,i)=>h.classList.add('o'+(i%7)));
+  document.querySelectorAll('.panel h2').forEach((h,i)=>h.classList.add('o'+(i%9)));
 })();
 
 // ===== swarm chat (right-side collapsible panel) =====
