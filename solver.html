@@ -550,7 +550,7 @@ async function tick(){
         if(sp.device&&sp.ram&&sp.ram!=='wasm')mach+=' · '+sp.ram;
         mach=mach||'–';
         return `<tr><td>${w.rank}</td><td><b style="color:var(--acc)">${n}</b>${w.token_rejected?` <span title="token rejected — reclaim your tag" style="color:#ff5555;font-weight:bold">⚠ reclaim</span>`:''}</td><td>${w.email||'–'}</td><td class="muted">${mach}</td>
-          <td><span class="dot ${w.online?'on':'off'}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${w.online?'var(--grn)':'var(--dim)'}"></span> ${w.online?'online':'idle'}</td>
+          <td><span class="dot ${w.online?'on':'off'}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${w.online?'var(--grn)':'#e0a04f'}"></span> <span style="color:${w.online?'var(--grn)':'#e0a04f'}">${w.online?'online':'idle'}</span></td>
           <td>${w.chunks}</td><td>${fmt(w.seeds)}</td><td>${w.rate_s!=null?fmt(w.rate_s)+'/s':'–'}</td><td>${w.share||0}%</td><td><b>${w.rel||0}%</b></td>
           <td>${w.best_pmax?w.best_pmax.toFixed(3):'–'}</td><td>${tstr(w.last_seen)}</td></tr>`;
       }).join(''):'<tr><td colspan="12" class="muted">no workers yet — be the first</td></tr>');
