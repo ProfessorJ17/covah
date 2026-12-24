@@ -4,14 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LP2 Swarm — Liber Primus Seed Sweep</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%98%A6%EF%B8%8E%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90' fill='white'%3E%E2%98%A6%EF%B8%8E%3C/text%3E%3C/svg%3E">
 <style>
   :root{--bg:#0b0e14;--panel:#12161f;--panel2:#0e1219;--line:#2a2620;--txt:#e8e0cd;--dim:#9a917c;
-        --acc:#e0654f;--grn:#86b06f;--amb:#ffb454;--red:#e0483e;--pur:#c9a0ff;--gold:#ffd479}
+        --acc:#e0654f;--grn:#0AC18E;--amb:#F7931A;--red:#e0483e;--pur:#c9a0ff;--gold:#ffd479}
   *{box-sizing:border-box;margin:0;padding:0}
   body{background:var(--bg);color:var(--txt);font:14px/1.5 ui-monospace,Consolas,monospace;padding:18px;max-width:1200px;margin:auto}
-  h1{font-size:24px;letter-spacing:3px;color:var(--acc);text-shadow:0 0 22px rgba(224,101,79,.35);margin:6px 0 2px;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-  h1 .rt{color:var(--acc);font-size:24px;letter-spacing:3px;text-shadow:0 0 22px rgba(224,101,79,.35);white-space:nowrap}
+  h1{font-size:24px;letter-spacing:3px;color:var(--acc);text-shadow:0 0 22px rgba(224,101,79,.35);margin:6px 0 2px}
   h1 small{color:var(--dim);font-size:12px;letter-spacing:1px}
   .bar{display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap}
   input,button{background:var(--panel);border:1px solid var(--line);color:var(--txt);
@@ -27,6 +26,7 @@
   .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:8px;padding:14px;margin:14px 0}
   .panel h2{font-size:13px;color:var(--acc);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px}
   .panel h2::before{content:'☦︎ ';font-weight:normal}
+  .panel h2::after{content:' ☦︎';font-weight:normal}
   .lane{margin:8px 0}
   .lane .lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:3px}
   .track{height:10px;background:#0a0d13;border-radius:5px;overflow:hidden;border:1px solid var(--line)}
@@ -82,7 +82,7 @@
 </style>
 </head>
 <body>
-<h1><span>☦︎ LIBER PRIMUS SWARM <small>2³² Py2.7-MT seed sweep · panel-R36 · grind27</small></span><span class="rt">☦︎</span></h1>
+<h1>☦︎ LIBER PRIMUS SWARM ☦︎ <small>2³² Py2.7-MT seed sweep · panel-R36 · grind27</small></h1>
 
 <div class="bar">
   <input id="srv" placeholder="coordinator URL e.g. https://xxx.trycloudflare.com" size="52">
@@ -551,7 +551,7 @@ async function tick(){
         if(sp.device&&sp.ram&&sp.ram!=='wasm')mach+=' · '+sp.ram;
         mach=mach||'–';
         return `<tr><td>${w.rank}</td><td><b style="color:var(--acc)">${n}</b>${w.token_rejected?` <span title="token rejected — reclaim your tag" style="color:#ff5555;font-weight:bold">⚠ reclaim</span>`:''}</td><td>${w.email||'–'}</td><td class="muted">${mach}</td>
-          <td><span class="dot ${w.online?'on':'off'}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${w.online?'var(--grn)':'#e0a04f'}"></span> <span style="color:${w.online?'var(--grn)':'#e0a04f'}">${w.online?'online':'idle'}</span></td>
+          <td><span class="dot ${w.online?'on':'off'}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${w.online?'var(--grn)':'#F7931A'}"></span> <span style="color:${w.online?'var(--grn)':'#F7931A'}">${w.online?'online':'idle'}</span></td>
           <td>${w.chunks}</td><td>${fmt(w.seeds)}</td><td>${w.rate_s!=null?fmt(w.rate_s)+'/s':'–'}</td><td>${w.share||0}%</td><td><b>${w.rel||0}%</b></td>
           <td>${w.best_pmax?w.best_pmax.toFixed(3):'–'}</td><td>${tstr(w.last_seen)}</td></tr>`;
       }).join(''):'<tr><td colspan="12" class="muted">no workers yet — be the first</td></tr>');
