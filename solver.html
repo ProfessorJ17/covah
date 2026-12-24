@@ -10,7 +10,8 @@
         --acc:#e0654f;--grn:#86b06f;--amb:#ffb454;--red:#e0483e;--pur:#c9a0ff;--gold:#ffd479}
   *{box-sizing:border-box;margin:0;padding:0}
   body{background:var(--bg);color:var(--txt);font:14px/1.5 ui-monospace,Consolas,monospace;padding:18px;max-width:1200px;margin:auto}
-  h1{font-size:24px;letter-spacing:3px;color:var(--acc);text-shadow:0 0 22px rgba(224,101,79,.35);margin:6px 0 2px}
+  h1{font-size:24px;letter-spacing:3px;color:var(--acc);text-shadow:0 0 22px rgba(224,101,79,.35);margin:6px 0 2px;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  h1 .rt{color:var(--acc);font-size:24px;letter-spacing:3px;text-shadow:0 0 22px rgba(224,101,79,.35);white-space:nowrap}
   h1 small{color:var(--dim);font-size:12px;letter-spacing:1px}
   .bar{display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap}
   input,button{background:var(--panel);border:1px solid var(--line);color:var(--txt);
@@ -81,7 +82,7 @@
 </style>
 </head>
 <body>
-<h1>☦︎ LIBER PRIMUS SWARM <small>2³² Py2.7-MT seed sweep · panel-R36 · grind27</small></h1>
+<h1><span>☦︎ LIBER PRIMUS SWARM <small>2³² Py2.7-MT seed sweep · panel-R36 · grind27</small></span><span class="rt">☦︎</span></h1>
 
 <div class="bar">
   <input id="srv" placeholder="coordinator URL e.g. https://xxx.trycloudflare.com" size="52">
