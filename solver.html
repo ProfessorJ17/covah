@@ -8,29 +8,29 @@
 <style>
   :root{--bg:#0b0e14;--panel:#12161f;--panel2:#0e1219;--line:#2a2620;--txt:#e8e0cd;--dim:#9a917c;
         --acc:#e0654f;--grn:#86b06f;--amb:#ffb454;--red:#e0483e;--pur:#c9a0ff;--gold:#ffd479}
-  .rune-c{color:var(--acc);font-weight:bold}
-  .orth{color:var(--amb)}
   *{box-sizing:border-box;margin:0;padding:0}
   body{background:var(--bg);color:var(--txt);font:14px/1.5 ui-monospace,Consolas,monospace;padding:18px;max-width:1200px;margin:auto}
-  h1{font-size:20px;letter-spacing:2px;color:var(--acc);text-shadow:0 0 18px rgba(76,194,255,.25)}
+  h1{font-size:24px;letter-spacing:3px;color:var(--acc);text-shadow:0 0 22px rgba(224,101,79,.35);margin:6px 0 2px}
   h1 small{color:var(--dim);font-size:12px;letter-spacing:1px}
   .bar{display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap}
   input,button{background:var(--panel);border:1px solid var(--line);color:var(--txt);
                font:inherit;padding:7px 10px;border-radius:6px}
-  button{cursor:pointer;background:#16324a;border-color:#1f4a6e}
-  button:hover{background:#1d4060}
+  button{cursor:pointer;background:#3a1d18;border-color:#6e3530}
+  button:hover{background:#4a2420}
   input:focus{outline:none;border-color:var(--acc)}
   .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
-  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:8px;padding:12px}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:8px;padding:12px;transition:border-color .2s,transform .2s}
+  .card:hover{border-color:#6e3530;transform:translateY(-1px)}
   .card .v{font-size:22px;color:var(--acc)}
   .card .k{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:1px}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin:14px 0}
-  .panel h2{font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}
+  .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:8px;padding:14px;margin:14px 0}
+  .panel h2{font-size:13px;color:var(--acc);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px}
+  .panel h2::before{content:'☦︎ ';font-weight:normal}
   .lane{margin:8px 0}
   .lane .lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:3px}
   .track{height:10px;background:#0a0d13;border-radius:5px;overflow:hidden;border:1px solid var(--line)}
-  .fill{height:100%;background:linear-gradient(90deg,#1f6fb2,var(--acc));transition:width .6s}
-  .fill.done{background:linear-gradient(90deg,#1d7a4f,var(--grn))}
+  .fill{height:100%;background:linear-gradient(90deg,#8a2f24,var(--acc));transition:width .6s}
+  .fill.done{background:linear-gradient(90deg,#4a6b3a,var(--grn))}
   .workers{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
   .wk{background:#0e1219;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px}
   .wk .nm{color:var(--acc);font-weight:bold}
@@ -41,13 +41,13 @@
   table{width:100%;border-collapse:collapse;font-size:11px}
   td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;color:var(--dim)}
   td b{color:var(--txt)}
-  tr:hover td{background:rgba(76,194,255,.04)}
-  .joinbox{background:#0e1a26;border:1px solid #1f4a6e;border-radius:8px;padding:14px;margin:14px 0}
+  tr:hover td{background:rgba(224,101,79,.05)}
+  .joinbox{background:#170f0d;border:1px solid #4a2a24;border-radius:8px;padding:14px;margin:14px 0}
   .joinbox code{display:block;background:#000;padding:10px;border-radius:6px;margin:8px 0;overflow-x:auto;white-space:nowrap;color:var(--grn)}
   .expl{padding:12px 4px;font-size:13px;line-height:1.6}
   .expl p{margin:0 0 12px}
   .expl p:last-child{margin-bottom:0}
-  .expl code{display:inline;background:#0e1a26;border:1px solid #1f4a6e;padding:1px 5px;border-radius:4px;color:var(--grn);font-size:12px;white-space:normal}
+  .expl code{display:inline;background:#170f0d;border:1px solid #4a2a24;padding:1px 5px;border-radius:4px;color:var(--grn);font-size:12px;white-space:normal}
   .muted{color:var(--dim);font-size:12px}
   /* solved pages browser */
   .spbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
@@ -75,7 +75,7 @@
 </style>
 </head>
 <body>
-<h1 class="rl">☦︎ LIBER PRIMUS SWARM <small>2³² Py2.7-MT seed sweep · panel-R36 · grind27</small></h1>
+<h1>☦︎ LIBER PRIMUS SWARM <small>2³² Py2.7-MT seed sweep · panel-R36 · grind27</small></h1>
 
 <div class="bar">
   <input id="srv" placeholder="coordinator URL e.g. https://xxx.trycloudflare.com" size="52">
@@ -86,7 +86,7 @@
 <div class="hit" id="hitbar">⚠ FLAGGED SURVIVOR(S) — see below</div>
 
 <div class="panel" id="survpanel" style="display:none;margin-bottom:14px">
-  <h2 class="rl">⚠ flagged survivors — pending adjudication</h2>
+  <h2>⚠ flagged survivors — pending adjudication</h2>
   <p class="muted" style="margin:4px 0 10px">These seeds cleared the C-engine claim bar and are <b>auto-adjudicated on arrival</b> by the Python gate (panel-R36 clause-1 + held-out recovery now; full <code>hitfn20</code> 3-clause when the R19 panel model is available). Most flagged seeds are statistical near-misses — "rejected · near-miss" is the expected outcome.</p>
   <div id="survbest" class="muted" style="margin:0 0 8px"></div>
   <table id="surv"><tr><th>time</th><th>chunk</th><th>lane</th><th>worker</th><th>seed</th><th>pmax</th><th>claim bar</th><th>decoded preview</th><th>status</th></tr></table>
@@ -103,7 +103,7 @@
   <div class="card"><div class="v" id="c-hits">0</div><div class="k">flagged hits</div></div>
 </div>
 
-<div class="panel"><h2 class="rl">solved pages — searchable archive</h2>
+<div class="panel"><h2>solved pages — searchable archive</h2>
   <div class="spbar">
     <input id="spq" placeholder="search plaintext — e.g. DIVINITY, CIRCV, INSTAR, TRVTH…" oninput="spRender()">
     <span class="spcount" id="spcount"></span>
@@ -112,14 +112,14 @@
   <div class="sppager" id="sppager"></div>
 </div>
 
-<div class="panel"><h2 class="rl">lanes — S2 tail + 6 reducers × 2³²</h2><div id="lanes"></div></div>
+<div class="panel"><h2>lanes — S2 tail + 6 reducers × 2³²</h2><div id="lanes"></div></div>
 
-<div class="panel"><h2 class="rl">solver leaderboard — all-time</h2>
+<div class="panel"><h2>solver leaderboard — all-time</h2>
   <table id="lb"><tr><th>#</th><th>solver</th><th>email</th><th>machine</th><th>status</th><th>chunks</th><th>seeds</th><th>speed</th><th>share</th><th>vs top</th><th></th>best pmax</th><th>last seen</th></tr>
   <tr><td colspan="10" class="muted">waiting…</td></tr></table>
 </div>
 
-<div class="panel"><h2 class="rl">how this works &amp; what happens next</h2>
+<div class="panel"><h2>how this works &amp; what happens next</h2>
 <details><summary class="muted" style="cursor:pointer">the full pipeline — click to expand</summary>
 <div class="expl">
 <p><b>What your CPU is doing.</b> Each chunk is a slice of the <i>live lane</i> — currently 16.7 million candidate seeds (phase-2c wordlist lanes are smaller: one dictionary word per seed). For every seed the engine generates the keystream the lane's PRNG model would produce — Python&nbsp;2.7 <code>random</code> in phases 1–2 — decrypts the LP2 page candidate, and scores how "runic-English" the result looks (custom panel-R36 fitness model, calibrated on the actual cipher's spelling quirks). Wrong seeds score ~5-7; the claim bar (~7.38–7.63 depending on relation) is calibrated so random noise essentially never crosses it. Which lane you're on is shown live in the lanes panel and the phase table below.</p>
@@ -148,7 +148,7 @@
 </details>
 </div>
 
-<div class="panel"><h2 class="rl">research log — what's already been tried locally (don't re-chase)</h2>
+<div class="panel"><h2>research log — what's already been tried locally (don't re-chase)</h2>
 <div class="statline"><span>attack families closed: <b>12</b></span><span>local decryptions scored: <b>~500k+</b></span><span>adjudications: <b>323 · 0 hits</b></span><span>manifest pinned: <b>1,170 sha256</b></span></div>
 <details><summary class="muted" style="cursor:pointer">click to expand the full falsification ledger</summary>
 <p style="font-size:13px;line-height:1.5">
@@ -187,9 +187,9 @@ lag-IoC 1–64, second-difference statistics inside null envelope. The
 <p style="font-size:13px;line-height:1.5"><b>What's still open:</b> the cipher family itself. Honest frontier = U1-model inversion (generate-then-match), structured-feedback LFSRs tied to LP2 arithmetic, or a construction not yet guessed. All manifests sha256-pinned (1,170 entries) so nothing silently drifts.</p>
 </details></div>
 
-<div class="panel"><h2 class="rl">recent chunk reports</h2><table id="feed"><tr><th>time</th><th>chunk</th><th>worker</th><th>lane</th><th>best pmax</th><th>cands</th><th>elapsed</th></tr></table></div>
+<div class="panel"><h2>recent chunk reports</h2><table id="feed"><tr><th>time</th><th>chunk</th><th>worker</th><th>lane</th><th>best pmax</th><th>cands</th><th>elapsed</th></tr></table></div>
 
-<div class="panel"><h2 class="rl">☦︎ claim your solver tag</h2>
+<div class="panel"><h2>claim your solver tag</h2>
   <div class="joinbox">
     <div class="muted">Pick a name + optional email — it's yours forever on the leaderboard. Same name+email on any machine = same solver. Change your email anytime by resubmitting.</div>
     <div style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap">
@@ -201,7 +201,7 @@ lag-IoC 1–64, second-difference statistics inside null envelope. The
   </div>
 </div>
 
-<div class="panel"><h2 class="rl">☦︎ join the swarm</h2>
+<div class="panel"><h2>join the swarm</h2>
   <div class="joinbox">
     <b>Requirements:</b> Python 3.8+ and a C compiler (gcc/clang/cc — Xcode CLT on macOS, build-essential on Linux, MSVC/mingw on Windows). Everything else self-installs.
     <div class="muted">Linux / macOS — paste in a terminal:</div>
@@ -215,7 +215,7 @@ lag-IoC 1–64, second-difference statistics inside null envelope. The
   </div>
 </div>
 
-<div class="panel"><h2 class="rl">☦︎ browser worker — zero install, works on phones</h2>
+<div class="panel"><h2>browser worker — zero install, works on phones</h2>
   <div class="joinbox">
     <div class="muted">Your browser <i>is</i> the worker — no downloads, no compiler, works on Android/iOS/desktop. It fetches the WASM engine once (~2&nbsp;MB), then grinds seed chunks in this tab. Single-threaded (~10–30k seeds/s); each chunk takes ~15–40&nbsp;min. <b>Keep the tab open</b> — if it closes mid-chunk the lease auto-requeues, nothing is lost. Claim a solver tag above first so your chunks count on the leaderboard.</div>
     <div id="bwstatus" class="muted" style="margin:6px 0">idle</div>
@@ -232,10 +232,6 @@ lag-IoC 1–64, second-difference statistics inside null envelope. The
 const DEFAULT_SERVER = 'https://lp2.caimeo-ai.online';   // coordinator URL (named Cloudflare tunnel)
 // ==================================================================
 const $=id=>document.getElementById(id);
-// Elder-Futhark lookalike capitals — first letter of .rl headings renders as a rune (LP ink = red)
-const RUNES={a:'ᚨ',b:'ᛒ',c:'ᚲ',d:'ᛞ',e:'ᛖ',f:'ᚠ',g:'ᚷ',h:'ᚺ',i:'ᛁ',j:'ᛃ',k:'ᚲ',l:'ᛚ',m:'ᛗ',n:'ᚾ',o:'ᛟ',p:'ᛈ',q:'ᚲ',r:'ᚱ',s:'ᛋ',t:'ᛏ',u:'ᚢ',v:'ᚢ',w:'ᚹ',x:'ᚷ',y:'ᛉ',z:'ᛉ'};
-function runeCap(el){for(const n of el.childNodes){if(n.nodeType!==3)continue;const m=n.nodeValue.match(/[A-Za-z]/);if(!m)continue;const r=RUNES[n.nodeValue[m.index].toLowerCase()];if(!r)return;const s=document.createElement('span');s.className='rune-c';s.textContent=r;n.nodeValue=n.nodeValue.slice(0,m.index);el.insertBefore(s,n);n.nodeValue=n.nodeValue.slice(m.index+1);return;}}
-document.querySelectorAll('.rl').forEach(runeCap);
 let SRV=localStorage.getItem('lp2srv')||DEFAULT_SERVER;
 $('srv').value=SRV;
 function setSrv(){SRV=$('srv').value.trim().replace(/\/+$/,'');localStorage.setItem('lp2srv',SRV);tick();}
