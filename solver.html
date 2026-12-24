@@ -128,6 +128,7 @@
 <div class="bar">
   <input id="srv" placeholder="coordinator URL e.g. https://xxx.trycloudflare.com" size="52">
   <button onclick="setSrv()">Connect</button>
+  <button id="runeTgl" data-norune onclick="runeTgl()" title="toggle runic text">runes: ON</button>
   <span class="muted" id="conn">not connected</span>
 </div>
 
@@ -623,6 +624,7 @@ async function tick(){
 // (ING→TH→EO→NG→OE→AE→IA→IO→EA), U/V, C/K, S/Z collapse to shared runes.
 // Q has no GP rune — left as-is. Non-letters pass through untouched.
 // Idempotent: runes are not A-Z so re-runs are no-ops.
+let RUNES_ON=localStorage.getItem('lp2runes')!=='0';
 const GP_RUNES={ING:'ᛝ',TH:'ᚦ',EO:'ᛇ',NG:'ᛝ',OE:'ᛟ',AE:'ᚫ',IA:'ᛡ',IO:'ᛡ',EA:'ᛠ',
 F:'ᚠ',U:'ᚢ',V:'ᚢ',O:'ᚩ',R:'ᚱ',C:'ᚳ',K:'ᚳ',G:'ᚷ',W:'ᚹ',H:'ᚻ',N:'ᚾ',I:'ᛁ',J:'ᛄ',
 P:'ᛈ',X:'ᛉ',S:'ᛋ',Z:'ᛋ',T:'ᛏ',B:'ᛒ',E:'ᛖ',M:'ᛗ',L:'ᛚ',D:'ᛞ',A:'ᚪ',Y:'ᚣ'};
@@ -640,6 +642,7 @@ function toRunes(s){
 // walk every visible text node; skip functional elements (code/pre/input)
 const RUNE_SKIP='script,style,code,pre,input,textarea,select,option,[data-norune],#chatText';
 function runeifyAll(){
+  if(!RUNES_ON)return;
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   const nodes=[];let n;
   while(n=w.nextNode()){
@@ -647,7 +650,19 @@ function runeifyAll(){
     if(!p||p.closest(RUNE_SKIP))continue;
     if(/[A-Za-z]/.test(n.nodeValue))nodes.push(n);
   }
-  for(const t of nodes)t.nodeValue=toRunes(t.nodeValue);
+  for(const t of nodes){if(t._lpOrig===undefined)t._lpOrig=t.nodeValue;t.nodeValue=toRunes(t.nodeValue);}
+}
+function runesOff(){
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  let n;
+  while(n=w.nextNode()){if(n._lpOrig!==undefined){n.nodeValue=n._lpOrig;delete n._lpOrig;}}
+}
+function runeTgl(){
+  RUNES_ON=!RUNES_ON;
+  try{localStorage.setItem('lp2runes',RUNES_ON?'1':'0');}catch(e){}
+  if(!RUNES_ON)runesOff();else runeifyAll();
+  $('runeTgl').textContent='runes: '+(RUNES_ON?'ON':'OFF');
+  $('runeTgl').title='toggle runic text (currently '+(RUNES_ON?'ON':'OFF')+')';
 }
 // rotating ☦ ornament colors on panel headings
 (function(){
@@ -707,7 +722,9 @@ $('chatClose').onclick=chatToggle;
 $('chatSend').onclick=chatSend;
 $('chatText').addEventListener('keydown',e=>{if(e.key==='Enter')chatSend();});
 chatApply();
+$('runeTgl').textContent='runes: '+(RUNES_ON?'ON':'OFF');
 runeifyAll();
+setInterval(runeifyAll,3000);   // safety net: catches anything tick() re-renders
 
 setSrv(); setInterval(tick,5000);
 if(SRV) tick();
