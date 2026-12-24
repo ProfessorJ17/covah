@@ -251,47 +251,102 @@ async function jpost(p,d){const r=await fetch(SRV+p,{method:'POST',headers:{'Con
 // ===== solved pages archive =====
 const SOLVED_PAGES = [
  {
-  "method": "Atbash: decimal[i] = 28 - decimal[i]",
-  "text": "A WARNNG BELIEVE NOTHNG FROM THIS BOOC EXCEPT WHAT YOV CNOW TO BE TRVE TEST THE CNOWLEDGE FIND YOVR TRVTH EXPERIENCE YOVR DEATH DO NOT EDIT OR CHANGE THIS BOOC OR THE MESSAGE CONTAINED WITHIN EITHER THE WORDS OR THEIR NVMBERS FOR ALL IS SACRED Welcome LiberPrimuspage5",
-  "name": "A Warning (Atbash)"
+  "name": "00.jpg — Liber Primus",
+  "method": "cover page — written in cleartext",
+  "text": "LIBER PRIMUS"
  },
  {
-  "method": "Vigenere key DIVINITY + 11 skip-F indices [48,74,84,132,159,160,250,421,443,465,514]",
-  "text": "WELCOME WELCOME PILGRIM TO THE GREAT JOVRNEY TOWARD THE END OF ALL THNGS IT IS NOT AN EASY TRIP BVT FOR THOSE WHO FIND THEIR WAY HERE IT IS A NECESSARY ONE ALONG THE WAY YOV WILL FIND AN END TO ALL STRVGGLE AND SVFFERNG YOVR INNOCENCE YOVR ILLVSIANS YOVR CERTAINTY AND YOVR REALITY VLTIMATELY YOV WILL DISCOVER AN END TO SELF IT IS THROVGH THIS PILGRIMAGE THAT WE SHAPE OVRSELVES AND OVR REALITIES JOVRNEY DEEP WITHIN AND YOV WILL ARRIVE OVTSIDE LICE THE INSTAR IT IS ONLY THROVGH GONG WITHIN THAT WE MAY EMERGE WIDSOM YOV ARE A BENG VNTO YOVRSELF YOV ARE A LAW VNTO YOVRSELF EACH INTELLIGENCE IS HOLY FOR ALL THAT LIVES IS HOLY AN INSTRVCTIAN COMMAND YOVR OWN SELF Some wisdom Onion 3 v3",
-  "name": "Welcome (Vigenère DIVINITY)"
+  "name": "01.jpg — A Warning",
+  "method": "Atbash — decimal → 28 − decimal",
+  "text": "A WARNNG BELIEUE NOTHNG FROM THIS BOOC EXCEPT WHAT YOU CNOW TO BE TRUE TEST THE CNOWLEDGE FIND YOUR TRUTH EXPERIENCE YOUR DEATH DO NOT EDIT OR CHANGE THIS BOOC OR THE MESSAGE CONTAINED WITHIN EITHER THE WORDS OR THEIR NUMBERS FOR ALL IS SACRED"
  },
  {
-  "method": "Reversed Gematria + Caesar shift +3 (Atbash+3)",
-  "text": "A COAN A MAN DECIDED TO GO AND STVDY WITH A MASTER HE WENT TO THE DOOR OF THE MASTER WHO ARE YOV WHO WISHES TO STVDY HERE ASCED THE MASTER THE STVDENT TOLD THE MASTER HIS NAME THAT IS NOT WAT YOV ARE THAT IS ONLY WHAT YOV ARE CALLED WHO ARE YOV WHO WISHES TO STVDY HERE HE ASCED AGAIN THE MAN THOVGHT FOR A MOMENT AND REPLIED I AM A PROFESSOR THAT IS WHAT YOV DO NOT WAT YOV ARE REPLIED THE MASTER WHO ARE YOV WHO WISHES TO STVDY HERE CONFVSED THE MAN THOVGHT SOME MORE FINALLY HE ANSWERED I AM A HVMAN BENG THAT IS ONLY YOVR SPECIES NOT WHO YOV ARE WHO ARE YOV WHO WISHES TO STVDY HERE ASCED THE MASTER AGAIN AFTER A MOMENT OF THOVGHT THE PROFESSOR REPLIED THEN YOV ARE WELCOME TO COME STVDY AN INSTRVCTIAN DO FOVR VNREASONABLE THNGS EACH DAY The loss of divinity 1/4 Ciphertext ᚦᛖ-ᛚᚩᛋᛋ-ᚩᚠ-ᛞᛁᚢᛁᚾᛁᛏᚣ.ᚦᛖ-ᚳᛁᚱᚳᚢ/ ᛗᚠᛖᚱᛖᚾᚳᛖ-ᛈᚱᚪᚳᛏᛁᚳᛖᛋ-ᚦᚱᛖ/ ᛖ-ᛒᛖᚻᚪᚢᛡᚱᛋ-ᚹᚻᛁᚳᚻ-ᚳᚪᚢᛋᛖ-ᚦ/ ᛖ-ᛚᚩᛋᛋ-ᚩᚠ-ᛞᛁᚢᛁᚾᛁᛏᚣ./ & ᚳᚩᚾᛋᚢᛗᛈᛏᛡᚾ.ᚹᛖ-ᚳᚩᚾᛋᚢᛗᛖ-ᛏᚩᚩ/ -ᛗᚢᚳᚻ-ᛒᛖᚳᚪᚢᛋᛖ-ᚹᛖ-ᛒᛖᛚᛁᛖᚢᛖ-ᚦᛖ-/ ᚠᚩᛚᛚᚩᚹᛝ-ᛏᚹᚩ-ᛖᚱᚱᚩᚱᛋ-ᚹᛁᚦᛁᚾ-ᚦᛖ-ᛞᛖᚳ/ ᛖᛈᛏᛡᚾ./ 1-ᚹᛖ-ᛞᚩ-ᚾᚩᛏ-ᚻᚪᚢᛖ-ᛖᚾᚩᚢᚷᚻ-/ ᚩᚱ-ᚦᛖᚱᛖ-ᛁᛋ-ᚾᚩᛏ-ᛖᚾᚩᚢᚷᚻ./ % 2-ᚹᛖ-ᚻᚪᚢᛖ-ᚹᚻᚪᛏ-ᚹᛖ-ᚻᚪᚢᛖ-ᚾ/ ᚩᚹ-ᛒᚣ-ᛚᚢᚳᚳ.ᚪᚾᛞ-ᚹᛖ-ᚹᛁᛚᛚ-ᚾᚩᛏ-/ ᛒᛖ-ᛋᛏᚱᚩᛝ-ᛖᚾᚩᚢᚷᚻ-ᛚᚪᛏᛖᚱ-ᛏ/ ᚩ-ᚩᛒᛏᚪᛁᚾ-ᚹᚻᚪᛏ-ᚹᛖ-ᚾᛖᛖᛞ./ ᛗᚩᛋᛏ-ᚦᛝᛋ-ᚪᚱᛖ-ᚾᚩᛏ-ᚹᚩᚱᚦ-ᚳᚩᚾᛋᚢᛗᛝ./ & ᛈᚱᛖᛋᛖᚱᚢᚪᛏᛡᚾ.ᚹᛖ-ᛈᚱᛖᛋᛖᚱᚢᛖ-/ ᚦᛝᛋ-ᛒᛖᚳᚪᚢᛋᛖ-ᚹᛖ-ᛒᛖᛚᛁᛖᚢᛖ-ᚹᛖ-ᚪᚱ/ ᛖ-ᚹᛠᚳ.ᛁᚠ-ᚹᛖ-ᛚᚩᛋᛖ-ᚦᛖᛗ-ᚹᛖ-ᚹᛁᛚᛚ-ᚾᚩ/ ᛏ-ᛒᛖ-ᛋᛏᚱᚩᛝ-ᛖᚾᚩᚢᚷᚻ-ᛏᚩ-ᚷᚪᛁᚾ-ᚦᛖᛗ-/ ᚪᚷᚪᛁᚾ.ᚦᛁᛋ-ᛁᛋ-ᚦᛖ-ᛞᛖᚳᛖᛈᛏᛡᚾ./ % ᛗᚩᛋᛏ-ᚦᛝᛋ-ᚪᚱᛖ-ᚾᚩᛏ-ᚹᚩᚱᚦ-ᛈᚱᛖᛋᛖᚱᚢᛝ./ & ᚪᛞᚻᛖᚱᛖᚾᚳᛖ.ᚹᛖ-ᚠᚩᛚᛚᚩᚹ-ᛞᚩᚷᛗᚪ-/ ᛋᚩ-ᚦᚪᛏ-ᚹᛖ-ᚳᚪᚾ-ᛒᛖᛚᚩᛝ-ᚪᚾᛞ-ᛒᛖ-ᚱᛁᚷᚻ/ ᛏ.ᚩᚱ-ᚹᛖ-ᚠᚩᛚᛚᚩᚹ-ᚱᛠᛋᚩᚾ-ᛋᚩ-ᚹᛖ-ᚳᚪᚾ-/ ᛒᛖᛚᚩᛝ-ᚪᚾᛞ-ᛒᛖ-ᚱᛁᚷᚻᛏ./ ᚦᛖᚱᛖ-ᛁᛋ-ᚾᚩᚦᛝ-ᛏᚩ-ᛒᛖ-ᚱᛁᚷᚻᛏ-ᚪᛒᚩᚢᛏ./ ᛏᚩ-ᛒᛖᛚᚩᛝ-ᛁᛋ-ᛞᛠᚦ./ ᛁᛏ-ᛁᛋ-ᚦᛖ-ᛒᛖᚻᚪᚢᛡᚱᛋ-ᚩᚠ-ᚳᚩᚾᛋᚢᛗᛈᛏᛡᚾ.ᛈᚱᛖᛋᛖᚱᚢᚪᛏᛡᚾ.ᚪᚾᛞ-ᚪᛞᚻᛖᚱᛖᚾ/ % ᚳᛖ-ᚦᚪᛏ-ᚻᚪᚢᛖ-ᚢᛋ-ᛚᚩᛋᛖ-ᚩᚢᚱ-ᛈᚱᛁᛗᚪᛚᛁᛏᚣ.ᚪᚾᛞ-ᚦᚢᛋ-ᚩᚢᚱ-ᛞᛁᚢᛁᚾᛁᛏᚣ./ & ᛋᚩᛗᛖ-ᚹᛁᛋᛞᚩᛗ.ᚪᛗᚪᛋᛋ-ᚷᚱᛠᛏ-ᚹᛠᛚᚦ.ᚾᛖᚢᛖᚱ-ᛒᛖᚳᚩᛗᛖ-ᚪᛏᛏᚪᚳᚻᛖᛞ-ᛏᚩ-ᚹᚻᚪᛏ-ᚣᚩᚢ-ᚩᚹᚾ.ᛒᛖ-ᛈᚱᛖᛈᚪᚱᛖᛞ-ᛏᚩ-ᛞᛖᛋᛏᚱᚩᚣ-ᚪᛚᛚ-ᚦᚪᛏ-ᚣᚩᚢ-ᚩᚹᚾ./ & ᚪᚾ-ᛁᚾᛋᛏᚱᚢᚳᛏᛡᚾ.ᛈᚱᚩᚷᚱᚪᛗ-ᚣᚩᚢᚱ-ᛗᛁᚾᛞ.ᛈᚱᚩᚷᚱᚪᛗ-ᚱᛠᛚᛁᛏᚣ./",
-  "name": "Koan 1 (Atbash+3)"
+  "name": "02.jpg — Chapter I: Intus",
+  "method": "title page — written in cleartext",
+  "text": "CHAPTER I\nINTUS"
  },
  {
-  "method": "Vigenere key FIRFUMFERENFE + skip-F",
-  "text": "THE LOSS OF DIVINITY THE CIRCVMFERENCE PRACTICES THREE BEHAVIARS WHICH CAVSE THE LOSS OF DIVINITY CONSVMPTIAN WE CONSVME TOO MVCH BECAVSE WE BELIEVE THE FOLLOWNG TWO ERRORS WITHIN THE DECEPTIAN 1 WE DO NOT HAVE ENOVGH OR THERE IS NOT ENOVGH 2 WE HAVE WHAT WE HAVE NOW BY LVCC AND WE WILL NOT BE STRONG ENOVGH LATER TO OBTAIN WHAT WE NEED MOST THNGS ARE NOT WORTH CONSVMNG PRESERVATIAN WE PRESERVE THNGS BECAVSE WE BELIEVE WE ARE WEAC IF WE LOSE THEM WE WILL NOT BE STRONG ENOVGH TO GAIN THEM AGAIN THIS IS THE DECEPTIAN MOST THNGS ARE NOT WORTH PRESERVNG ADHERENCE WE FOLLOW DOGMA SO THAT WE CAN BELONG AND BE RIGHT OR WE FOLLOW REASON SO WE CAN BELONG AND BE RIGHT THERE IS NOTHNG TO BE RIGHT ABOVT TO BELONG IS DEATH IT IS THE BEHAVIARS OF CONSVMPTIAN PRESERVATIAN AND ADHERENCE THAT HAVE VS LOSE OVR PRIMALITY AND THVS OVR DIVINITY SOME WISDOM AMASS GREAT WEALTH NEVER BECOME ATTACHED TO WHAT YOV OWN BE PREPARED TO DESTROY ALL THAT YOV OWN AN INSTRVCTIAN PROGRAM YOVR MIND PROGRAM REALITY Koan 2 1/2",
-  "name": "Loss of Divinity (Vigenère)"
+  "name": "03.jpg — Welcome (1/2)",
+  "method": "Vigenère — key DIVINITY + skip-F (cleartext F stays ᚠ)",
+  "text": "WELCOME WELCOME PILGRIM TO THE GREAT JOURNEY TOWARD THE END OF ALL THNGS IT IS NOT AN EASY TRIP BUT FOR THOSE WHO FIND THEIR WAY HERE IT IS A NECESSARY ONE ALONG THE WAY YOU WILL FIND AN END TO ALL STRUGGLE AND SUFFERNG YOUR INNOCENCE YOUR ILLUSIANS YOUR CERTAINTY AND YOUR REALITY ULTIMATELY YOU WILL DISCOUER AN END TO SELF"
  },
  {
-  "method": "Vigenere key FIRFUMFERENFE, letterSkips=[49,58]",
-  "text": "A COAN DVRNG A LESSON THE MASTER EXPLAINED THE I THE I IS THE VOICE OF THE CIRCVMFERENCE HE SAID WHEN ASCED BY A STVDENT TO EXPLAIN WHAT THAT MEANT THE MASTER SAID IT IS A VOICE INSIDE YOVR HEAD I DONT HAVE A VOICE IN MY HEAD THOVGHT THE STVDENT AND HE RAISED HIS HAND TO TELL THE MASTER THE MASTER STOPPED THE STVDENT AND SAID THE VOICE THAT JVST SAID YOV HAVE NO VOICE IN YOVR HEAD IS THE I AND THE STVDENTS WERE ENLIGHTENED An instruction 229",
-  "name": "Koan 2 (Vigenère)"
+  "name": "04.jpg — Welcome (2/2)",
+  "method": "Vigenère — key DIVINITY + skip-F (cleartext F stays ᚠ)",
+  "text": "IT IS THROUGH THIS PILGRIMAGE THAT WE SHAPE OURSELUES AND OUR REALITIES JOURNEY DEEP WITHIN AND YOU WILL ARRIUE OUTSIDE LICE THE INSTAR IT IS ONLY THROUGH GONG WITHIN THAT WE MAY EMERGE\nWIDSOM YOU ARE A BENG UNTO YOURSELF YOU ARE A LAW UNTO YOURSELF EACH INTELLIGENCE IS HOLY FOR ALL THAT LIUES IS HOLY AN INSTRUCTIAN COMMAND YOUR OWN SELF"
  },
  {
-  "method": "Direct substitution (default Gematria)",
-  "text": "AN INSTRVCTIAN CWESTIAN ALL THNGS DISCOVER TRVTH INSIDE YOVRSELF FOLLOW YOVR TRVTH IMPOSE NOTHNG ON OTHERS CNOW THIS 434 1311 312 278 966 204 812 934 280 1071 626 620 809 620 626 1071 280 934 812 204 966 278 312 1311 434 0.jpg to 55.jpg (UNSOLVED) An end (56.jpg) 56",
-  "name": "An Instruction (direct)"
+  "name": "05.jpg — Some Wisdom",
+  "method": "direct transliteration — default Gematria",
+  "text": "SOME WISDOM THE PRIMES ARE SACRED THE TOTIENT FUNCTIAN IS SACRED ALL THNGS SHOULD BE ENCRYPTED\nCNOW THIS SHADOWS AETHEREAL BUFFERS UOID CARNAL OBSCURA FORM MOBIUS ANALOG UOID MOURNFUL AETHEREAL CABAL\n272-138-\n-131-151\n226-\n-245-\n151-131-\n-138-272"
  },
  {
-  "method": "Totient transform, letterSkips=[56]",
-  "text": "AN END WITHIN THE DEEP WEB THERE EXISTS A PAGE THAT HASHES TO 36367763ab73783c7af284446c59466b4cd653239a311cb7116d4618dee09a8425893dc7500b464fdaf1672d7bef5e891c6e2274568926a49fb4f45132c2a8b4 IT IS THE DVTY OF EVERY PILGRIM TO SEEC OVT THIS PAGE Parable (57.jpg) 57",
-  "name": "An End (Totient)"
+  "name": "06.jpg — A Koan I — The Master and the Student (1/4)",
+  "method": "Atbash + Caesar shift 3 (reversed Gematria)",
+  "text": "A COAN A MAN DECIDED TO GO AND STUDY WITH A MASTER HE WENT TO THE DOOR OF THE MASTER WHO ARE YOU WHO WISHES TO STUDY HERE ASCED THE MASTER THE STUDENT TOLD THE MASTER HIS NAME THAT IS NOT WHO YOU ARE THAT IS ONLY WHAT YOU ARE CALLED WHO ARE YOU WHO WISHES TO STUDY HERE HE ASCE"
  },
  {
-  "method": "Direct substitution (default Gematria)",
-  "text": "PARABLE LIKE THE INSTAR TUNNELING TO THE SURFACE WE MUST SHED OUR OWN CIRCUMFERENCES FIND THE DIVINITY WITHIN AND EMERGE",
-  "name": "Parable (direct)"
+  "name": "07.jpg — A Koan I — The Master and the Student (2/4)",
+  "method": "Atbash + Caesar shift 3 (reversed Gematria)",
+  "text": "D AGAIN THE MAN THOUGHT FOR A MOMENT AND REPLIED I AM A PROFESSOR THAT IS WHAT YOU DO NOT WHO YOU ARE REPLIED THE MASTER WHO ARE YOU WHO WISHES TO STUDY HERE CONFUSED THE MAN THOUGHT SOME MORE FINALLY HE ANSWERED I AM A HUMAN BENG THAT IS ONLY YOUR SPECIES NOT WHO YOU ARE WH"
+ },
+ {
+  "name": "08.jpg — A Koan I — The Master and the Student (3/4)",
+  "method": "Atbash + Caesar shift 3 (reversed Gematria)",
+  "text": "O ARE YOU WHO WISHES TO STUDY HERE ASCED THE MASTER AGAIN AFTER A MOMENT OF THOUGHT THE PROFESSOR REPLIED I AM A CONSCIAUSNESS INHABITNG AN ARBITRARY BODY THAT IS MERELY WHAT YOU ARE NOT WHO YOU ARE WHO ARE YOU WHO WISHES TO STUDY HERE THE MAN WAS GETTNG IRRITATED I AM HE STARTED"
+ },
+ {
+  "name": "09.jpg — A Koan I — The Master and the Student (4/4)",
+  "method": "Atbash + Caesar shift 3 (reversed Gematria)",
+  "text": "BUT HE COULD NOT THINC OF ANYTHNG ELSE TO SAY SO HE TRAILED OFF AFTER A LONG PAUSE THE MASTER REPLIED THEN YOU ARE WELCOME TO COME STUDY\nAN INSTRUCTIAN DO FOUR UNREASONABLE THNGS EACH DAY"
+ },
+ {
+  "name": "10.jpg — The Loss of Divinity (1/4)",
+  "method": "direct transliteration — default Gematria",
+  "text": "THE LOSS OF DIUINITY THE CIRCUMFERENCE PRACTICES THREE BEHAUIARS WHICH CAUSE THE LOSS OF DIUINITY CONSUMPTIAN WE CONSUME TOO MUCH BECAUSE WE BELEIUE THE FOLLOWNG TWO ERRORS WITHIN THE DECEPTIAN WE DO NOT HAUE ENOUGH OR THERE IS NOT ENOUGH"
+ },
+ {
+  "name": "11.jpg — The Loss of Divinity (2/4)",
+  "method": "direct transliteration — default Gematria",
+  "text": "WE HAUE WHAT WE HAUE NOW BY LUCC AND WE WILL NOT BE STRONG ENOUGH LATER TO OBTAIN WHAT WE NEED MOST THNGS ARE NOT WORTH CONSUMNG PRESERUATIAN WE PRESERUE THNGS BECAUSE WE BELIEUE WE ARE WEAC IF WE LOSE THEM WE WILL NOT BE STRONG ENOUGH TO GAIN THEM AGAIN THIS IS THE DECEPTIAN"
+ },
+ {
+  "name": "12.jpg — The Loss of Divinity (3/4)",
+  "method": "direct transliteration — default Gematria",
+  "text": "MOST THNGS ARE NOT WORTH PRESERUNG ADHERENCE WE FOLLOW DOGMA SO THAT WE CAN BELONG AND BE RIGHT OR WE FOLLOW REASON SO WE CAN BELONG AND BE RIGHT THERE IS NOTHNG TO BE RIGHT ABOUT TO BELONG IS DEATH IT IS THE BEHAUIARS OF CONSUMPTIAN PRESERUATIAN AND ADHEREN"
+ },
+ {
+  "name": "13.jpg — The Loss of Divinity (4/4)",
+  "method": "direct transliteration — default Gematria",
+  "text": "CE THAT HAUE US LOSE OUR PRIMALITY AND THUS OUR DIUINITY\nSOME WISDOM AMASS GREAT WEALTH NEUER BECOME ATTACHED TO WHAT YOU OWN BE PREPARED TO DESTROY ALL THAT YOU OWN\nAN INSTRUCTIAN PROGRAM YOUR MIND PROGRAM REALITY"
+ },
+ {
+  "name": "14.jpg — A Koan II — The Circumference (1/2)",
+  "method": "Vigenère — key FIRFUMFERENFE + skip-F",
+  "text": "A COAN DURNG A LESSON THE MASTER EXPLAINED THE I THE I IS THE UOICE OF THE CIRCUMFERENCE HE SAID WHEN ASCED BY A STUDENT TO EXPLAIN WHAT THAT MEANT THE MASTER SAID IT IS A UOICE INSIDE YOUR HEAD I DONT HAUE A UOICE IN MY HEAD THOUGHT THE STUDENT AND HE RAISED HIS HAND TO TELL THE MASTER THE MASTER STOP"
+ },
+ {
+  "name": "15.jpg — A Koan II — The Circumference (2/2)",
+  "method": "Vigenère — key FIRFUMFERENFE + skip-F",
+  "text": "PED THE STUDENT AND SAID THE UOICE THAT JUST SAID YOU HAUE NO UOICE IN YOUR HEAD IS THE I AND THE STUDENTS WERE ENLIGHTENED"
+ },
+ {
+  "name": "16.jpg — An Instruction",
+  "method": "direct transliteration — default Gematria",
+  "text": "AN INSTRUCTIAN CWESTIAN ALL THNGS DISCOUER TRUTH INSIDE YOURSELF FOLLOW YOUR TRUTH IMPOSE NOTHNG ON OTHERS\nCNOW THIS\n434-1311-312-278-966\n204-812-934-280-1071\n626-620-809-620-626\n1071-280-934-812-204\n966-278-312-1311-434"
+ },
+ {
+  "name": "73.jpg (LP2 p56) — An End",
+  "method": "subtract φ(pᵢ)=pᵢ−1 prime stream + skip-F",
+  "text": "AN END WITHIN THE DEEP WEB THERE EXISTS A PAGE THAT HASHES TO\n36367763ab73783c7af284446c\n59466b4cd653239a311cb7116\nd4618dee09a8425893dc7500b\n464fdaf1672d7bef5e891c6e227\n4568926a49fb4f45132c2a8b4\nIT IS THE DUTY OF EUERY PILGRIM TO SEEC OUT THIS PAGE"
+ },
+ {
+  "name": "74.jpg (LP2 p57) — Parable",
+  "method": "direct transliteration — default Gematria",
+  "text": "PARABLE LICE THE INSTAR TUNNELNG TO THE SURFACE WE MUST SHED OUR OWN CIRCUMFERENCES FIND THE DIUINITY WITHIN AND EMERGE"
  }
 ];
-const SP_PER=4; let SP_PAGE=0, SP_Q='';
+const SP_PER=6; let SP_PAGE=0, SP_Q='';
 function spFiltered(){
   const q=SP_Q.trim().toUpperCase();
   if(!q)return SOLVED_PAGES.map((p,i)=>({p,i}));
@@ -321,7 +376,7 @@ function drawSp(){
     return `<div class="spcard"><div class="t">${esc(p.name)}</div>
       <div class="m">${esc(p.method)}</div>
       <div class="sptext">${hl(p.text,SP_Q.trim())}</div>
-      <div class="spmeta">${words} words · ${p.text.length} chars · solved page #${i+1}/8</div></div>`;
+      <div class="spmeta">${words} words · ${p.text.length} chars · solved page #${i+1}/${SOLVED_PAGES.length}</div></div>`;
   }).join('')||'<div class="muted">no matches</div>';
   $('sppager').innerHTML=np>1
     ?`<a href="#" id="spprev">← prev</a> page ${SP_PAGE+1}/${np} <a href="#" id="spnext">next →</a>`
@@ -381,8 +436,20 @@ async function renderMine(){
     $('mycard').innerHTML=`<b style="color:var(--acc)">${m.name}</b>${m.email?` · ${m.email}`:''} — rank by seeds · chunks <b>${s.chunks||0}</b> · seeds <b>${fmt(s.seeds||0)}</b> (${s.share||0}% of swarm · <b>${rel}%</b> of top solver) · best pmax <b>${s.best_pmax?s.best_pmax.toFixed(3):'–'}</b> · speed <b>${s.rate_s!=null?fmt(s.rate_s)+'/s':'–'}</b> · <span style="color:var(--grn)">● connected</span>${s.online?' · <span style="color:var(--grn)">grinding now</span>':' · worker idle'}<br><span class="muted">first seen ${tstr(m.first_seen)} · resubmit to change email</span>`;
     $('mycard').style.display='block';
   }catch(e){
-    // token rejected (e.g. coordinator state rebuilt) — tell them to reclaim
-    $('mycard').innerHTML='<span style="color:#ff5555;font-weight:bold">⚠ your token was rejected — resubmit your name + email in the claim box above to reclaim it</span>';
+    // distinguish a real token rejection (401) from a network blip, and
+    // silently reclaim the identity once — same as the v10 worker does
+    try{
+      const r=await fetch(SRV+'/me?token='+MY.token);
+      if(r.status===401&&MY.name){
+        const rr=await jpost('/register',{name:MY.name,email:MY.email||null});
+        MY={token:rr.token,name:rr.name,email:rr.email};
+        localStorage.setItem('lp2id',JSON.stringify(MY));
+        return renderMine();
+      }
+      $('mycard').innerHTML='<span style="color:#ff5555;font-weight:bold">⚠ your token was rejected — resubmit your name + email in the claim box above to reclaim it</span>';
+    }catch(e2){
+      $('mycard').innerHTML='<span class="muted">⚠ can\'t reach coordinator — will retry on next refresh</span>';
+    }
     $('mycard').style.display='block';
   }
 }
