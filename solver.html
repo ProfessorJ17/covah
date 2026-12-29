@@ -492,7 +492,7 @@ function bwStart(){
   const N=parseInt($('bwthreads').value||'1',10);
   for(let i=0;i<N;i++){
     try{
-      const w=new Worker('swarm_worker.js?v=10');   // ?v= busts the 10-min HTTP cache
+      const w=new Worker('swarm_worker.js?v=11');   // ?v= busts the 10-min HTTP cache
       BWS[i]=w;
       w.onmessage=e=>{const m=e.data||{};const tag=N>1?('w'+(i+1)+' '):'';
         if(m.type==='log'||m.type==='status')bwLog(tag+(m.msg||''));

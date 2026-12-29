@@ -53,6 +53,14 @@ async function fetchBuf(url) {
   return r.arrayBuffer();
 }
 
+// /dl/ sends no cache headers — heuristic caching can hand a stale
+// grind27.js to a fresh grind27.wasm (or vice versa) and the pair fails
+// to instantiate. Bust every engine-file fetch once per session.
+const DL_V = Date.now();
+function dlUrl(name) {
+  return CFG.server.replace(/\/$/, "") + "/dl/" + name + "?v=" + DL_V;
+}
+
 async function api(path, data) {
   const opt = data === undefined
     ? {}
@@ -198,8 +206,7 @@ async function runChunk(lease) {
     tableName = lease.seed_table;
     if (!TABLES[tableName]) {
       try {
-        TABLES[tableName] = new Uint8Array(await fetchBuf(
-          CFG.server.replace(/\/$/, "") + "/dl/" + tableName));
+        TABLES[tableName] = new Uint8Array(await fetchBuf(dlUrl(tableName)));
         log("fetched seed table " + tableName + " (" + fmt(TABLES[tableName].length) + ")");
       } catch (e) {
         status(lease.id + " — seed table fetch failed: " + e);
@@ -349,18 +356,17 @@ self.onmessage = async (ev) => {
     CFG = m;
     try {
       status("loading engine (~2 MB)…");
-      const base = CFG.server.replace(/\/$/, "") + "/dl/";
       const [engineDat, panel, qgrams] = await Promise.all([
-        fetchBuf(base + "engine.dat"),
-        fetchBuf(base + "panel_lm.f32"),
-        fetchBuf(base + "english_quadgrams.txt"),
+        fetchBuf(dlUrl("engine.dat")),
+        fetchBuf(dlUrl("panel_lm.f32")),
+        fetchBuf(dlUrl("english_quadgrams.txt")),
       ]);
       CFG.engineDat = new Uint8Array(engineDat);
       CFG.panel = new Uint8Array(panel);
       CFG.qgrams = new Uint8Array(qgrams);
       log("fetching grind27.js / grind27.wasm…");
-      wasmBinary = await fetchBuf(base + "grind27.wasm");
-      const jsBuf = await fetchBuf(base + "grind27.js");
+      wasmBinary = await fetchBuf(dlUrl("grind27.wasm"));
+      const jsBuf = await fetchBuf(dlUrl("grind27.js"));
       // load the emscripten glue via a blob URL — importScripts is CORS-clean
       // and doesn't depend on the /dl/ response MIME type.
       const blob = new Blob([jsBuf], { type: "text/javascript" });
