@@ -313,7 +313,7 @@ lag-IoC 1–64, second-difference statistics inside null envelope. The
 
 <div class="panel"><h2>browser worker — zero install, works on phones</h2>
   <div class="joinbox">
-    <div class="muted">Your browser <i>is</i> the worker — no downloads, no compiler, works on Android/iOS/desktop. It fetches the WASM engine once (~2&nbsp;MB per worker), then grinds seed chunks in this tab. Each worker is single-threaded (~10–30k seeds/s); each chunk takes ~15–40&nbsp;min. <b>Keep the tab open</b> — if it closes mid-chunk the lease auto-requeues, nothing is lost. Claim a solver tag above first so your chunks count on the leaderboard.</div>
+    <div class="muted">Your browser <i>is</i> the worker — no downloads, no compiler, works on Android/iOS/desktop. It fetches the WASM engine once (~2&nbsp;MB per worker), then grinds seed chunks in this tab. Each worker is single-threaded (~10–30k seeds/s); each chunk takes ~3–10&nbsp;min on current lanes. <b>Keep the tab open</b> — if it closes mid-chunk the lease auto-requeues, nothing is lost. Claim a solver tag above first so your chunks count on the leaderboard. <span class="muted">Run is in <b>passive-drain / freeze</b> mode — browser workers still count toward the remaining queue, but expect mostly adjudicated near-misses, not breakthroughs.</span></div>
     <div id="bwstatus" class="muted" style="margin:6px 0">idle</div>
     <div style="display:flex;gap:8px;margin:4px 0;flex-wrap:wrap;align-items:center">
       <label class="muted" for="bwthreads" style="font-size:13px">parallel workers:</label>
@@ -611,9 +611,11 @@ async function tick(){
     if(surv.length){
       $('survpanel').style.display='block';
       const srows=[]; let bestP=0, bestSeed=null, bestLane=null;
+      const seenSeeds=new Set();
       surv.forEach(r=>{
         const f=r.flagged||{};
         (f.hits||[]).forEach(h=>{
+          const isAlias=seenSeeds.has(h.seed); seenSeeds.add(h.seed);
           if((h.pmax||0)>bestP){bestP=h.pmax||0;bestSeed=h.seed;bestLane=r.lane||f.lane;}
           const v=h.verdict;
           let st='adjudicating…', cls='muted';
@@ -628,7 +630,7 @@ async function tick(){
           const why=v&&v.reason?` title="${esc(v.reason)}"`:'';
           const pv=esc((v&&v.translit_head)||'');
           const pvs=pv?`<td class="muted" style="font-family:monospace;font-size:11px;max-width:300px;white-space:normal;word-break:break-all" title="${pv}">${pv.slice(0,90)}</td>`:'<td class="muted">–</td>';
-          srows.push(`<tr${why}><td>${tstr(r.t)}</td><td>${esc(r.chunk)}</td><td>${esc(r.lane||f.lane||'–')}</td><td>${esc(r.worker||'–')}</td><td><code>${esc(h.seed)}</code></td><td><b>${(h.pmax||0).toFixed(4)}</b></td><td>${(f.claim_bar||0).toFixed(4)}</td>${pvs}<td class="${cls}">${st}</td></tr>`);
+          srows.push(`<tr${why}><td>${tstr(r.t)}</td><td>${esc(r.chunk)}</td><td>${esc(r.lane||f.lane||'–')}</td><td>${esc(r.worker||'–')}</td><td><code>${esc(h.seed)}</code>${isAlias?' <span title="same seed under another lane — projection alias, not independent" style="color:var(--dim);font-size:10px">⧉</span>':''}</td><td><b>${(h.pmax||0).toFixed(4)}</b></td><td>${(f.claim_bar||0).toFixed(4)}</td>${pvs}<td class="${cls}">${st}</td></tr>`);
         });
       });
       $('survbest').innerHTML=bestSeed!=null
