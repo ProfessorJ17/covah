@@ -598,10 +598,12 @@ async function renderMine(){
 function lp1Toggle(){const p=$('lp1panel');p.style.display=p.style.display==='none'?'block':'none';lp1Render();}
 function lp1Render(){
   const p=$('lp1panel'); if(!p||p.style.display==='none')return;
-  const reg={lp:{},en:{}};
+  const reg={s:{},n:{},q:{},e:{}};
   (window.LP1_MATCHES||[]).forEach(m=>{
-    (m.lp||[]).forEach(w=>{const r=reg.lp[w]=reg.lp[w]||{n:0,ex:[]};r.n++;if(r.ex.length<4)r.ex.push(m.seed);});
-    (m.en||[]).forEach(w=>{const r=reg.en[w]=reg.en[w]||{n:0,ex:[]};r.n++;if(r.ex.length<4)r.ex.push(m.seed);});
+    (m.s||[]).forEach(w=>{const r=reg.s[w]=reg.s[w]||{n:0,ex:[]};r.n++;if(r.ex.length<4)r.ex.push(m.seed);});
+    (m.n||[]).forEach(w=>{const r=reg.n[w]=reg.n[w]||{n:0,ex:[]};r.n++;if(r.ex.length<4)r.ex.push(m.seed);});
+    (m.q||[]).forEach(w=>{const r=reg.q[w]=reg.q[w]||{n:0,ex:[]};r.n++;if(r.ex.length<4)r.ex.push(m.seed);});
+    (m.e||[]).forEach(w=>{const r=reg.e[w]=reg.e[w]||{n:0,ex:[]};r.n++;if(r.ex.length<4)r.ex.push(m.seed);});
   });
   const sec=(title,obj,color)=>{
     const ks=Object.keys(obj).sort((a,b)=>obj[b].n-obj[a].n||b.length-a.length);
@@ -611,9 +613,11 @@ function lp1Render(){
   };
   const nMatch=(window.LP1_MATCHES||[]).length;
   if(!nMatch){p.innerHTML='<span class="muted">no vocabulary hits in current previews</span>';return;}
-  p.innerHTML=`<div class="muted" style="margin-bottom:6px">${nMatch} previews with hits · substring matches on unsegmented text — measured noise floor: LP1 ≈0–1, EN ≈1–3 per preview</div>`
-    +sec('attested Liber Primus words',reg.lp,'var(--acc)')
-    +sec('English words NOT in LP1 (candidate keywords)',reg.en,'#7ec8e3');
+  p.innerHTML=`<div class="muted" style="margin-bottom:6px">${nMatch} previews with hits · substring matches on unsegmented text — measured noise floor ≈0–3 per class</div>`
+    +sec('LP1 surface — true-decode &amp; quirk forms (⧉)',reg.s,'var(--acc)')
+    +sec('LP1 normalized-only — standard spellings (⌘)',reg.n,'#c9a0ff')
+    +sec('quirk-key words — dict-method dialect layer (≈)',reg.q,'#e0b060')
+    +sec('English NOT in LP1 — candidate keywords (✦)',reg.e,'#7ec8e3');
 }
 async function tick(){
   if(!SRV){$('conn').textContent='set coordinator URL above';return;}
@@ -637,17 +641,21 @@ async function tick(){
       const srows=[]; let bestP=0, bestSeed=null, bestLane=null;
       const seenSeeds=new Set();
       window.LP1_MATCHES=[];
-      // attested Liber Primus surface vocabulary (raw true-decode tokens +
-      // normalized forms + quirk keys) for preview substring tagging —
-      // previews are unsegmented streams, so matches are substring hits
-      window.LP1_WORDS=window.LP1_WORDS||(()=>{const s=new Set();
+      // 4-class vocabulary tagging on unsegmented previews:
+      //   surf = attested true-decode surface forms (incl. quirk keys)
+      //   norm = normalized-only forms (standard spellings, not raw tokens)
+      //   qk   = QUIRK_FIX dict keys specifically (dialect layer)
+      //   en   = register-matched English NOT attested in LP1
+      window.LPV=window.LPV||(()=>{const surf=new Set(),norm=new Set();
         SOLVED_PAGES.forEach(p=>{
-          p.text.split(/[^A-Za-z]+/).forEach(w=>{if(w.length>=4&&w.length<=15)s.add(w.toUpperCase())});
-          normText(p.text).split(/[^A-Za-z]+/).forEach(w=>{if(w.length>=4&&w.length<=15)s.add(w.toUpperCase())});
+          p.text.split(/[^A-Za-z]+/).forEach(w=>{const u=w.toUpperCase();if(u.length>=4&&u.length<=15)surf.add(u)});
+          normText(p.text).split(/[^A-Za-z]+/).forEach(w=>{const u=w.toUpperCase();if(u.length>=4&&u.length<=15)norm.add(u)});
         });
-        Object.keys(QUIRK_FIX).forEach(w=>{if(w.length>=4)s.add(w)});
-        return s;})();
-      window.EN_SET=window.EN_SET||new Set(EN_WORDS);
+        Object.keys(QUIRK_FIX).forEach(w=>{if(w.length>=4)surf.add(w)});
+        norm.forEach(w=>{if(surf.has(w))norm.delete(w)});
+        const qk=new Set(Object.keys(QUIRK_FIX).filter(w=>w.length>=4));
+        return {surf,norm,qk};})();
+      window.EN_ONLY=window.EN_ONLY||EN_WORDS.filter(w=>!window.LPV.surf.has(w)&&!window.LPV.norm.has(w));
       surv.forEach(r=>{
         const f=r.flagged||{};
         (f.hits||[]).forEach(h=>{
@@ -665,12 +673,15 @@ async function tick(){
           }
           const why=v&&v.reason?` title="${esc(v.reason)}"`:'';
           const pv=esc((v&&v.translit_head)||'');
-          let lp1n=0,enN=0; const lp1w=[],enw=[];
-          if(v&&v.translit_head){const th=v.translit_head.toUpperCase();
-            window.LP1_WORDS.forEach(w=>{if(th.includes(w)){lp1n++;lp1w.push(w);}});
-            EN_WORDS.forEach(w=>{if(!window.LP1_WORDS.has(w)&&th.includes(w)){enN++;enw.push(w);}});}
-          if(lp1w.length||enw.length)window.LP1_MATCHES.push({seed:h.seed,lane:r.lane||f.lane,pmax:h.pmax||0,lp:lp1w,en:enw});
-          const pvs=pv?`<td class="muted" style="font-family:monospace;font-size:11px;max-width:300px;white-space:normal;word-break:break-all" title="${pv}">${pv.slice(0,90)}${lp1n?` <span style="color:var(--acc);font-size:10px" title="${lp1n} attested Liber Primus word(s) found as substrings in this unsegmented preview — ${lp1n>=3?'notable':'near noise floor'}">${lp1n}⧉LP1</span>`:''}${enN?` <span style="color:#7ec8e3;font-size:10px" title="${enN} English word(s) NOT attested in LP1 — candidate keywords">${enN}✦EN</span>`:''}</td>`:'<td class="muted">–</td>';
+          let sN=0,nN=0,qN=0,eN=0; const sw=[],nw=[],qw=[],ew=[];
+          if(v&&v.translit_head){const th=v.translit_head.toUpperCase(),V=window.LPV;
+            V.surf.forEach(w=>{if(th.includes(w)){sN++;sw.push(w)}});
+            V.norm.forEach(w=>{if(th.includes(w)){nN++;nw.push(w)}});
+            V.qk.forEach(w=>{if(th.includes(w)){qN++;qw.push(w)}});
+            window.EN_ONLY.forEach(w=>{if(th.includes(w)){eN++;ew.push(w)}});}
+          if(sw.length||nw.length||qw.length||ew.length)window.LP1_MATCHES.push({seed:h.seed,lane:r.lane||f.lane,pmax:h.pmax||0,s:sw,n:nw,q:qw,e:ew});
+          const badges=(sN?` <span style="color:var(--acc);font-size:10px" title="${sN} attested LP1 surface/quirk-form word(s) as substrings">⧉${sN}</span>`:'')+(nN?` <span style="color:#c9a0ff;font-size:10px" title="${nN} normalized-only LP1 word(s) (standard spellings not in raw decode)">⌘${nN}</span>`:'')+(qN?` <span style="color:#e0b060;font-size:10px" title="${qN} quirk-key word(s) — dialect layer (dict-method recoveries)">≈${qN}</span>`:'')+(eN?` <span style="color:#7ec8e3;font-size:10px" title="${eN} English word(s) NOT attested in LP1 — candidate keywords">✦${eN}</span>`:'');
+          const pvs=pv?`<td class="muted" style="font-family:monospace;font-size:11px;max-width:300px;white-space:normal;word-break:break-all" title="${pv}">${pv.slice(0,90)}${badges}</td>`:'<td class="muted">–</td>';
           srows.push(`<tr${why}><td>${tstr(r.t)}</td><td>${esc(r.chunk)}</td><td>${esc(r.lane||f.lane||'–')}</td><td>${esc(r.worker||'–')}</td><td><code>${esc(h.seed)}</code>${isAlias?' <span title="same seed under another lane — projection alias, not independent" style="color:var(--dim);font-size:10px">⧉</span>':''}</td><td><b>${(h.pmax||0).toFixed(4)}</b></td><td>${(f.claim_bar||0).toFixed(4)}</td>${pvs}<td class="${cls}">${st}</td></tr>`);
         });
       });
