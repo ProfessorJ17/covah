@@ -150,6 +150,8 @@
   <div id="survbest" class="muted" style="margin:0 0 8px"></div>
   <table id="surv"><tr><th>time</th><th>chunk</th><th>lane</th><th>worker</th><th>seed</th><th>pmax</th><th>claim bar</th><th>decoded preview</th><th>status</th></tr></table>
   <div id="survpager" class="muted" style="margin-top:8px"></div>
+  <div style="margin-top:8px"><button id="lp1btn" onclick="lp1Toggle()" style="font-size:12px;padding:4px 10px">⧉ LP1 word hits</button></div>
+  <div id="lp1panel" style="display:none;margin-top:8px;max-height:320px;overflow:auto"></div>
 </div>
 
 <div class="cards">
@@ -591,6 +593,19 @@ async function renderMine(){
   }
 }
 
+function lp1Toggle(){const p=$('lp1panel');p.style.display=p.style.display==='none'?'block':'none';lp1Render();}
+function lp1Render(){
+  const p=$('lp1panel'); if(!p||p.style.display==='none')return;
+  const reg={};
+  (window.LP1_MATCHES||[]).forEach(m=>m.words.forEach(w=>{
+    (reg[w]=reg[w]||{n:0,ex:[]}); reg[w].n++;
+    if(reg[w].ex.length<4)reg[w].ex.push(m.seed);
+  }));
+  const ks=Object.keys(reg).sort((a,b)=>reg[b].n-reg[a].n||b.length-a.length);
+  if(!ks.length){p.innerHTML='<span class="muted">no attested LP1 vocabulary in current previews</span>';return;}
+  p.innerHTML='<div class="muted" style="margin-bottom:6px">'+ks.length+' distinct LP1 words across '+(window.LP1_MATCHES||[]).length+' previews (substring matches on unsegmented text — noise floor ≈0–1)</div>'+
+    ks.map(w=>`<div style="font-size:12px;margin:2px 0"><code style="color:var(--acc)">${w}</code> <span class="muted">×${reg[w].n}</span> <span class="muted">seeds: ${reg[w].ex.map(s=>'<code>'+s+'</code>').join(' ')}</span></div>`).join('');
+}
 async function tick(){
   if(!SRV){$('conn').textContent='set coordinator URL above';return;}
   try{
@@ -612,6 +627,7 @@ async function tick(){
       $('survpanel').style.display='block';
       const srows=[]; let bestP=0, bestSeed=null, bestLane=null;
       const seenSeeds=new Set();
+      window.LP1_MATCHES=[];
       // attested Liber Primus surface vocabulary (raw true-decode tokens +
       // normalized forms + quirk keys) for preview substring tagging —
       // previews are unsegmented streams, so matches are substring hits
@@ -639,9 +655,10 @@ async function tick(){
           }
           const why=v&&v.reason?` title="${esc(v.reason)}"`:'';
           const pv=esc((v&&v.translit_head)||'');
-          let lp1n=0;
+          let lp1n=0; const lp1w=[];
           if(v&&v.translit_head){const th=v.translit_head.toUpperCase();
-            window.LP1_WORDS.forEach(w=>{if(th.includes(w))lp1n++;});}
+            window.LP1_WORDS.forEach(w=>{if(th.includes(w)){lp1n++;lp1w.push(w);}});}
+          if(lp1w.length)window.LP1_MATCHES.push({seed:h.seed,lane:r.lane||f.lane,pmax:h.pmax||0,words:lp1w});
           const pvs=pv?`<td class="muted" style="font-family:monospace;font-size:11px;max-width:300px;white-space:normal;word-break:break-all" title="${pv}">${pv.slice(0,90)}${lp1n?` <span style="color:var(--acc);font-size:10px" title="${lp1n} attested Liber Primus word(s) found as substrings in this unsegmented preview — ${lp1n>=3?'notable':'near noise floor'}">${lp1n}⧉LP1</span>`:''}</td>`:'<td class="muted">–</td>';
           srows.push(`<tr${why}><td>${tstr(r.t)}</td><td>${esc(r.chunk)}</td><td>${esc(r.lane||f.lane||'–')}</td><td>${esc(r.worker||'–')}</td><td><code>${esc(h.seed)}</code>${isAlias?' <span title="same seed under another lane — projection alias, not independent" style="color:var(--dim);font-size:10px">⧉</span>':''}</td><td><b>${(h.pmax||0).toFixed(4)}</b></td><td>${(f.claim_bar||0).toFixed(4)}</td>${pvs}<td class="${cls}">${st}</td></tr>`);
         });
@@ -663,6 +680,7 @@ async function tick(){
       if(svpv)svpv.onclick=e=>{e.preventDefault();window.SURV_PAGE=Math.max(0,window.SURV_PAGE-1);tick();};
       if(svnx)svnx.onclick=e=>{e.preventDefault();window.SURV_PAGE=Math.min(np-1,window.SURV_PAGE+1);tick();};
       if(svla)svla.onclick=e=>{e.preventDefault();window.SURV_PAGE=np-1;tick();};
+      lp1Render();
     }else {$('survpanel').style.display='none';$('survbest').textContent='';}
     const laneEs=Object.entries(s.lanes).sort((a,b)=>(b[1].pct||0)-(a[1].pct||0));
     const activeL=laneEs.filter(([,l])=>(l.pct||0)<100);
