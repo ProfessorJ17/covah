@@ -612,6 +612,16 @@ async function tick(){
       $('survpanel').style.display='block';
       const srows=[]; let bestP=0, bestSeed=null, bestLane=null;
       const seenSeeds=new Set();
+      // attested Liber Primus surface vocabulary (raw true-decode tokens +
+      // normalized forms + quirk keys) for preview substring tagging —
+      // previews are unsegmented streams, so matches are substring hits
+      window.LP1_WORDS=window.LP1_WORDS||(()=>{const s=new Set();
+        SOLVED_PAGES.forEach(p=>{
+          p.text.split(/[^A-Za-z]+/).forEach(w=>{if(w.length>=4&&w.length<=15)s.add(w.toUpperCase())});
+          normText(p.text).split(/[^A-Za-z]+/).forEach(w=>{if(w.length>=4&&w.length<=15)s.add(w.toUpperCase())});
+        });
+        Object.keys(QUIRK_FIX).forEach(w=>{if(w.length>=4)s.add(w)});
+        return s;})();
       surv.forEach(r=>{
         const f=r.flagged||{};
         (f.hits||[]).forEach(h=>{
@@ -629,7 +639,10 @@ async function tick(){
           }
           const why=v&&v.reason?` title="${esc(v.reason)}"`:'';
           const pv=esc((v&&v.translit_head)||'');
-          const pvs=pv?`<td class="muted" style="font-family:monospace;font-size:11px;max-width:300px;white-space:normal;word-break:break-all" title="${pv}">${pv.slice(0,90)}</td>`:'<td class="muted">–</td>';
+          let lp1n=0;
+          if(v&&v.translit_head){const th=v.translit_head.toUpperCase();
+            window.LP1_WORDS.forEach(w=>{if(th.includes(w))lp1n++;});}
+          const pvs=pv?`<td class="muted" style="font-family:monospace;font-size:11px;max-width:300px;white-space:normal;word-break:break-all" title="${pv}">${pv.slice(0,90)}${lp1n?` <span style="color:var(--acc);font-size:10px" title="${lp1n} attested Liber Primus word(s) found as substrings in this unsegmented preview — ${lp1n>=3?'notable':'near noise floor'}">${lp1n}⧉LP1</span>`:''}</td>`:'<td class="muted">–</td>';
           srows.push(`<tr${why}><td>${tstr(r.t)}</td><td>${esc(r.chunk)}</td><td>${esc(r.lane||f.lane||'–')}</td><td>${esc(r.worker||'–')}</td><td><code>${esc(h.seed)}</code>${isAlias?' <span title="same seed under another lane — projection alias, not independent" style="color:var(--dim);font-size:10px">⧉</span>':''}</td><td><b>${(h.pmax||0).toFixed(4)}</b></td><td>${(f.claim_bar||0).toFixed(4)}</td>${pvs}<td class="${cls}">${st}</td></tr>`);
         });
       });
