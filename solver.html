@@ -165,6 +165,7 @@
 <div class="panel"><h2>solved pages — searchable archive</h2>
   <div class="spbar">
     <input id="spq" placeholder="search plaintext — e.g. DIVINITY, CIRCV, INSTAR, TRVTH…" oninput="spRender()">
+    <button id="spmode" onclick="spToggleMode()" title="toggle true decode vs normalized English">true decode</button>
     <span class="spcount" id="spcount"></span>
   </div>
   <div class="spgrid" id="spgrid"></div>
@@ -439,13 +440,48 @@ const SOLVED_PAGES = [
   "text": "PARABLE LICE THE INSTAR TUNNELNG TO THE SURFACE WE MUST SHED OUR OWN CIRCUMFERENCES FIND THE DIUINITY WITHIN AND EMERGE"
  }
 ];
-const SP_PER=6; let SP_PAGE=0, SP_Q='';
+const SP_PER=6; let SP_PAGE=0, SP_Q='', SP_NORM=false;
+// quirk -> standard-English map (authorial dialect: silent-K, U/V drift,
+// -IAN/-ION, vowel drops). Best-effort; unmapped tokens pass through.
+const QUIRK_FIX={
+ WARNNG:'WARNING',BELIEUE:'BELIEVE',NOTHNG:'NOTHING',BOOC:'BOOK',CNOW:'KNOW',
+ CNOWLEDGE:'KNOWLEDGE',THNGS:'THINGS',SUFFERNG:'SUFFERING',ILLUSIANS:'ILLUSIONS',
+ DISCOUER:'DISCOVER',OURSELUES:'OURSELVES',ARRIUE:'ARRIVE',LICE:'LIKE',
+ GONG:'GOING',WIDSOM:'WISDOM',BENG:'BEING',LIUES:'LIVES',INSTRUCTIAN:'INSTRUCTION',
+ FUNCTIAN:'FUNCTION',UOID:'VOID',THINC:'THINK',ANYTHNG:'ANYTHING',
+ CONSCIAUSNESS:'CONSCIOUSNESS',INHABITNG:'INHABITING',GETTNG:'GETTING',
+ DIUINITY:'DIVINITY',CONSUMPTIAN:'CONSUMPTION',BEHAUIARS:'BEHAVIORS',
+ CONSUMNG:'CONSUMING',BELEIUE:'BELIEVE',FOLLOWNG:'FOLLOWING',DECEPTIAN:'DECEPTION',
+ PRESERUATIAN:'PRESERVATION',PRESERUE:'PRESERVE',WEAC:'WEAK',PRESERUNG:'PRESERVING',
+ NEUER:'NEVER',LUCC:'LUCK',HAUE:'HAVE',DURNG:'DURING',UOICE:'VOICE',
+ EUERY:'EVERY',SEEC:'SEEK',TUNNELNG:'TUNNELING',COAN:'KOAN',ASCED:'ASKED',
+ ENLIGHTENED:'ENLIGHTENED'
+};
+function normWord(w){
+  if(QUIRK_FIX[w])return QUIRK_FIX[w];
+  if(w.length>4&&w.endsWith('IAN'))return w.slice(0,-3)+'ION';
+  if(w.length>4&&w.endsWith('UE'))return w.slice(0,-2)+'VE';
+  return w;
+}
+function normText(t){
+  return t.split(/(\s+)/).map(seg=>/^\s*$/.test(seg)?seg:
+    seg.split(/([^A-Za-z0-9\-]+)/).map(w=>/^[A-Za-z]+$/.test(w)?normWord(w.toUpperCase()):w).join('')
+  ).join('');
+}
+function spText(p){return SP_NORM?normText(p.text):p.text;}
+function spToggleMode(){
+  SP_NORM=!SP_NORM;
+  const b=$('spmode');
+  b.textContent=SP_NORM?'normalized':'true decode';
+  b.style.opacity=SP_NORM?'0.55':'1';
+  spRender();
+}
 function spFiltered(){
   const q=SP_Q.trim().toUpperCase();
   if(!q)return SOLVED_PAGES.map((p,i)=>({p,i}));
   const out=[];
   SOLVED_PAGES.forEach((p,i)=>{
-    if((p.name+' '+p.method+' '+p.text).toUpperCase().includes(q))out.push({p,i});
+    if((p.name+' '+p.method+' '+spText(p)).toUpperCase().includes(q))out.push({p,i});
   });
   return out;
 }
@@ -463,14 +499,15 @@ function spRender(){
 function drawSp(){
   const f=spFiltered(), np=Math.max(1,Math.ceil(f.length/SP_PER));
   if(SP_PAGE>=np)SP_PAGE=np-1;
-  $('spcount').textContent=f.length+' page'+(f.length===1?'':'s')+(SP_Q?' matching "'+SP_Q+'"':'')+' · '+SOLVED_PAGES.reduce((s,p)=>s+p.text.split(/\s+/).filter(Boolean).length,0)+' words total';
+  $('spcount').textContent=f.length+' page'+(f.length===1?'':'s')+(SP_Q?' matching "'+SP_Q+'"':'')+' · '+SOLVED_PAGES.reduce((s,p)=>s+spText(p).split(/\s+/).filter(Boolean).length,0)+' words total'+(SP_NORM?' (normalized)':' (true decode)');
   const pg=f.slice(SP_PAGE*SP_PER,SP_PAGE*SP_PER+SP_PER);
   $('spgrid').innerHTML=pg.map(({p,i})=>{
-    const words=p.text.split(/\s+/).filter(Boolean).length;
+    const txt=spText(p);
+    const words=txt.split(/\s+/).filter(Boolean).length;
     return `<div class="spcard"><div class="t">${esc(p.name)}</div>
       <div class="m">${esc(p.method)}</div>
-      <div class="sptext">${hl(p.text,SP_Q.trim())}</div>
-      <div class="spmeta">${words} words · ${p.text.length} chars · solved page #${i+1}/${SOLVED_PAGES.length}</div></div>`;
+      <div class="sptext">${hl(txt,SP_Q.trim())}</div>
+      <div class="spmeta">${words} words · ${txt.length} chars · solved page #${i+1}/${SOLVED_PAGES.length}</div></div>`;
   }).join('')||'<div class="muted">no matches</div>';
   $('sppager').innerHTML=np>1
     ?`<a href="#" id="spfirst">« first</a> <a href="#" id="spprev">← prev</a> page ${SP_PAGE+1}/${np} <a href="#" id="spnext">next →</a> <a href="#" id="splast">last »</a>`
