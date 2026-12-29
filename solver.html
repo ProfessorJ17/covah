@@ -27,9 +27,10 @@
   .card .v{font-size:22px;color:var(--acc)}
   .card .k{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:1px}
   .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:8px;padding:14px;margin:14px 0}
-  .panel h2{font-size:13px;color:var(--oc,var(--acc));text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px;--oc:var(--acc)}
-  .panel h2::before{content:'☦︎ ';font-weight:normal;color:var(--oc)}
-  .panel h2::after{content:' ☦︎';font-weight:normal;color:var(--oc)}
+  .panel h2{font-size:13px;color:var(--oc,#e0654f);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px;--oc:var(--acc)}
+  .panel h2{--oc:var(--acc)}
+  .panel h2::before{content:var(--pre,'☦︎ ');font-weight:normal;color:var(--oc)}
+  .panel h2::after{content:var(--post,' ☦︎');font-weight:normal;color:var(--oc)}
   .panel h2.o1{--oc:#0AC18E}
   .panel h2.o2{--oc:#ffd479}
   .panel h2.o3{--oc:#c9a0ff}
@@ -109,34 +110,36 @@
   #chatPanel.open{transform:translateX(0)}
   body.chat-open #chatTab{right:340px}
   @media(max-width:400px){body.chat-open #chatTab{right:92vw}}
-  @media(max-width:700px){#chatPanel{width:92vw}}
   #chatHead{display:flex;align-items:center;justify-content:space-between;
     padding:12px 14px;border-bottom:1px solid var(--line)}
   #chatHead .t{color:var(--acc);font-size:13px;letter-spacing:1.5px;text-transform:uppercase}
   #chatHead .x{cursor:pointer;color:var(--dim);font-size:18px;padding:0 4px;border-radius:6px}
   #chatHead .x:hover{color:var(--acc);background:#3a1d18}
-  #chatMsgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
-  .cmsg{font-size:12px;line-height:1.45;word-break:break-word}
-  .cmsg .when{color:var(--dim);font-size:10px;margin-right:6px}
-  .cmsg .who{font-weight:bold;margin-right:6px}
-  .cmsg.me .txt{color:var(--grn)}
-  #chatNote{padding:10px;color:var(--dim);font-size:12px;text-align:center}
-  #chatIn{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
-  #chatIn input{flex:1;min-width:0;font-size:12px;padding:6px 8px}
-  #chatIn button{padding:6px 12px;font-size:12px}
+  #chatMsgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+  .cmsg{background:#0e1219;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12.5px;line-height:1.45;word-break:break-word}
+  .cmsg.me{border-color:#6e3530;background:rgba(224,101,79,.10)}
+  .cmsg .who{font-weight:bold;font-size:11.5px;margin-right:6px}
+  .cmsg .when{color:var(--dim);font-size:10px;float:right}
+  .cmsg .txt{white-space:pre-wrap}
+  #chatIn{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+  #chatIn input{flex:1;min-width:0}
+  #chatIn button{white-space:nowrap}
+  #chatNote{padding:10px 14px;color:var(--dim);font-size:12px;border-top:1px solid var(--line)}
+  @media(max-width:700px){#chatPanel{width:92vw}}
 </style>
 </head>
 <body>
-<h1>☦︎ LIBER PRIMUS SWARM ☦︎ <small>2³² Py2.7-MT seed sweep · panel-R36 · grind27</small></h1>
+<h1>𓆦 LIBER PRIMUS SWARM 𓆦 <small>⚛ 2³² Py2.7-MT seed sweep · panel-R36 · grind27 · 𝜑</small></h1>
 
 <div class="bar">
   <input id="srv" placeholder="coordinator URL e.g. https://xxx.trycloudflare.com" size="52">
   <button onclick="setSrv()">Connect</button>
   <button id="runeTgl" data-norune onclick="runeTgl()" title="toggle runic text">runes: ON</button>
+  <span class="muted" id="brand2" style="letter-spacing:3px;font-weight:bold">𝜑 CICADA 3301 𝜑</span>
   <span class="muted" id="conn">not connected</span>
 </div>
 
-<div class="hit" id="hitbar">⚠ FLAGGED SURVIVOR(S) — see below</div>
+<div id="hitbar" style="display:none;background:#14181f;border:1px solid #2a3340;color:var(--dim);padding:8px 12px;border-radius:8px;margin:10px 0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">· swarm chat ·</div>
 
 <div class="panel" id="survpanel" style="display:none;margin-bottom:14px">
   <h2>⚠ flagged survivors — pending adjudication</h2>
@@ -196,6 +199,8 @@
 <tr><td style="padding:4px 8px"><b>5 · GF(29) algebraic recurrences</b></td><td style="padding:4px 8px">Native-only (engine v5): keystreams from GF(29) recurrences — affine, quadratic, order-2, 2×2 matrix, power maps — the "Rule A"-style algebraic family</td><td style="padding:4px 8px" id="ph5">queued — native Windows workers only</td></tr>
 <tr><td style="padding:4px 8px"><b>6 · Hill cipher</b></td><td style="padding:4px 8px">Native-only (engine v5): Hill block cipher over GF(29), m=2/3, affine and non-affine — polygraphic substitution, the classic fractionation-era cipher</td><td style="padding:4px 8px" id="ph6">queued — native Windows workers only</td></tr>
 <tr><td style="padding:4px 8px"><b>7 · cipher-feedback</b></td><td style="padding:4px 8px">Native-only (engine v6): feedback ciphers <code>C<sub>i</sub> = P<sub>i</sub> + K<sub>i</sub> + a·C<sub>i-1</sub> + b</code> and multiplicative <code>K<sub>i</sub>·m<sub>i</sub></code> variants — the family that mechanically produces the observed adjacent-doublet suppression</td><td style="padding:4px 8px" id="ph7">queued — native Windows workers only</td></tr>
+<tr><td style="padding:4px 8px"><b>8 · E56w echo-gated</b></td><td style="padding:4px 8px">Native-only (engine v7, spec: <code>E56W-LANE-SPEC.md</code>): the only generative model surviving ALL measured fingerprints — conditional key-skip repair + gated lag-5/lag-6 plaintext echoes + filler wrapped around any keystream lane. C positive control PASSED (e56w=1 acc 1.000; e56w=2 acc_real 0.991, 11/12 fillers). 11 probe lanes × 2²² seeds queued in <code>extra_lanes8.json</code> (random29/grb5/shuffle29/php gens, offsets 0-2, nullp −10, cand_bar 17.0 — pmax can't discriminate e56w decodes so survivors go to the Python adjudicator + prime oracle).</td><td style="padding:4px 8px" id="ph8">queued — engine v7 live</td></tr>
+<tr><td style="padding:4px 8px"><b>8w · L4d window offsets</b></td><td style="padding:4px 8px">Local pilot (engine v8, <code>--emit-vec</code> window engines): same E56w/exact+shuffle lanes re-anchored at unsolved-stream positions 2740 / 3611 / 4389 — the certified doublet-gap non-stationarity window around 32.jpg — to test whether the anomaly hides a boundary-reset regime pos-0 screens can't see</td><td style="padding:4px 8px" id="ph8w">local pilot — not on coordinator</td></tr>
 <tr><td style="padding:4px 8px"><b>∗ · structural cryptanalysis</b></td><td style="padding:4px 8px">Parallel track (not a queue phase): fingerprint-matched cipher families, external running-key corpora already converted to rune-index streams (Mabinogion, Liber AL, Self-Reliance, runic poems…), and targeted cribs on the highest-leverage blocks (Block 22 sits right before AN END)</td><td style="padding:4px 8px">armed, gated on phase-2 null</td></tr>
 <tr><td style="padding:4px 8px"><b>∗∗ · the recursive stage</b></td><td style="padding:4px 8px">Only exists on a hit: recovered plaintext defines the next constraint → that becomes the next lane family on this same infrastructure (the AN END "page that hashes to it" mechanic, proven)</td><td style="padding:4px 8px">—</td></tr>
 </table>
@@ -204,8 +209,11 @@
 </details>
 </div>
 
+<div class="panel" style="border-left:4px solid #c0392b"><h2>LP2 status: <span style="color:#c0392b">FROZEN — passive tail only</span></h2>
+<p style="font-size:13px;line-height:1.5;margin:0">Active cryptanalysis is complete: all 6 window lanes null, generative model fully parameterized (<code>repairq_fit.json</code>), provenance triple-verified. The volunteer swarm keeps draining queued PRNG cells passively — every candidate still passes the full adjudication gate (offset-stability ±1/±2 + within-word LL + contraction audit) before it can surface as a survivor. Consolidated report: <code>LP2-FALSIFICATION-REPORT.md</code>.</p></div>
+
 <div class="panel"><h2>research log — what's already been tried locally (don't re-chase)</h2>
-<div class="statline"><span>attack families closed: <b>12</b></span><span>local decryptions scored: <b>~500k+</b></span><span>adjudications: <b>323 · 0 hits</b></span><span>manifest pinned: <b>1,170 sha256</b></span></div>
+<div class="statline"><span>attack families closed: <b>18</b></span><span>local decryptions scored: <b>~500k+</b></span><span>adjudications: <b>624 · 0 hits</b></span><span>manifest pinned: <b>1,170 sha256</b></span><span>window lanes (engine v8): <b>6/6 complete · all null</b></span></div>
 <details><summary class="muted" style="cursor:pointer">click to expand the full falsification ledger</summary>
 <p style="font-size:13px;line-height:1.5">
 <b>How the solved pages (LP1, pages 00–16) actually work</b> — this is the template LP2 is believed to follow:
@@ -231,6 +239,7 @@ lag-IoC 1–64, second-difference statistics inside null envelope. The
 <li><b>Note-stream keystreams</b> — 11 transcriptions × 7 mod-29 key families × fwd/rev × running-key + Rule A: 63,360 decryptions, 0 solves.</li>
 <li><b>Rotor / stepping permutations</b> — 812 affine + 200 PRNG perms, Enigma-style collision-avoidant beams (~12k beams/block), PRNG/LFSR streams, per-word key stepping: ~280k candidates, 0 solves.</li>
 <li><b>F-skip / delimiter-step / autokey / accumulator</b> — 3,704 thematic+dictionary keys × 3 modes × 5 key-step rules + ciphertext-autokey + unseeded accumulator grid: 62,297 decryptions on Block 22, 0 hits; null max −3.80.</li>
+<li><b>Gematria &amp; frequency word-keys</b> — INTUS rune-index/prime period-5 keystream + 4,744 keys: every repeated word from solved-LP + Cicada 2012–14 corpora, all prior password/key lists, MASTER-KEYWORDS, and 944 words harvested from the PGP message plaintexts — as GP-encoded keys (all phases × sub/add/Beaufort + keyed alphabets): best real-block −3.872 vs matched null ceiling ≈ −3.89 — inside noise. Wave-87/88 nulls.</li>
 <li><b>Word-length crib attacks</b> — full word-length signatures of blocks 22/20/18/10 slid across all 69 corpora (~3M positions): within shuffled-null noise. ᛫ boundaries can't be trusted as plaintext words.</li>
 <li><b>Keystream reuse</b> — K=C−P extracted from all 9 verified solved pages: zero keystream shared across blocks; 4/9 solved pages unencrypted (direct/atbash+3).</li>
 <li><b>Image steganography</b> — DCT domain (JSteg/F5/JPHide/OutGuess; F5 sweep 1,218 candidates all noise) + pixel-domain LSB (263 images × ~9,000 bitstreams, 0 valid magics). Closed.</li>
@@ -238,9 +247,25 @@ lag-IoC 1–64, second-difference statistics inside null envelope. The
 <li><b>Swarm near-misses</b> — 323 adjudications, all rejected; bar-clearing seeds were offset-neighborhood noise. pmax deterministic per (seed,lane,offset,reducer).</li>
 <li><b>Structural invariants</b> — Δ² curvature, mod-6 residues, lag-IoC 1–64, Kasiski repeats, boundary-conditioned doublets: all null-consistent after matched controls (Wave 82).</li>
 <li><b>Homophonic / word-length models</b> — Wave 17 digraph-split &amp; homophonic expansions all fail vs U1 edge-null model.</li>
+<li><b>Substitution &amp; mild-homophonic ciphers (per-section)</b> — validated quadgram hillclimb solver (100% accuracy on planted control, nulls calibrated at q≈−7.5): all 14 blocks decode to gibberish. Simple/homophonic substitution family permanently closed.</li>
+<li><b>Frequency-preserving composites</b> — rune histogram entropy = 4.857 bits = exactly uniform: transposition, substitution→transposition, and any freq-preserving layer are mathematically excluded.</li>
+<li><b>Autokey ciphers</b> — ciphertext-autokey decodes c[i]∓c[i−k], k=1–29 both signs, whole-stream and per-block: all null (motived by the lag-5/6 echo laws — echoes are gated-plaintext, not autokey).</li>
+<li><b>GP-prime polyalphabetic keys</b> — 13 key streams (29 GP primes, all primes ≤3301 mod 29, indices, cumulative sums, φ/σ/p+1, digit keys) × both signs × whole+per-block: all null.</li>
+<li><b>Linear recurring keystreams</b> — Berlekamp–Massey on stream and deltas: L = N/2 exactly; no LFSR/LCG-class generator of order &lt;6400.</li>
+<li><b>Gematria-prime channels</b> — word/line/page sums→prime fraction, prime-position extractions, word-prime-products mod 29/31/37/41, sentence-sum watermark on decodes: all null or word-length artifacts.</li>
+<li><b>Key-source texts</b> — Liber AL (23.9k letters, 3 conventions), Old English Rune Poem (the GP alphabet's own source, tiled+stats), RAND Million Digits: all flat.</li>
+<li><b>NIST-family generators</b> — SHAKE-128/256-CTR, SHA3-256/512-CTR, SHA256-CTR, Hash_DRBG-256: 20k seeds each, quadgram screen, all noise. Dual_EC deferred to C port (Python impl was a constant stand-in — see caveat in digest).</li>
+<li><b>Telnet primes anomaly</b> — missing primes #21–200 (73–1223) verified authentic vs Wayback+live recreation; mod-26/29/GP/gap/digital-root decodings all null; OS prime_echo script complete. Documented dead end.</li>
+<li><b>Transcription integrity</b> — master vs krisyotam rune streams diffed rune-by-rune across all 55 unsolved pages: <b>0 differences</b>; the 12,956-rune cipher stream is trustworthy (no hidden fork).</li>
+<li><b>pp49_51 / pages 49–51 payload</b> — 256-byte digit+letter token object canonized (<code>canon_256.bin</code>); AES/ChaCha/RC4/XOR + HMAC batteries all null (Campaign XX). Closed.</li>
+<li><b>Color / border / PGP channels</b> — 32.jpg red ink = 1,133 px single shade family (binary, no multi-bit color); container/chroma/geometry stego null (cicada-ioc §26); all 3 PGP-signed messages carry timestamp-only subpackets. Closed.</li>
+<li><b>E56w echo-gate homogeneity</b> — ciphertext-side per-page estimator (<code>e56w_param_fit.py</code>, mechanism_lane-validated): lag-5/lag-6 echo rates uniform book-wide (0 pages |z|&gt;3). BUT within-word repeat suppression (D_in) is ~3× stronger inside the L4d window (segs 10–18: 0.24% vs 0.71%, Fisher p=0.026) — narrows the anomaly to repair-strength/q variation, not echo gating.</li>
+<li><b>Engine v8 window lanes</b> — 120-rune CSCREEN slices at stream 2740/3611/4389 (L4d non-stationarity boundaries): all 6 lanes COMPLETE 2²⁶ seeds each, max pmax 6.05–6.85 &lt; claim_bar 7.634, <b>0 flagged — CLOSED-null</b> (LANE-MANIFEST).</li>
+<li><b>Repair-q piecewise fit (F3 resolution)</b> — generative fit on segs 10–18 (<code>repairq_fit.py</code>, E56w + per-page q): localized repair-q ≈ <b>0.93–0.95</b> (vs 0.81 global) reproduces the D_in suppression at z=−0.10 with <b>zero collateral statistic failures</b> — the L4d anomaly is absorbed by a repair-strength parameter inside the known cipher family. Not a new mechanism, not an external key.</li>
+<li><b>Metapuzzle / sidecar / PGP-instruction cells</b> — 14-block feature battery (first/last rune, lengths, sums → GP-translit, stream-index, scaled lookups): all null. Page-05 symmetric number-set = solved LP1 prose, not a code. All 26 PGP plaintexts = canonical known messages, nothing unmined. Third transcription (runes-in-text-format.txt) = 0-diff vs krisyotam; all 58 JPGs carry only JFIF+ICC markers; 38 sidecars sha256'd.</li>
 </ul>
 <p style="font-size:13px;line-height:1.5"><b>Scorer calibration (verified):</b> known-solved plaintexts score comb −0.78..−1.27 vs U1-fingerprint nulls max −3.96 (0% false-positive, ~1.46 margin). Caveat: heavily edge-nulled real English shows 12.5% false-negative — a true solve with heavy null-padding can score marginal; tri is the robust clause, wordRate is a soft diagnostic only.</p>
-<p style="font-size:13px;line-height:1.5"><b>What's still open:</b> the cipher family itself. Honest frontier = U1-model inversion (generate-then-match), structured-feedback LFSRs tied to LP2 arithmetic, or a construction not yet guessed. All manifests sha256-pinned (1,170 entries) so nothing silently drifts.</p>
+<p style="font-size:13px;line-height:1.5"><b>What's still open:</b> every measurable surface is now verified clean — 6/6 window lanes null, echo params uniform, repair-q absorbs the L4d anomaly inside the E56w family, transcription/image/PGP/archive provenance triple-checked, metapuzzle cells null. Remaining frontier: keyed polyalphabetic with unknown/long key, OTP-class stream from an unidentified pad, or an unreleased/dead-end stage. The ~140h volunteer swarm tail continues passively on the queued PRNG families. All manifests sha256-pinned so nothing silently drifts.</p>
 </details></div>
 
 <div class="panel"><h2>recent chunk reports</h2><table id="feed"><tr><th>time</th><th>chunk</th><th>worker</th><th>lane</th><th>best pmax</th><th>cands</th><th>elapsed</th></tr></table></div>
@@ -259,7 +284,7 @@ lag-IoC 1–64, second-difference statistics inside null envelope. The
 
 <div id="chatTab" title="swarm chat"><span id="chatGlyph">‹</span><span class="badge" id="chatBadge"></span></div>
 <div id="chatPanel">
-  <div id="chatHead"><span class="t">☦︎ swarm chat</span><span class="x" id="chatClose" title="close">›</span></div>
+  <div id="chatHead"><span class="t">ᛪ swarm chat</span><span class="x" id="chatClose" title="close">›</span></div>
   <div id="chatMsgs"></div>
   <div id="chatNote" style="display:none">claim a solver tag above to join the chat</div>
   <div id="chatIn" style="display:none">
@@ -421,7 +446,8 @@ function spFiltered(){
   });
   return out;
 }
-function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function maskEmail(e){if(!e)return'–';const at=e.indexOf('@');if(at<1)return'•'.repeat(Math.min(e.length,6));return e[0]+'•'.repeat(Math.max(1,at-1))+'@'+e.slice(at+1);}
 function hl(text,q){
   const t=esc(text);
   if(!q)return t;
@@ -444,11 +470,13 @@ function drawSp(){
       <div class="spmeta">${words} words · ${p.text.length} chars · solved page #${i+1}/${SOLVED_PAGES.length}</div></div>`;
   }).join('')||'<div class="muted">no matches</div>';
   $('sppager').innerHTML=np>1
-    ?`<a href="#" id="spprev">← prev</a> page ${SP_PAGE+1}/${np} <a href="#" id="spnext">next →</a>`
+    ?`<a href="#" id="spfirst">« first</a> <a href="#" id="spprev">← prev</a> page ${SP_PAGE+1}/${np} <a href="#" id="spnext">next →</a> <a href="#" id="splast">last »</a>`
     :'';
-  const pv=$('spprev'),nx=$('spnext');
+  const pfi=$('spfirst'),pv=$('spprev'),nx=$('spnext'),pla=$('splast');
+  if(pfi)pfi.onclick=e=>{e.preventDefault();SP_PAGE=0;drawSp();};
   if(pv)pv.onclick=e=>{e.preventDefault();SP_PAGE=Math.max(0,SP_PAGE-1);drawSp();};
   if(nx)nx.onclick=e=>{e.preventDefault();SP_PAGE=Math.min(np-1,SP_PAGE+1);drawSp();};
+  if(pla)pla.onclick=e=>{e.preventDefault();SP_PAGE=np-1;drawSp();};
 }
 drawSp();
 
@@ -491,7 +519,7 @@ async function claim(){
     MY={token:r.token,name:r.name,email:r.email};
     localStorage.setItem('lp2id',JSON.stringify(MY));
     $('mycard').textContent='claimed: '+r.name+(r.email?' · '+r.email:'')+' — token saved in this browser. Use the same name+email in the join script on each machine.';
-    $('mycard').style.display='block'; tick();
+    $('mycard').style.display='block'; chatRefresh(); tick();
   }catch(e){$('mycard').textContent='claim failed: '+(e&&e.error||'server unreachable');$('mycard').style.display='block';}
 }
 async function renderMine(){
@@ -502,7 +530,7 @@ async function renderMine(){
     if(m.email!=null)$('idemail').value=m.email||'';
     const s=m.stats||{};
     const rel=window.TOPSEEDS?Math.round(100*(s.seeds||0)/window.TOPSEEDS*10)/10:0;
-    $('mycard').innerHTML=`<b style="color:var(--acc)">${m.name}</b>${m.email?` · ${m.email}`:''} — rank by seeds · chunks <b>${s.chunks||0}</b> · seeds <b>${fmt(s.seeds||0)}</b> (${s.share||0}% of swarm · <b>${rel}%</b> of top solver) · best pmax <b>${s.best_pmax?s.best_pmax.toFixed(3):'–'}</b> · speed <b>${s.rate_s!=null?fmt(s.rate_s)+'/s':'–'}</b> · <span style="color:var(--grn)">● connected</span>${s.online?' · <span style="color:var(--grn)">grinding now</span>':' · worker idle'}<br><span class="muted">first seen ${tstr(m.first_seen)} · resubmit to change email</span>`;
+    $('mycard').innerHTML=`<b style="color:var(--acc)">${esc(m.name)}</b>${m.email?` · ${maskEmail(m.email)}`:''} — rank by seeds · chunks <b>${s.chunks||0}</b> · seeds <b>${fmt(s.seeds||0)}</b> (${s.share||0}% of swarm · <b>${rel}%</b> of top solver) · best pmax <b>${s.best_pmax?s.best_pmax.toFixed(3):'–'}</b> · speed <b>${s.rate_s!=null?fmt(s.rate_s)+'/s':'–'}</b> · <span style="color:var(--grn)">● connected</span>${s.online?' · <span style="color:var(--grn)">grinding now</span>':' · worker idle'}<br><span class="muted">first seen ${tstr(m.first_seen)} · resubmit to change email</span>`;
     $('mycard').style.display='block';
   }catch(e){
     // distinguish a real token rejection (401) from a network blip, and
@@ -539,7 +567,6 @@ async function tick(){
     window.TOPSEEDS=wl.length?Math.max(...wl.map(([n,w])=>w.seeds||0)):0;
     $('c-workers').textContent=wl.filter(([n,w])=>w.online).length+' / '+wl.length+(s.solvers?' · '+s.solvers+' solvers'+(s.solvers_active!=null?' ('+s.solvers_active+' active)':''):'');
     $('c-hits').textContent=s.hits||0;
-    $('hitbar').style.display=s.hits?'block':'none';
     const surv=await jget('/survivors');
     if(surv.length){
       $('survpanel').style.display='block';
@@ -558,14 +585,14 @@ async function tick(){
             else if(v.error){st='adj error';}
             else {st=v.status||v.mode||'adjudicated';}
           }
-          const why=v&&v.reason?` title="${String(v.reason).replace(/"/g,'&quot;')}"`:'';
-          const pv=(v&&v.translit_head)||'';
-          const pvs=pv?`<td class="muted" style="font-family:monospace;font-size:11px;max-width:300px;white-space:normal;word-break:break-all" title="${pv.replace(/"/g,'&quot;')}">${pv.slice(0,90)}</td>`:'<td class="muted">–</td>';
-          srows.push(`<tr${why}><td>${tstr(r.t)}</td><td>${r.chunk}</td><td>${r.lane||f.lane||'–'}</td><td>${r.worker||'–'}</td><td><code>${h.seed}</code></td><td><b>${(h.pmax||0).toFixed(4)}</b></td><td>${(f.claim_bar||0).toFixed(4)}</td>${pvs}<td class="${cls}">${st}</td></tr>`);
+          const why=v&&v.reason?` title="${esc(v.reason)}"`:'';
+          const pv=esc((v&&v.translit_head)||'');
+          const pvs=pv?`<td class="muted" style="font-family:monospace;font-size:11px;max-width:300px;white-space:normal;word-break:break-all" title="${pv}">${pv.slice(0,90)}</td>`:'<td class="muted">–</td>';
+          srows.push(`<tr${why}><td>${tstr(r.t)}</td><td>${esc(r.chunk)}</td><td>${esc(r.lane||f.lane||'–')}</td><td>${esc(r.worker||'–')}</td><td><code>${esc(h.seed)}</code></td><td><b>${(h.pmax||0).toFixed(4)}</b></td><td>${(f.claim_bar||0).toFixed(4)}</td>${pvs}<td class="${cls}">${st}</td></tr>`);
         });
       });
       $('survbest').innerHTML=bestSeed!=null
-        ?`🏆 all-time best near-miss: seed <code>${bestSeed}</code> · pmax <b>${bestP.toFixed(4)}</b> · lane ${bestLane||'–'} — ${srows.length} flagged hits total, sorted by pmax`
+        ?`🏆 all-time best near-miss: seed <code>${esc(bestSeed)}</code> · pmax <b>${bestP.toFixed(4)}</b> · lane ${esc(bestLane||'–')} — ${srows.length} flagged hits total, sorted by pmax`
         :'';
       const PER=10, np=Math.max(1,Math.ceil(srows.length/PER));
       window.SURV_PAGE=window.SURV_PAGE||0;
@@ -574,29 +601,32 @@ async function tick(){
       $('surv').innerHTML='<tr><th>time</th><th>chunk</th><th>lane</th><th>worker</th><th>seed</th><th>pmax</th><th>claim bar</th><th>decoded preview</th><th>status</th></tr>'+
         srows.slice(pg,pg+PER).join('');
       $('survpager').innerHTML=np>1
-        ?`page ${window.SURV_PAGE+1}/${np} · ${srows.length} hits &nbsp; <a href="#" id="svprev" style="color:var(--acc)">← prev</a> &nbsp; <a href="#" id="svnext" style="color:var(--acc)">next →</a>`
+        ?`page ${window.SURV_PAGE+1}/${np} · ${srows.length} hits &nbsp; <a href="#" id="svfirst" style="color:var(--acc)">« first</a> &nbsp; <a href="#" id="svprev" style="color:var(--acc)">← prev</a> &nbsp; <a href="#" id="svnext" style="color:var(--acc)">next →</a> &nbsp; <a href="#" id="svlast" style="color:var(--acc)">last »</a>`
         :`${srows.length} hits`;
-      const svpv=$('svprev'),svnx=$('svnext');
+      const svfi=$('svfirst'),svpv=$('svprev'),svnx=$('svnext'),svla=$('svlast');
+      if(svfi)svfi.onclick=e=>{e.preventDefault();window.SURV_PAGE=0;tick();};
       if(svpv)svpv.onclick=e=>{e.preventDefault();window.SURV_PAGE=Math.max(0,window.SURV_PAGE-1);tick();};
       if(svnx)svnx.onclick=e=>{e.preventDefault();window.SURV_PAGE=Math.min(np-1,window.SURV_PAGE+1);tick();};
+      if(svla)svla.onclick=e=>{e.preventDefault();window.SURV_PAGE=np-1;tick();};
     }else {$('survpanel').style.display='none';$('survbest').textContent='';}
     const laneEs=Object.entries(s.lanes).sort((a,b)=>(b[1].pct||0)-(a[1].pct||0));
     const activeL=laneEs.filter(([,l])=>(l.pct||0)<100);
     const doneL=laneEs.filter(([,l])=>(l.pct||0)>=100);
     $('lanes').innerHTML=
       (activeL.length?activeL.map(([k,l])=>
-      `<div class="lane"><div class="lbl"><span>${k} · ${l.reducer} · ${l.done}/${l.total}</span><span>${l.pct}%</span></div>
+      `<div class="lane"><div class="lbl"><span>${esc(k)} · ${esc(l.reducer)} · ${l.done}/${l.total}</span><span>${l.pct}%</span></div>
        <div class="track"><div class="fill" style="width:${l.pct}%"></div></div></div>`).join('')
       :'<div class="muted" style="margin:6px 0">all lanes complete — queue drained, watching for new work</div>')
       +(doneL.length?`<details class="donedet"><summary>completed scans (${doneL.length})</summary><div class="donelist">`
-        +doneL.map(([k,l])=>`<span class="donechip" title="${l.reducer} · ${l.done}/${l.total}">${k}</span>`).join('')
+        +doneL.map(([k,l])=>`<span class="donechip" title="${esc(l.reducer)} · ${l.done}/${l.total}">${esc(k)}</span>`).join('')
         +'</div></details>':'');
     // phase table — live status per phase group, computed from lane names
-    const PH={ph1:/^(Q\d|S2T|S2D)$/,ph2a:/^(?!CFB)\S*(ex|pr)-o[12]$|^r29-pr-o0$/,ph2b:/^g(8|16|32)-(ex|pr)-o0$/,ph2c:/^WL-/,ph4:/^p[57][a-z]-(ex|pr)$/,ph5:/^GF-/,ph6:/^H[23]-/,ph7:/^CFB/};
+    const PH={ph1:/^(Q\d|S2T|S2D)$/,ph2a:/^(?!CFB)\S*(ex|pr)-o[12]$|^r29-pr-o0$/,ph2b:/^g(8|16|32)-(ex|pr)-o0$/,ph2c:/^WL-/,ph4:/^p[57][a-z]-(ex|pr)$/,ph5:/^GF-/,ph6:/^H[23]-/,ph7:/^CFB/,ph8w:/^w\d{4}-/};
+    const PH_FALLBACK={ph8w:'local pilot — engine v8 window lanes run off-coordinator'};
     for(const id in PH){
       const el=$(id); if(!el)continue;
       const es=Object.entries(s.lanes).filter(([k])=>PH[id].test(k));
-      if(!es.length){el.textContent='queued — auto-loads on drain';el.style.color='var(--dim)';continue;}
+      if(!es.length){el.textContent=PH_FALLBACK[id]||'queued — auto-loads on drain';el.style.color='var(--dim)';continue;}
       const d=es.reduce((a,[,l])=>a+l.done,0),t=es.reduce((a,[,l])=>a+l.total,0);
       const p=t?Math.round(100*d/t):0;
       // per-phase ETA: remaining chunks × 2^24 seeds/chunk ÷ combined rate
@@ -610,7 +640,7 @@ async function tick(){
         let mach=sp.device||[sp.cpu_name|| (sp.cpu?sp.cpu+'c':''),sp.os?sp.os.split(' ')[0]:'',sp.ram||''].filter(Boolean).join(' · ');
         if(sp.device&&sp.ram&&sp.ram!=='wasm')mach+=' · '+sp.ram;
         mach=mach||'–';
-        return `<tr><td>${w.rank}</td><td><b style="color:var(--acc)">${n}</b>${w.token_rejected?` <span title="token rejected — reclaim your tag" style="color:#ff5555;font-weight:bold">⚠ reclaim</span>`:''}</td><td>${w.email||'–'}</td><td class="muted">${mach}</td>
+        return `<tr><td>${w.rank}</td><td><b style="color:var(--acc)">${esc(n)}</b>${w.token_rejected?` <span title="token rejected — reclaim your tag" style="color:#ff5555;font-weight:bold">⚠ reclaim</span>`:''}</td><td>${maskEmail(w.email)}</td><td class="muted">${esc(mach)}</td>
           <td><span class="dot ${w.online?'on':'off'}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${w.online?'var(--grn)':'#F7931A'}"></span> <span style="color:${w.online?'var(--grn)':'#F7931A'}">${w.online?'online':'idle'}</span></td>
           <td>${w.chunks}</td><td>${fmt(w.seeds)}</td><td>${w.rate_s!=null?fmt(w.rate_s)+'/s':'–'}</td><td>${w.share||0}%</td><td><b>${w.rel||0}%</b></td>
           <td>${w.best_pmax?w.best_pmax.toFixed(3):'–'}</td><td>${tstr(w.last_seen)}</td></tr>`;
@@ -618,21 +648,34 @@ async function tick(){
     renderMine();
     const feed=await jget('/feed?n=40');
     $('feed').innerHTML='<tr><th>time</th><th>chunk</th><th>worker</th><th>lane</th><th>best pmax</th><th>cands</th><th>elapsed</th></tr>'+
-      feed.slice().reverse().map(r=>`<tr><td>${tstr(r.t)}</td><td>${r.chunk}</td><td>${r.worker}</td><td>${r.lane}</td><td><b>${(r.best_pmax||0).toFixed(3)}</b></td><td>${r.n_candidates||0}</td><td>${r.elapsed_s||'–'}s</td></tr>`).join('');
-    document.querySelectorAll('.joinbox code').forEach(c=>c.textContent=c.textContent.replaceAll('SERVER_URL',SRV||'<server-url>'));
+      feed.slice().reverse().map(r=>{
+        const fail=r.failed?`<td colspan="3" class="muted" style="color:#ff5555" title="${esc(r.error||'failed')}">FAILED — requeued</td>`:'';
+        return `<tr><td>${tstr(r.t)}</td><td>${esc(r.chunk)}</td><td>${esc(r.worker)}</td><td>${esc(r.lane)}</td>${fail||`<td><b>${(r.best_pmax||0).toFixed(3)}</b></td><td>${r.n_candidates||0}</td><td>${r.elapsed_s||'–'}s</td>`}</tr>`;
+      }).join('');
+    document.querySelectorAll('.joinbox code').forEach(c=>c.textContent=c.textContent.replaceAll('SERVER_URL',SRV||'coordinator URL'));
     runeifyAll();
   }catch(e){$('conn').textContent='connection failed — is the coordinator up?';}
 }
 // ===== Gematria Primus rune-ification — LP-style display layer =====
 // Faithful port of cicada.html translateTextToRunes: greedy digraph match
 // (ING→TH→EO→NG→OE→AE→IA→IO→EA), U/V, C/K, S/Z collapse to shared runes.
-// Q has no GP rune — left as-is. Non-letters pass through untouched.
-// Idempotent: runes are not A-Z so re-runs are no-ops.
-let RUNES_ON=localStorage.getItem('lp2runes')==='1';
+// Q has no GP rune — left as-is. Non-letters (digits, punctuation, emoji)
+// pass through untouched. Idempotent: runes are not A-Z so re-runs are no-ops.
+let RUNE_MODE=parseInt(localStorage.getItem('lp2runes')||'0',10)||0;
+if(RUNE_MODE<0||RUNE_MODE>3)RUNE_MODE=0;
 const GP_RUNES={ING:'ᛝ',TH:'ᚦ',EO:'ᛇ',NG:'ᛝ',OE:'ᛟ',AE:'ᚫ',IA:'ᛡ',IO:'ᛡ',EA:'ᛠ',
 F:'ᚠ',U:'ᚢ',V:'ᚢ',O:'ᚩ',R:'ᚱ',C:'ᚳ',K:'ᚳ',G:'ᚷ',W:'ᚹ',H:'ᚻ',N:'ᚾ',I:'ᛁ',J:'ᛄ',
 P:'ᛈ',X:'ᛉ',S:'ᛋ',Z:'ᛋ',T:'ᛏ',B:'ᛒ',E:'ᛖ',M:'ᛗ',L:'ᛚ',D:'ᛞ',A:'ᚪ',Y:'ᚣ'};
 const GP_KEYS=Object.keys(GP_RUNES).sort((a,b)=>b.length-a.length);
+// GP-29 rune index order (matches cicada.html orderedRunesForShift)
+const GP_RUNE_ORDER=['ᚠ','ᚢ','ᚦ','ᚩ','ᚱ','ᚳ','ᚷ','ᚹ','ᚻ','ᚾ','ᛁ','ᛄ','ᛇ','ᛈ','ᛉ','ᛋ','ᛏ','ᛒ','ᛖ','ᛗ','ᛚ','ᛝ','ᛟ','ᛞ','ᚪ','ᚫ','ᚣ','ᛡ','ᛠ'];
+const GP_RUNE_IDX={};GP_RUNE_ORDER.forEach((r,i)=>GP_RUNE_IDX[r]=i);
+// rune modes = the solved-page letter methods applied in GP-29 index space:
+//   1 direct transliteration (pp05/10-13/16/57)
+//   2 atbash — reversed Gematria (pp01, index -> 28-i)
+//   3 atbash + shift 3 — "reversed Gematria" (pp06-09, index -> (31-i)%29)
+const RUNE_MODES=['OFF','1·direct','2·atbash','3·atbash+3'];
+const RUNE_MODE_FN=[null,i=>i,i=>28-i,i=>(31-i)%29];
 function toRunes(s){
   const u=String(s).toUpperCase(); let out='',i=0;
   while(i<u.length){
@@ -641,12 +684,19 @@ function toRunes(s){
     if(hit){out+=GP_RUNES[hit];i+=hit.length;}
     else{out+=u[i];i++;}
   }
+  if(RUNE_MODE>1){
+    const fn=RUNE_MODE_FN[RUNE_MODE];
+    out=out.split('').map(ch=>{
+      const ix=GP_RUNE_IDX[ch];
+      return ix==null?ch:GP_RUNE_ORDER[fn(ix)];
+    }).join('');
+  }
   return out;
 }
 // walk every visible text node; skip functional elements (code/pre/input)
-const RUNE_SKIP='script,style,code,pre,input,textarea,select,option,[data-norune],#chatText';
+const RUNE_SKIP='script,style,code,pre,input,textarea,[data-norune],#chatText';
 function runeifyAll(){
-  if(!RUNES_ON)return;
+  if(!RUNE_MODE)return;
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   const nodes=[];let n;
   while(n=w.nextNode()){
@@ -656,26 +706,35 @@ function runeifyAll(){
   }
   for(const t of nodes){if(t._lpOrig===undefined)t._lpOrig=t.nodeValue;t.nodeValue=toRunes(t.nodeValue);}
 }
+// restore every node we rune-ified back to its Latin original, then stop converting
 function runesOff(){
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   let n;
   while(n=w.nextNode()){if(n._lpOrig!==undefined){n.nodeValue=n._lpOrig;delete n._lpOrig;}}
 }
 function runeTgl(){
-  RUNES_ON=!RUNES_ON;
-  try{localStorage.setItem('lp2runes',RUNES_ON?'1':'0');}catch(e){}
-  if(!RUNES_ON)runesOff();else runeifyAll();
-  $('runeTgl').textContent='runes: '+(RUNES_ON?'ON':'OFF');
-  $('runeTgl').title='toggle runic text (currently '+(RUNES_ON?'ON':'OFF')+')';
+  runesOff();                    // restore Latin originals before re-mode
+  RUNE_MODE=(RUNE_MODE+1)%4;     // OFF -> 1 direct -> 2 atbash -> 3 atbash+3 -> OFF
+  try{localStorage.setItem('lp2runes',String(RUNE_MODE));}catch(e){}
+  if(RUNE_MODE)runeifyAll();
+  $('runeTgl').textContent='runes: '+RUNE_MODES[RUNE_MODE];
+  $('runeTgl').title='rune mode: 1=direct transliteration, 2=atbash (p01), 3=atbash+shift3 (p06-09) — click to cycle';
 }
-// rotating ☦ ornament colors on panel headings
+// rotating two-tone ornaments on panel headings — glyph cycles through the
+// LP motif set (☦ cross, 𓆦 wings, ✦ star, 𝜑 phi, ⚛ atom, ᛪ rune)
 (function(){
-  document.querySelectorAll('.panel h2').forEach((h,i)=>h.classList.add('o'+(i%9)));
+  const GLYPHS=['☦︎','𓆦','✦','𝜑','⚛','ᛪ'];
+  const hs=document.querySelectorAll('.panel h2');
+  hs.forEach((h,i)=>{
+    h.classList.add('o'+(i%9));
+    h.style.setProperty('--pre',`"${GLYPHS[i%GLYPHS.length]} "`);
+    h.style.setProperty('--post',` ${GLYPHS[(i*2+1)%GLYPHS.length]}"`);
+  });
 })();
 
 // ===== swarm chat (right-side collapsible panel) =====
 let CHAT_OPEN=localStorage.getItem('lp2chat')==='1';
-let CHAT_POLL=null, CHAT_ERR=false;
+let CHAT_SEEN=0, CHAT_POLL=null, CHAT_ERR=false;
 const CHAT_COLORS=['var(--acc)','var(--grn)','var(--gold)','var(--pur)','var(--amb)'];
 function chatColor(n){let h=0;for(let i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))>>>0;return CHAT_COLORS[h%CHAT_COLORS.length];}
 function chatApply(){
@@ -698,6 +757,13 @@ async function chatRefresh(){
   try{
     const msgs=await jget('/chat?n=80');
     CHAT_ERR=false;
+    const last=msgs.length?msgs[msgs.length-1]:null;
+    const hb=$('hitbar');
+    if(last){
+      let bt=`${last.name||'?'} · ${tstr(last.t)} · ${last.text||''}`;
+      if(bt.length>200)bt=bt.slice(0,197)+'...';
+      hb.textContent=bt; hb.style.display='block';
+    }else hb.style.display='none';
     const box=$('chatMsgs'); const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<60;
     box.innerHTML=msgs.map(m=>{
       const mine=MY&&m.name===MY.name;
@@ -726,7 +792,7 @@ $('chatClose').onclick=chatToggle;
 $('chatSend').onclick=chatSend;
 $('chatText').addEventListener('keydown',e=>{if(e.key==='Enter')chatSend();});
 chatApply();
-$('runeTgl').textContent='runes: '+(RUNES_ON?'ON':'OFF');
+$('runeTgl').textContent='runes: '+RUNE_MODES[RUNE_MODE];
 runeifyAll();
 setInterval(runeifyAll,3000);   // safety net: catches anything tick() re-renders
 
