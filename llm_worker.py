@@ -133,13 +133,18 @@ def tier_of(model):
 
 
 # ---------- http helpers ----------
+UA = {'User-Agent': 'llm-swarm-worker/1.0 (+https://havoc.my.id/llm.html)'}
+
+
 def jget(url, timeout=60):
-    with urllib.request.urlopen(url, timeout=timeout) as r:
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read())
 
 
 def jpost(url, obj, timeout=60, headers=None):
     h = {'Content-Type': 'application/json'}
+    h.update(UA)
     if headers:
         h.update(headers)
     req = urllib.request.Request(url, data=json.dumps(obj).encode(), headers=h)
@@ -148,7 +153,8 @@ def jpost(url, obj, timeout=60, headers=None):
 
 
 def fetch_img(server, path):
-    with urllib.request.urlopen(server + path, timeout=60) as r:
+    req = urllib.request.Request(server + path, headers=UA)
+    with urllib.request.urlopen(req, timeout=60) as r:
         return base64.b64encode(r.read()).decode()
 
 
