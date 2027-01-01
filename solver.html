@@ -334,6 +334,9 @@ lag-IoC 1–64, second-difference statistics inside null envelope. The
       </select>
       <button id="bwgo" onclick="bwStart()">▶ start browser worker</button>
       <button id="bwstop" onclick="bwStop()" disabled>■ stop</button>
+      <label class="muted" for="bwauto" style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer">
+        <input type="checkbox" id="bwauto"> auto-start on visit
+      </label>
     </div>
     <div id="bwlog" class="muted" style="font-size:12px;max-height:140px;overflow:auto;white-space:pre-wrap"></div>
   </div>
@@ -538,6 +541,10 @@ drawSp();
 let BWS=[], BWCHUNKS=0;
 try{const _bt=parseInt(localStorage.getItem('lp2bwthreads')||'1',10);if([1,2,4,8].includes(_bt))$('bwthreads').value=String(_bt);}catch(e){}
 $('bwthreads').addEventListener('change',()=>{try{localStorage.setItem('lp2bwthreads',$('bwthreads').value);}catch(e){}});
+// auto-start is opt-in — desktop users running the native worker.py shouldn't
+// get a redundant WASM worker spawned every visit
+try{$('bwauto').checked=localStorage.getItem('lp2bwauto')==='1';}catch(e){}
+$('bwauto').addEventListener('change',()=>{try{localStorage.setItem('lp2bwauto',$('bwauto').checked?'1':'0');}catch(e){}});
 function bwLog(m){const el=$('bwlog');el.textContent=(el.textContent+m+'\n').slice(-6000);el.scrollTop=el.scrollHeight;}
 function bwStatus(){const n=BWS.filter(w=>w).length;$('bwstatus').textContent=n?('running · '+n+' worker'+(n>1?'s':'')+' · '+BWCHUNKS+' chunks this session'):'idle';}
 function bwStart(){
@@ -903,9 +910,10 @@ setInterval(runeifyAll,3000);   // safety net: catches anything tick() re-render
 
 setSrv(); setInterval(tick,5000);
 if(SRV) tick();
-// returning solvers: a saved identity means you already opted in —
-// auto-start the browser worker so just opening this page rejoins the swarm.
-setTimeout(()=>{ if(MY&&MY.token&&!BWS.some(x=>x)){ bwLog('welcome back '+MY.name+' — auto-starting browser worker'); bwStart(); } },1500);
+// returning solvers: auto-start the browser worker only if they opted in —
+// anyone running native worker.py gets a faster CPU path and doesn't need a
+// redundant WASM worker competing for the same identity.
+setTimeout(()=>{ if(MY&&MY.token&&$('bwauto').checked&&!BWS.some(x=>x)){ bwLog('welcome back '+MY.name+' — auto-starting browser worker'); bwStart(); } },1500);
 </script>
 </body>
 </html>
