@@ -265,7 +265,7 @@ def main():
 
         body = {'model': a.model,
                 'messages': [{'role': 'user', 'content': content}],
-                'temperature': 0.1, 'max_tokens': 1200}
+                'temperature': 0.3, 'max_tokens': 1200}
         t0 = time.time()
         try:
             resp = jpost(chat_url, body, timeout=3600, headers=hdrs)
