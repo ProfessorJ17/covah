@@ -249,19 +249,26 @@ def main():
             log('queue empty for now — retry in 30s')
             time.sleep(30)
             continue
-        tid, gids = task['task_id'], task['glyphs']
-        log(f'claimed {tid}: {", ".join(gids)}')
+        tid = task['task_id']
+        kind = task.get('kind') or 'glyph'
+        gids = task.get('glyphs') or []
+        log(f'claimed {tid} [{kind}]: {task.get("slug") or ", ".join(gids)}')
 
-        # build chat payload: chart + each crop, labelled
-        chart_b64 = fetch_img(server, task['chart'])
-        content = [{'type': 'text', 'text': task.get('prompt') or PROMPT_FALLBACK}]
-        content.append({'type': 'image_url',
-                        'image_url': {'url': 'data:image/png;base64,' + chart_b64}})
-        for g in gids:
-            content.append({'type': 'text', 'text': g})
-            im = fetch_img(server, task['images'][g])
+        if kind == 'hypothesis':
+            # phase-2 text task: no images, proposals -> ledger
+            content = [{'type': 'text',
+                        'text': task.get('prompt') or 'Propose cipher hypotheses.'}]
+        else:
+            # build chat payload: chart + each crop, labelled
+            chart_b64 = fetch_img(server, task['chart'])
+            content = [{'type': 'text', 'text': task.get('prompt') or PROMPT_FALLBACK}]
             content.append({'type': 'image_url',
-                            'image_url': {'url': 'data:image/png;base64,' + im}})
+                            'image_url': {'url': 'data:image/png;base64,' + chart_b64}})
+            for g in gids:
+                content.append({'type': 'text', 'text': g})
+                im = fetch_img(server, task['images'][g])
+                content.append({'type': 'image_url',
+                                'image_url': {'url': 'data:image/png;base64,' + im}})
 
         body = {'model': a.model,
                 'messages': [{'role': 'user', 'content': content}],
@@ -291,19 +298,34 @@ def main():
         consec_fail = 0
         log(f'{tid}: model replied in {time.time()-t0:.0f}s')
 
-        # parse "G### | R-id | conf | alts | note"
-        votes = {}
-        for line in text.splitlines():
-            m = re.match(r'\s*(G\d{3})\s*\|\s*([^|]+)\|\s*([^|]*)\|\s*([^|]*)\|\s*(.*)', line)
-            if m:
-                votes[m.group(1)] = {'r': m.group(2).strip(),
-                                     'conf': m.group(3).strip()[:4],
-                                     'alts': m.group(4).strip(),
-                                     'note': m.group(5).strip()[:160]}
-        missing = [g for g in gids if g not in votes]
-        if missing:
-            log(f'{tid}: no parseable line for {missing} — submitting what we have')
-        if not votes:
+        if kind == 'hypothesis':
+            # proposals = substantive lines, stripped of list markers
+            props = []
+            for line in text.splitlines():
+                s = re.sub(r'^\s*(?:[-*•]|\d+[.)])\s*', '', line).strip()
+                if len(s) > 20:
+                    props.append(s[:600])
+            props = props[:20]
+            payload = {'name': a.name, 'task_id': tid, 'model': a.model,
+                       'proposals': props}
+            empty = not props
+        else:
+            # parse "G### | R-id | conf | alts | note"
+            votes = {}
+            for line in text.splitlines():
+                m = re.match(r'\s*(G\d{3})\s*\|\s*([^|]+)\|\s*([^|]*)\|\s*([^|]*)\|\s*(.*)', line)
+                if m:
+                    votes[m.group(1)] = {'r': m.group(2).strip(),
+                                         'conf': m.group(3).strip()[:4],
+                                         'alts': m.group(4).strip(),
+                                         'note': m.group(5).strip()[:160]}
+            missing = [g for g in gids if g not in votes]
+            if missing:
+                log(f'{tid}: no parseable line for {missing} — submitting what we have')
+            payload = {'name': a.name, 'task_id': tid, 'model': a.model,
+                       'votes': votes}
+            empty = not votes
+        if empty:
             # model replied but produced zero parseable votes — don't burn
             # the task slot; release it and back off like a model failure
             log(f'{tid}: 0 parseable votes — raw reply was: {text[:160]!r}')
@@ -324,11 +346,12 @@ def main():
                 time.sleep(30)
             continue
         try:
-            jpost(server + '/llm/submit',
-                  {'name': a.name, 'task_id': tid, 'model': a.model,
-                   'votes': votes}, timeout=30)
-            voted += len(votes)
-            log(f'{tid}: submitted {len(votes)} votes (total {voted})')
+            jpost(server + '/llm/submit', payload, timeout=30)
+            n_sub = len(props) if kind == 'hypothesis' else len(votes)
+            voted += n_sub
+            log(f'{tid}: submitted {n_sub} ' +
+                ('proposals' if kind == 'hypothesis' else 'votes') +
+                f' (total {voted})')
         except Exception as e:
             log(f'{tid}: submit failed: {e}')
         if a.once:
