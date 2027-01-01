@@ -169,11 +169,11 @@ const TIER_CLS={'S':'tierS','A':'tierA','B':'tierB'};
 const TIER_LBL={'S':'S · frontier','A':'A · strong local','B':'B · lightweight'};
 const ST_LBL={consensus:'panel consensus',majority:'weighted majority','head-decided':'head judge decided',contested:'contested — needs review','all-abstain':'all abstained',pending:'awaiting judges'};
 
-let VERDICTS=null;
+let VERDICTS=null, CONN_FAILS=0;
 async function tick(){
   try{
     const s=await jget('/llm/status');
-    $('conn').textContent='connected · '+s.server_time&&'';
+    CONN_FAILS=0;
     $('conn').textContent='connected';
     $('c-glyphs').textContent=s.glyphs_with_votes+' / '+s.glyphs_total;
     const vc=s.verdict_counts||{};
@@ -197,12 +197,17 @@ async function tick(){
         <div class="sp">${esc(mach)}${gpu?' · '+esc(gpu):''}</div>
         <div class="sp">${w.votes||0} votes · seen ${ago(w.last_seen)}</div></div>`;
     }).join(''):'<div class="muted">no judges yet — be the first</div>';
-    // verdicts table (refresh every poll — cheap at 223 rows)
-    VERDICTS=await jget('/llm/verdicts');
+    // verdicts ride along in /llm/status — one request per poll
+    VERDICTS=s.verdicts||{};
     renderVerdicts();
     document.querySelectorAll('.joinbox code').forEach(c=>{if(!c.dataset.done){c.textContent=c.textContent.split('SERVER_URL').join(SRV);c.dataset.done='1';}});
     runeifyAll&&runeifyAll();
-  }catch(e){$('conn').textContent='connection failed — is the LLM server up?';}
+  }catch(e){
+    CONN_FAILS++;
+    $('conn').textContent=CONN_FAILS>=2
+      ?'connection failed — is the LLM server up?'
+      :'reconnecting…';
+  }
 }
 function renderVerdicts(){
   if(!VERDICTS)return;
