@@ -155,7 +155,8 @@ def tier_of(model):
 
 
 # ---------- http helpers ----------
-UA = {'User-Agent': 'llm-swarm-worker/1.0 (+https://havoc.my.id/llm.html)'}
+VER = '1.1.0'
+UA = {'User-Agent': f'llm-swarm-worker/{VER} (+https://havoc.my.id/llm.html)'}
 
 
 def jget(url, timeout=60):
@@ -230,8 +231,8 @@ def main():
     # register with the panel
     jpost(server + '/llm/worker', {
         'name': a.name, 'model': a.model, 'tier': tier_of(a.model),
-        'hw': hw, 'endpoint': endpoint})
-    log('registered as judge:', a.name)
+        'v': VER, 'hw': hw, 'endpoint': endpoint})
+    log(f'registered as judge: {a.name} (worker v{VER})')
 
     hdrs = {'Authorization': f'Bearer {a.key}'} if a.key else None
     voted = 0
@@ -315,7 +316,7 @@ def main():
                 if len(s) > 20:
                     props.append(s[:600])
             props = props[:40]
-            payload = {'name': a.name, 'task_id': tid, 'model': a.model,
+            payload = {'name': a.name, 'task_id': tid, 'model': a.model, 'v': VER,
                        'proposals': props}
             empty = not props
         else:
@@ -331,7 +332,7 @@ def main():
             missing = [g for g in gids if g not in votes]
             if missing:
                 log(f'{tid}: no parseable line for {missing} — submitting what we have')
-            payload = {'name': a.name, 'task_id': tid, 'model': a.model,
+            payload = {'name': a.name, 'task_id': tid, 'model': a.model, 'v': VER,
                        'votes': votes}
             empty = not votes
         if empty:
