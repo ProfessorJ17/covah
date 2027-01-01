@@ -163,14 +163,19 @@ function setSrv(){SRV=$('srv').value.trim().replace(/\/+$/,'');localStorage.setI
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function tstr(t){return t?new Date(t*1000).toLocaleTimeString():'–';}
 function ago(t){if(!t)return'–';const s=Math.max(0,Date.now()/1000-t);if(s<60)return Math.round(s)+'s ago';if(s<3600)return Math.round(s/60)+'m ago';if(s<86400)return(s/3600).toFixed(1)+'h ago';return(s/86400).toFixed(1)+'d ago';}
-async function jget(p){const r=await fetch(SRV+p);if(!r.ok)throw 0;return r.json();}
+async function jget(p){
+  const c=new AbortController();const to=setTimeout(()=>c.abort(),20000);
+  try{const r=await fetch(SRV+p,{signal:c.signal});if(!r.ok)throw 0;return r.json();}
+  finally{clearTimeout(to);}
+}
 
 const TIER_CLS={'S':'tierS','A':'tierA','B':'tierB'};
 const TIER_LBL={'S':'S · frontier','A':'A · strong local','B':'B · lightweight'};
 const ST_LBL={consensus:'panel consensus',majority:'weighted majority','head-decided':'head judge decided',contested:'contested — needs review','all-abstain':'all abstained',pending:'awaiting judges'};
 
-let VERDICTS=null, CONN_FAILS=0;
+let VERDICTS=null, CONN_FAILS=0, TICKING=false;
 async function tick(){
+  if(TICKING)return; TICKING=true;
   try{
     const s=await jget('/llm/status');
     CONN_FAILS=0;
@@ -207,7 +212,7 @@ async function tick(){
     $('conn').textContent=CONN_FAILS>=2
       ?'connection failed — is the LLM server up?'
       :'reconnecting…';
-  }
+  }finally{TICKING=false;}
 }
 function renderVerdicts(){
   if(!VERDICTS)return;
