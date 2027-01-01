@@ -155,7 +155,7 @@ def tier_of(model):
 
 
 # ---------- http helpers ----------
-VER = '1.2.0'
+VER = '1.4.0'
 UA = {'User-Agent': f'llm-swarm-worker/{VER} (+https://havoc.my.id/llm.html)'}
 
 
@@ -203,6 +203,27 @@ def main():
     if not endpoint.endswith('/v1'):
         endpoint += '/v1'
     chat_url = endpoint + '/chat/completions'
+
+    # self-update: ask the swarm server for the latest worker version;
+    # if newer, overwrite this file and re-exec with the same args
+    try:
+        rv = jget(server + '/llm/worker_version', timeout=10).get('v', '')
+        if rv and tuple(int(x) for x in rv.split('.')) > \
+                tuple(int(x) for x in VER.split('.')):
+            log(f'update available: v{VER} -> v{rv} — self-updating')
+            req = urllib.request.Request(server + '/llm/worker.py',
+                                         headers=UA)
+            with urllib.request.urlopen(req, timeout=30) as r:
+                code = r.read()
+            if b'def main' in code:
+                me = os.path.abspath(__file__)
+                with open(me, 'wb') as f:
+                    f.write(code)
+                os.execv(sys.executable,
+                         [sys.executable, me] + sys.argv[1:])
+            log('update download failed sanity check — continuing on v' + VER)
+    except Exception as e:
+        log('update check skipped:', e)
 
     hw = {'ram_gb': ram_gb(), 'gpu': gpu_info(), 'os': platform.platform()[:80],
           'cpu': platform.processor()[:60] or os.cpu_count()}
