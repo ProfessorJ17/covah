@@ -94,18 +94,20 @@ def recommend(hw):
             'ctx 4096-8192, lowest spec tier')
 
 
-def autodetect_model(endpoint):
-    """Ask an OpenAI-compatible/LM Studio server which models are loaded
-    and pick a vision-capable one. Returns model id or None."""
-    vision = re.compile(r'(vl|vision|llava|minicpm|moondream|internvl|smolvlm|cogvlm|idefics)', re.I)
-    nonchat = re.compile(r'(embed|bge|e5-|nomic)', re.I)
+VISION_RE = re.compile(r'(vl|vision|llava|minicpm|moondream|internvl|smolvlm|cogvlm|idefics|qwen)', re.I)
+NONCHAT_RE = re.compile(r'(embed|bge|e5-|nomic)', re.I)
+PROBE_PORTS = [1234, 8080, 8000, 11434, 5000, 3000, 8081, 5001]
+
+
+def _list_models(endpoint):
+    """Return model ids an OpenAI-compatible/LM Studio server reports."""
     ids = []
-    # LM Studio native API first (lists loaded instances with state)
     base = endpoint[:-3] if endpoint.endswith('/v1') else endpoint
     for url in (base + '/api/v1/models', base + '/api/v0/models',
-                endpoint + '/models'):
+                endpoint + '/models', base + '/models'):
         try:
-            with urllib.request.urlopen(url, timeout=10) as r:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=8) as r:
                 data = json.loads(r.read())
             for m in data.get('data', []):
                 if m.get('state') and m['state'] != 'loaded':
@@ -114,13 +116,33 @@ def autodetect_model(endpoint):
                 if mid:
                     ids.append(mid)
             if ids:
-                break
+                return ids
         except Exception:
             continue
-    cands = [i for i in ids if vision.search(i) and not nonchat.search(i)]
-    if cands:
-        return cands[0], ids
-    return (None, ids)
+    return ids
+
+
+def autodetect(endpoint):
+    """Find a running model server + pick ANY usable chat model.
+    Returns (endpoint, model_id, all_ids). If the given endpoint has no
+    models, probes common local ports (LM Studio may be on a custom port)."""
+    eps = [endpoint]
+    host = urllib.parse.urlparse(endpoint).hostname or ''
+    if host in ('localhost', '127.0.0.1', '::1'):
+        for p in PROBE_PORTS:
+            e = f'http://localhost:{p}/v1'
+            if e.rstrip('/') != endpoint.rstrip('/'):
+                eps.append(e)
+    for ep in eps:
+        ids = _list_models(ep)
+        if not ids:
+            continue
+        vision = [i for i in ids
+                  if VISION_RE.search(i) and not NONCHAT_RE.search(i)]
+        chat = [i for i in ids if not NONCHAT_RE.search(i)]
+        pick = (vision or chat or ids)[0]
+        return ep, pick, ids
+    return endpoint, None, []
 
 
 def tier_of(model):
@@ -188,17 +210,20 @@ def main():
     log('recommended model:', rec_model)
     log('settings:', rec_note)
     if not a.model:
-        det, allm = autodetect_model(endpoint)
+        ep2, det, allm = autodetect(endpoint)
         if det:
+            endpoint = ep2 if ep2.endswith('/v1') else ep2 + '/v1'
+            chat_url = endpoint + '/chat/completions'
             a.model = det
-            log('auto-detected vision model:', a.model)
+            log(f'auto-detected model: {a.model} @ {endpoint}')
         elif allm:
-            log('no vision model found among:', allm[:8],
-                '— pass --model explicitly')
             a.model = allm[0]
+            log('using first listed model:', a.model)
         else:
             a.model = rec_model.split(' ')[0]
-            log('could not query endpoint — falling back to:', a.model)
+            log('NO model server found on any probed port — is LM Studio')
+            log('/Bionic running with a model loaded and Server started?')
+            log('falling back to model id:', a.model)
     else:
         log('using model id:', a.model)
 
