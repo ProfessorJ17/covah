@@ -40,6 +40,14 @@ Rules:
   answer 'unclear/other' for those.
 - Use ONLY the images provided."""
 
+PER_GLYPH_PROMPT = """rune_chart.png shows 29 glyph shapes labeled R00-R28.
+The images show ONE disputed glyph site: neighboring marks for context,
+and the CENTRAL mark is the glyph to identify. Match its shape to the chart.
+
+Reply with exactly one line:
+  R## | confidence (H/M/L) | short note
+or 'unclear/other' if it cannot be matched. No other text."""
+
 
 def log(*a):
     print(time.strftime('%H:%M:%S'), *a, flush=True)
@@ -155,7 +163,7 @@ def tier_of(model):
 
 
 # ---------- http helpers ----------
-VER = '1.4.0'
+VER = '1.5.0'
 UA = {'User-Agent': f'llm-swarm-worker/{VER} (+https://havoc.my.id/llm.html)'}
 
 
@@ -305,12 +313,14 @@ def main():
         else:
             # build chat payload: chart + each crop, labelled
             chart_b64 = fetch_img(server, task['chart'])
+            glyph_imgs = {}
             content = [{'type': 'text', 'text': task.get('prompt') or PROMPT_FALLBACK}]
             content.append({'type': 'image_url',
                             'image_url': {'url': 'data:image/png;base64,' + chart_b64}})
             for g in gids:
                 content.append({'type': 'text', 'text': g})
                 im = fetch_img(server, task['images'][g])
+                glyph_imgs[g] = im
                 content.append({'type': 'image_url',
                                 'image_url': {'url': 'data:image/png;base64,' + im}})
 
@@ -366,6 +376,32 @@ def main():
             missing = [g for g in gids if g not in votes]
             if missing:
                 log(f'{tid}: no parseable line for {missing} — submitting what we have')
+            # rescue: retry missed glyphs one-per-call — small models
+            # often can't handle 6 images at once
+            if missing:
+                log(f'{tid}: per-glyph rescue for {missing}')
+                for g in missing:
+                    try:
+                        c2 = [{'type': 'text', 'text': PER_GLYPH_PROMPT},
+                              {'type': 'image_url', 'image_url':
+                               {'url': 'data:image/png;base64,' + chart_b64}},
+                              {'type': 'text', 'text': g},
+                              {'type': 'image_url', 'image_url':
+                               {'url': 'data:image/png;base64,' + glyph_imgs[g]}}]
+                        r2 = jpost(chat_url, {
+                            'model': a.model,
+                            'messages': [{'role': 'user', 'content': c2}],
+                            'temperature': 0.1, 'max_tokens': 120},
+                            timeout=3600, headers=hdrs)
+                        t2 = r2['choices'][0]['message']['content']
+                    except Exception as e:
+                        log(f'{tid}/{g}: rescue call failed: {e}')
+                        continue
+                    m = re.search(r'R(\d{2})\b', t2)
+                    votes[g] = {'r': ('R' + m.group(1)) if m else 'unclear/other',
+                                'conf': '', 'alts': '',
+                                'note': 'rescue: ' + re.sub(r'\s+', ' ', t2)[:100]}
+                    log(f'{tid}/{g}: rescue -> {votes[g]["r"]}')
             payload = {'name': a.name, 'task_id': tid, 'model': a.model, 'v': VER,
                        'votes': votes}
             empty = not votes
