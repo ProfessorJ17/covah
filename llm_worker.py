@@ -258,6 +258,15 @@ def main():
             # phase-2 text task: no images, proposals -> ledger
             content = [{'type': 'text',
                         'text': task.get('prompt') or 'Propose cipher hypotheses.'}]
+        elif kind == 'extract':
+            # phase-3 image task: labeled images + free-form catalog -> ledger
+            content = [{'type': 'text',
+                        'text': task.get('prompt') or 'Describe the image.'}]
+            for label, ipath in (task.get('images') or {}).items():
+                content.append({'type': 'text', 'text': f'--- {label} ---'})
+                content.append({'type': 'image_url',
+                                'image_url': {'url': 'data:image/png;base64,'
+                                              + fetch_img(server, ipath)}})
         else:
             # build chat payload: chart + each crop, labelled
             chart_b64 = fetch_img(server, task['chart'])
@@ -298,14 +307,14 @@ def main():
         consec_fail = 0
         log(f'{tid}: model replied in {time.time()-t0:.0f}s')
 
-        if kind == 'hypothesis':
+        if kind in ('hypothesis', 'extract'):
             # proposals = substantive lines, stripped of list markers
             props = []
             for line in text.splitlines():
                 s = re.sub(r'^\s*(?:[-*•]|\d+[.)])\s*', '', line).strip()
                 if len(s) > 20:
                     props.append(s[:600])
-            props = props[:20]
+            props = props[:40]
             payload = {'name': a.name, 'task_id': tid, 'model': a.model,
                        'proposals': props}
             empty = not props
@@ -347,10 +356,10 @@ def main():
             continue
         try:
             jpost(server + '/llm/submit', payload, timeout=30)
-            n_sub = len(props) if kind == 'hypothesis' else len(votes)
+            n_sub = len(props) if kind in ('hypothesis', 'extract') else len(votes)
             voted += n_sub
             log(f'{tid}: submitted {n_sub} ' +
-                ('proposals' if kind == 'hypothesis' else 'votes') +
+                ('proposals' if kind in ('hypothesis', 'extract') else 'votes') +
                 f' (total {voted})')
         except Exception as e:
             log(f'{tid}: submit failed: {e}')
