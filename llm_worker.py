@@ -210,6 +210,7 @@ def main():
 
     hdrs = {'Authorization': f'Bearer {a.key}'} if a.key else None
     voted = 0
+    consec_fail = 0
     while True:
         try:
             cl = jget(f'{server}/llm/claim?name={urllib.parse.quote(a.name)}',
@@ -246,17 +247,23 @@ def main():
             text = resp['choices'][0]['message']['content']
         except Exception as e:
             log(f'{tid}: model call failed: {e} — releasing claim')
-            # submit empty votes to release the lease slot gracefully
             try:
-                jpost(server + '/llm/submit',
-                      {'name': a.name, 'task_id': tid, 'model': a.model,
-                       'votes': {}}, timeout=30)
+                jpost(server + '/llm/release',
+                      {'name': a.name, 'task_id': tid}, timeout=30)
             except Exception:
                 pass
-            if a.once:
+            consec_fail += 1
+            if consec_fail >= 3:
+                log('*** 3 failures in a row — is your model server running?')
+                log('*** LM Studio/Bionic: load a VL model, Developer tab -> Start Server')
+                log('*** retrying in 120s')
+                time.sleep(120)
+            elif a.once:
                 break
-            time.sleep(10)
+            else:
+                time.sleep(10)
             continue
+        consec_fail = 0
         log(f'{tid}: model replied in {time.time()-t0:.0f}s')
 
         # parse "G### | R-id | conf | alts | note"
