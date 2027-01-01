@@ -303,6 +303,26 @@ def main():
         missing = [g for g in gids if g not in votes]
         if missing:
             log(f'{tid}: no parseable line for {missing} — submitting what we have')
+        if not votes:
+            # model replied but produced zero parseable votes — don't burn
+            # the task slot; release it and back off like a model failure
+            log(f'{tid}: 0 parseable votes — raw reply was: {text[:160]!r}')
+            try:
+                jpost(server + '/llm/release',
+                      {'name': a.name, 'task_id': tid}, timeout=30)
+            except Exception:
+                pass
+            consec_fail += 1
+            if consec_fail >= 3:
+                log('*** model is not following the reply format — try a')
+                log('*** different VL model or check LM Studio logging')
+                log('*** retrying in 120s')
+                time.sleep(120)
+            elif a.once:
+                break
+            else:
+                time.sleep(30)
+            continue
         try:
             jpost(server + '/llm/submit',
                   {'name': a.name, 'task_id': tid, 'model': a.model,
