@@ -20,7 +20,7 @@ API key (OpenAI-compatible):
 
 Flags: --once (one task then exit)  --group N not used (server-side tasking)
 """
-import argparse, base64, json, os, platform, re, subprocess, sys, time
+import argparse, base64, json, os, platform, re, subprocess, sys, threading, time
 import urllib.request, urllib.error, urllib.parse
 
 PROMPT_FALLBACK = """rune_chart.png shows 29 distinct glyph shapes labeled R00 through R28.
@@ -155,7 +155,7 @@ def tier_of(model):
 
 
 # ---------- http helpers ----------
-VER = '1.1.0'
+VER = '1.2.0'
 UA = {'User-Agent': f'llm-swarm-worker/{VER} (+https://havoc.my.id/llm.html)'}
 
 
@@ -233,6 +233,19 @@ def main():
         'name': a.name, 'model': a.model, 'tier': tier_of(a.model),
         'v': VER, 'hw': hw, 'endpoint': endpoint})
     log(f'registered as judge: {a.name} (worker v{VER})')
+
+    # heartbeat — keeps the judge 'working'/green on the dashboard even
+    # while a slow local model is mid-inference between submits
+    def heartbeat():
+        while True:
+            try:
+                jpost(server + '/llm/worker', {
+                    'name': a.name, 'model': a.model, 'tier': tier_of(a.model),
+                    'v': VER, 'hw': hw, 'endpoint': endpoint}, timeout=15)
+            except Exception:
+                pass
+            time.sleep(60)
+    threading.Thread(target=heartbeat, daemon=True).start()
 
     hdrs = {'Authorization': f'Bearer {a.key}'} if a.key else None
     voted = 0

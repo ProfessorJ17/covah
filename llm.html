@@ -198,8 +198,10 @@ async function tick(){
     $('judges').innerHTML=s.workers.length?s.workers.map(w=>{
       const hw=w.hw||{};const gpu=hw.gpu?`${hw.gpu.name} · ${hw.gpu.vram_gb}GB`:'';
       const mach=[hw.cpu,hw.os?hw.os.split(' ')[0]:'',hw.ram_gb?hw.ram_gb+'GB RAM':''].filter(Boolean).join(' · ');
-      const on=(Date.now()/1000-(w.last_seen||0))<300;
+      const age=Date.now()/1000-(w.last_seen||0);
+      const on=age<300;
       return `<div class="wk"><span class="dot ${on?'on':'off'}"></span><span class="nm">${esc(w.name)}</span>
+        <span class="sp" style="float:right">${on?'working':'offline'}</span>
         <div class="sp">${esc(w.model||'?')} · <span class="${TIER_CLS[w.tier]||'tierB'}">${TIER_LBL[w.tier]||w.tier||'?'}</span></div>
         <div class="sp">${esc(mach)}${gpu?' · '+esc(gpu):''}</div>
         <div class="sp">${w.votes||0} votes · seen ${ago(w.last_seen)}</div></div>`;
@@ -245,7 +247,7 @@ function showDetail(g){
     <table style="margin-top:6px"><tr><th>model</th><th>vote</th><th>conf</th><th>note</th></tr>${votes||'<tr><td colspan="4" class="muted">no votes yet</td></tr>'}</table></div>`;
   d.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
-setSrv();setInterval(tick,5000);tick();
+setSrv();setInterval(tick,15000);tick();
 </script>
 </body>
 </html>
