@@ -117,6 +117,13 @@
   <div id="vdetail"></div>
 </div>
 
+<div class="panel"><h2 class="o5">swarm work — what we're testing</h2>
+  <div class="muted" style="margin-bottom:8px">Three phases run back-to-back: adjudicate the 223 disputed glyphs → extract non-rune elements from the page scans → collect cipher hypotheses in the ledger. Everything below is live.</div>
+  <div id="phases"></div>
+  <div id="ledger" class="muted" style="margin-top:10px"></div>
+  <div id="extracts" style="margin-top:10px"></div>
+</div>
+
 <div class="panel"><h2 class="o4">join the LLM swarm</h2>
   <div class="expl">
     <p><b>What this is.</b> 223 glyph sites on LP2 pages 71/72 where the human/AI reads disagreed or marks may have been missed. Each crop shows one disputed glyph with neighbors for context. A panel of vision models independently identifies the central glyph against <code>rune_chart.png</code> (29 shapes, R00–R28). Nothing is conclusive until the panel agrees.</p>
@@ -206,6 +213,24 @@ async function tick(){
         <div class="sp">${esc(mach)}${gpu?' · '+esc(gpu):''}</div>
         <div class="sp">${w.votes||0} votes · seen ${ago(w.last_seen)}</div></div>`;
     }).join(''):'<div class="muted">no judges yet — be the first</div>';
+    // swarm work — phase tracks + ledger + extract consensus
+    const PH={glyph:['glyph adjudication','223 disputed rune sites — panel must agree per glyph'],
+              extract:['image extraction','non-rune elements on page scans + rune-chart audit'],
+              hypothesis:['hypothesis ledger','cipher mechanism proposals feeding the falsification queue']};
+    const ph=s.phases||{};
+    $('phases').innerHTML=Object.keys(PH).concat(Object.keys(ph).filter(k=>!(k in PH))).map(k=>{
+      const e=ph[k]||{tasks:0,complete:0,pct:0};
+      const [nm,ds]=PH[k]||[k,''];
+      return `<div class="lane" style="margin-bottom:8px"><div class="lbl"><span>${nm} — <span class="muted">${ds}</span></span><span>${e.complete||0}/${e.tasks||0} tasks · ${e.pct||0}%</span></div>
+        <div class="track"><div class="fill" style="width:${e.pct||0}%"></div></div></div>`;
+    }).join('');
+    const ps=s.proposal_stats||{};
+    $('ledger').innerHTML=s.proposals?`ledger: <b>${s.proposals}</b> proposals — `+
+      Object.entries(ps).map(([k,v])=>`${k}: ${v}`).join(' · '):'';
+    const ex=s.extracts||{};
+    const exk=Object.keys(ex);
+    $('extracts').innerHTML=exk.length?`<table><tr><th>extract task</th><th>models</th><th>panel consensus elements</th></tr>`+
+      exk.map(t=>`<tr><td>${esc(ex[t].slug||t)}</td><td>${ex[t].models}</td><td>${(ex[t].consensus_types||[]).map(x=>`<span class="st-consensus">${esc(x)}</span>`).join(' ')||'<span class="muted">–</span>'}</td></tr>`).join('')+'</table>':'';
     // verdicts ride along in /llm/status — one request per poll
     VERDICTS=s.verdicts||{};
     renderVerdicts();
