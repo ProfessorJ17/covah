@@ -1,0 +1,281 @@
+#!/usr/bin/env python3
+"""LLM swarm judge worker — stdlib only, Python 3.8+.
+
+Joins the LP2 glyph-adjudication panel: claims tasks from the swarm
+server, shows each glyph crop + rune_chart.png to YOUR vision model
+(local LM Studio, llama.cpp, or any OpenAI-compatible API), and submits
+votes. Repeat until the queue drains.
+
+Usage:
+  python llm_worker.py --server https://lp2.caimeo-ai.online --name YOURTAG
+
+Local LM Studio (default endpoint http://localhost:1234):
+  python llm_worker.py --server URL --name TAG \
+      --endpoint http://localhost:1234 --model qwen2.5-vl-3b-instruct
+
+API key (OpenAI-compatible):
+  python llm_worker.py --server URL --name TAG \
+      --endpoint https://api.openai.com/v1 --model gpt-4o \
+      --key sk-...
+
+Flags: --once (one task then exit)  --group N not used (server-side tasking)
+"""
+import argparse, base64, json, os, platform, re, subprocess, sys, time
+import urllib.request, urllib.error, urllib.parse
+
+PROMPT_FALLBACK = """rune_chart.png shows 29 distinct glyph shapes labeled R00 through R28.
+For each of the following images, the CENTRAL mark is a single glyph
+shown with neighboring context on both sides. Identify the central
+glyph by matching its shape to the chart.
+
+Reply per image in exactly this format, one line each:
+  G### | R-id | confidence (H/M/L) | alternatives | note
+Stop after the last image — do not add commentary.
+
+Rules:
+- If the central mark is unclear, partially cut off, or matches no
+  chart glyph, answer 'unclear/other' — do NOT force a match.
+- Do not infer words or use language/context to guess identities.
+- Some central marks may be dots, decoration, or partial strokes —
+  answer 'unclear/other' for those.
+- Use ONLY the images provided."""
+
+
+def log(*a):
+    print(time.strftime('%H:%M:%S'), *a, flush=True)
+
+
+# ---------- hardware detection ----------
+def ram_gb():
+    try:
+        if os.name == 'nt':
+            import ctypes
+            class MEM(ctypes.Structure):
+                _fields_ = [('l', ctypes.c_ulong), ('load', ctypes.c_ulong),
+                            ('t', ctypes.c_ulonglong), ('a', ctypes.c_ulonglong),
+                            ('tp', ctypes.c_ulonglong), ('ap', ctypes.c_ulonglong),
+                            ('tv', ctypes.c_ulonglong), ('av', ctypes.c_ulonglong),
+                            ('ae', ctypes.c_ulonglong)]
+            m = MEM(); m.l = ctypes.sizeof(MEM)
+            ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+            return round(m.t / 2**30, 1)
+        return round(os.sysconf('SC_PHYS_PAGES') * os.sysconf('SC_PAGE_SIZE') / 2**30, 1)
+    except Exception:
+        return None
+
+
+def gpu_info():
+    try:
+        out = subprocess.run(['nvidia-smi',
+                              '--query-gpu=name,memory.total',
+                              '--format=csv,noheader,nounits'],
+                             capture_output=True, text=True, timeout=8)
+        line = out.stdout.strip().splitlines()[0]
+        name, mib = [p.strip() for p in line.split(',')]
+        return {"name": name, "vram_gb": round(int(mib) / 1024, 1)}
+    except Exception:
+        return None
+
+
+def recommend(hw):
+    """Return (model, settings_note) for this hardware."""
+    vram = (hw.get('gpu') or {}).get('vram_gb') or 0
+    ram = hw.get('ram_gb') or 0
+    if vram >= 20 or ram >= 64:
+        return ('qwen2.5-vl-7b-instruct (or 32B if VRAM>=24GB)',
+                'ctx 8192+, GPU offload max, flash attention on')
+    if vram >= 5 or ram >= 16:
+        return ('qwen2.5-vl-3b-instruct',
+                'ctx 8192, GPU offload max, flash attention on, KV q8_0 if tight')
+    if ram >= 8:
+        return ('qwen2-vl-2b-instruct (GGUF ~2GB)',
+                'ctx 8192, CPU offload ok — small model still fast')
+    return ('moondream2 or smolvlm (GGUF ~1-2GB)',
+            'ctx 4096-8192, lowest spec tier')
+
+
+def autodetect_model(endpoint):
+    """Ask an OpenAI-compatible/LM Studio server which models are loaded
+    and pick a vision-capable one. Returns model id or None."""
+    vision = re.compile(r'(vl|vision|llava|minicpm|moondream|internvl|smolvlm|cogvlm|idefics)', re.I)
+    nonchat = re.compile(r'(embed|bge|e5-|nomic)', re.I)
+    ids = []
+    # LM Studio native API first (lists loaded instances with state)
+    base = endpoint[:-3] if endpoint.endswith('/v1') else endpoint
+    for url in (base + '/api/v1/models', base + '/api/v0/models',
+                endpoint + '/models'):
+        try:
+            with urllib.request.urlopen(url, timeout=10) as r:
+                data = json.loads(r.read())
+            for m in data.get('data', []):
+                if m.get('state') and m['state'] != 'loaded':
+                    continue
+                mid = m.get('id') or m.get('key') or ''
+                if mid:
+                    ids.append(mid)
+            if ids:
+                break
+        except Exception:
+            continue
+    cands = [i for i in ids if vision.search(i) and not nonchat.search(i)]
+    if cands:
+        return cands[0], ids
+    return (None, ids)
+
+
+def tier_of(model):
+    m = (model or '').lower()
+    if re.search(r'(gpt-|claude|gemini|grok|o1|o3|o4|qwen.*(32b|72b)|llama-?4|command-r\+)', m):
+        return 'S'
+    if re.search(r'(7b|8b|14b)', m):
+        return 'A'
+    return 'B'
+
+
+# ---------- http helpers ----------
+def jget(url, timeout=60):
+    with urllib.request.urlopen(url, timeout=timeout) as r:
+        return json.loads(r.read())
+
+
+def jpost(url, obj, timeout=60, headers=None):
+    h = {'Content-Type': 'application/json'}
+    if headers:
+        h.update(headers)
+    req = urllib.request.Request(url, data=json.dumps(obj).encode(), headers=h)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read())
+
+
+def fetch_img(server, path):
+    with urllib.request.urlopen(server + path, timeout=60) as r:
+        return base64.b64encode(r.read()).decode()
+
+
+def b64img_bytes(raw):
+    return 'data:image/png;base64,' + raw
+
+
+# ---------- main loop ----------
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--server', required=True,
+                    help='swarm server URL e.g. https://lp2.caimeo-ai.online')
+    ap.add_argument('--name', required=True, help='your judge tag')
+    ap.add_argument('--endpoint', default='http://localhost:1234',
+                    help='OpenAI-compatible base (LM Studio default :1234)')
+    ap.add_argument('--model', default='', help='model id as the endpoint knows it')
+    ap.add_argument('--key', default='', help='API key if needed')
+    ap.add_argument('--once', action='store_true')
+    a = ap.parse_args()
+
+    server = a.server.rstrip('/')
+    endpoint = a.endpoint.rstrip('/')
+    if not endpoint.endswith('/v1'):
+        endpoint += '/v1'
+    chat_url = endpoint + '/chat/completions'
+
+    hw = {'ram_gb': ram_gb(), 'gpu': gpu_info(), 'os': platform.platform()[:80],
+          'cpu': platform.processor()[:60] or os.cpu_count()}
+    rec_model, rec_note = recommend(hw)
+    log('hardware:', json.dumps(hw))
+    log('recommended model:', rec_model)
+    log('settings:', rec_note)
+    if not a.model:
+        det, allm = autodetect_model(endpoint)
+        if det:
+            a.model = det
+            log('auto-detected vision model:', a.model)
+        elif allm:
+            log('no vision model found among:', allm[:8],
+                '— pass --model explicitly')
+            a.model = allm[0]
+        else:
+            a.model = rec_model.split(' ')[0]
+            log('could not query endpoint — falling back to:', a.model)
+    else:
+        log('using model id:', a.model)
+
+    # register with the panel
+    jpost(server + '/llm/worker', {
+        'name': a.name, 'model': a.model, 'tier': tier_of(a.model),
+        'hw': hw, 'endpoint': endpoint})
+    log('registered as judge:', a.name)
+
+    hdrs = {'Authorization': f'Bearer {a.key}'} if a.key else None
+    voted = 0
+    while True:
+        try:
+            cl = jget(f'{server}/llm/claim?name={urllib.parse.quote(a.name)}',
+                      timeout=30)
+        except Exception as e:
+            log('claim error:', e); time.sleep(15); continue
+        task = cl.get('task') if 'task' in cl else (cl if cl.get('task_id') else None)
+        if not task:
+            if a.once:
+                break
+            log('queue empty for now — retry in 30s')
+            time.sleep(30)
+            continue
+        tid, gids = task['task_id'], task['glyphs']
+        log(f'claimed {tid}: {", ".join(gids)}')
+
+        # build chat payload: chart + each crop, labelled
+        chart_b64 = fetch_img(server, task['chart'])
+        content = [{'type': 'text', 'text': task.get('prompt') or PROMPT_FALLBACK}]
+        content.append({'type': 'image_url',
+                        'image_url': {'url': 'data:image/png;base64,' + chart_b64}})
+        for g in gids:
+            content.append({'type': 'text', 'text': g})
+            im = fetch_img(server, task['images'][g])
+            content.append({'type': 'image_url',
+                            'image_url': {'url': 'data:image/png;base64,' + im}})
+
+        body = {'model': a.model,
+                'messages': [{'role': 'user', 'content': content}],
+                'temperature': 0.1, 'max_tokens': 1200}
+        t0 = time.time()
+        try:
+            resp = jpost(chat_url, body, timeout=3600, headers=hdrs)
+            text = resp['choices'][0]['message']['content']
+        except Exception as e:
+            log(f'{tid}: model call failed: {e} — releasing claim')
+            # submit empty votes to release the lease slot gracefully
+            try:
+                jpost(server + '/llm/submit',
+                      {'name': a.name, 'task_id': tid, 'model': a.model,
+                       'votes': {}}, timeout=30)
+            except Exception:
+                pass
+            if a.once:
+                break
+            time.sleep(10)
+            continue
+        log(f'{tid}: model replied in {time.time()-t0:.0f}s')
+
+        # parse "G### | R-id | conf | alts | note"
+        votes = {}
+        for line in text.splitlines():
+            m = re.match(r'\s*(G\d{3})\s*\|\s*([^|]+)\|\s*([^|]*)\|\s*([^|]*)\|\s*(.*)', line)
+            if m:
+                votes[m.group(1)] = {'r': m.group(2).strip(),
+                                     'conf': m.group(3).strip()[:4],
+                                     'alts': m.group(4).strip(),
+                                     'note': m.group(5).strip()[:160]}
+        missing = [g for g in gids if g not in votes]
+        if missing:
+            log(f'{tid}: no parseable line for {missing} — submitting what we have')
+        try:
+            jpost(server + '/llm/submit',
+                  {'name': a.name, 'task_id': tid, 'model': a.model,
+                   'votes': votes}, timeout=30)
+            voted += len(votes)
+            log(f'{tid}: submitted {len(votes)} votes (total {voted})')
+        except Exception as e:
+            log(f'{tid}: submit failed: {e}')
+        if a.once:
+            break
+
+
+if __name__ == '__main__':
+    main()

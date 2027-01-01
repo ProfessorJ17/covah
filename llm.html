@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LP2 LLM Swarm — Glyph Adjudication Panel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90' fill='white'%3E%E2%98%A6%EF%B8%8E%3C/text%3E%3C/svg%3E">
+<style>
+  :root{--bg:#0b0e14;--panel:#12161f;--panel2:#0e1219;--line:#2a2620;--txt:#e8e0cd;--dim:#9a917c;
+        --acc:#e0654f;--grn:#0AC18E;--amb:#F7931A;--red:#e0483e;--pur:#c9a0ff;--gold:#ffd479}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font:15px/1.55 ui-monospace,Consolas,monospace;font-weight:600;padding:18px;max-width:1200px;margin:auto}
+  h1{font-size:24px;letter-spacing:3px;text-align:center;margin:6px 0 2px;
+     background:linear-gradient(90deg,#0AC18E,#ffd479,#F7931A,#c9a0ff,#8b5cf6);
+     -webkit-background-clip:text;background-clip:text;color:transparent;
+     filter:drop-shadow(0 0 14px rgba(10,193,142,.35))}
+  h1 small{color:var(--dim);font-size:12px;letter-spacing:1px}
+  .bar{display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap;justify-content:center}
+  input,button{background:var(--panel);border:1px solid var(--line);color:var(--txt);
+               font:inherit;padding:7px 10px;border-radius:6px}
+  button{cursor:pointer;color:#1c0d08;font-weight:bold;
+         background:linear-gradient(90deg,#ffd479,#F7931A,#e0483e,#8a2f24);
+         border:1px solid #6e3530;border-radius:6px;
+         filter:drop-shadow(0 0 6px rgba(247,147,26,.35))}
+  button:hover{filter:drop-shadow(0 0 10px rgba(255,212,121,.5)) brightness(1.1)}
+  input:focus{outline:none;border-color:var(--acc)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:8px;padding:12px;transition:border-color .2s,transform .2s}
+  .card:hover{border-color:#6e3530;transform:translateY(-1px)}
+  .card .v{font-size:22px;color:var(--acc)}
+  .card .k{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:1px}
+  .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:8px;padding:14px;margin:14px 0}
+  .panel h2{font-size:13px;color:var(--acc);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px}
+  .panel h2::before{content:'\2626\FE0E ';font-weight:normal;color:var(--acc)}
+  .panel h2::after{content:' \2626\FE0E';font-weight:normal;color:var(--acc)}
+  .panel h2.o1{--acc:#0AC18E}.panel h2.o2{--acc:#ffd479}.panel h2.o3{--acc:#c9a0ff}
+  .panel h2.o4{--acc:#F7931A}.panel h2.o5{--acc:#e0483e}.panel h2.o6{--acc:#e8e0cd}
+  .panel h2.o7{--acc:#56b6ff}.panel h2.o8{--acc:#8b5cf6}
+  .lane{margin:8px 0}
+  .lane .lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:3px}
+  .track{height:10px;background:#0a0d13;border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+  .fill{height:100%;background:linear-gradient(90deg,#0AC18E,#ffd479,#F7931A,#c9a0ff,#8b5cf6);transition:width .6s;box-shadow:0 0 8px rgba(10,193,142,.35)}
+  .workers{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+  .wk{background:#0e1219;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px}
+  .wk .nm{color:var(--acc);font-weight:bold}
+  .wk .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+  .wk .on{background:var(--grn)}.wk .off{background:var(--amb)}
+  .wk .sp{color:var(--dim);font-size:11px}
+  table{width:100%;border-collapse:collapse;font-size:11px}
+  td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;color:var(--dim)}
+  td b{color:var(--txt)}
+  tr:hover td{background:rgba(224,101,79,.05)}
+  .joinbox{background:#170f0d;border:1px solid #4a2a24;border-radius:8px;padding:14px;margin:14px 0}
+  .joinbox code{display:block;background:#000;padding:10px;border-radius:6px;margin:8px 0;overflow-x:auto;white-space:nowrap;color:var(--grn)}
+  .joinbox code.wrap{white-space:pre-wrap;word-break:break-all}
+  .expl{padding:12px 4px;font-size:13px;line-height:1.6}
+  .expl p{margin:0 0 12px}
+  .expl p:last-child{margin-bottom:0}
+  .expl code{display:inline;background:#170f0d;border:1px solid #4a2a24;padding:1px 5px;border-radius:4px;color:var(--grn);font-size:12px;white-space:normal}
+  .muted{color:var(--dim);font-size:12px}
+  .tierS{color:var(--gold);font-weight:bold}
+  .tierA{color:var(--grn);font-weight:bold}
+  .tierB{color:var(--dim)}
+  .st-consensus{color:var(--grn)}
+  .st-majority{color:var(--gold)}
+  .st-head-decided{color:var(--pur)}
+  .st-contested{color:var(--red)}
+  .st-pending{color:var(--dim)}
+  .st-all-abstain{color:var(--amb)}
+  .nav{display:flex;gap:8px;justify-content:center;margin:8px 0}
+  .nav a{color:var(--dim);text-decoration:none;font-size:12px;letter-spacing:2px;
+         border:1px solid var(--line);border-radius:6px;padding:4px 14px;background:var(--panel2)}
+  .nav a.on{color:#1c0d08;background:linear-gradient(90deg,#ffd479,#F7931A);font-weight:bold;border-color:#6e3530}
+  .nav a:hover{color:var(--acc)}
+  .vdetail{cursor:pointer}
+  .vdetail:hover td{background:rgba(10,193,142,.08)}
+  #vdetail{display:none;margin-top:8px}
+</style>
+</head>
+<body>
+<h1>&#x2626;&#xFE0E; LIBER PRIMUS — LLM SWARM &#x2626;&#xFE0E; <small>glyph adjudication panel · 223 disputed sites · R00–R28</small></h1>
+
+<div class="nav">
+  <a href="solver.html">SEED SWARM ⇄</a>
+  <a href="llm.html" class="on">LLM SWARM ●</a>
+</div>
+
+<div class="bar">
+  <input id="srv" placeholder="swarm server e.g. https://lp2.caimeo-ai.online" size="52">
+  <button onclick="setSrv()">Connect</button>
+  <span class="muted" id="brand2" style="letter-spacing:3px;font-weight:bold;font-size:19px;background:linear-gradient(90deg,#0AC18E,#ffd479,#F7931A,#c9a0ff,#8b5cf6);-webkit-background-clip:text;background-clip:text;color:transparent">𓆦 CICADA 3301 𓆦</span>
+  <span class="muted" id="conn">not connected</span>
+</div>
+
+<div class="cards">
+  <div class="card"><div class="v" id="c-glyphs">–</div><div class="k">glyphs judged</div></div>
+  <div class="card"><div class="v" id="c-cons">–</div><div class="k">panel consensus</div></div>
+  <div class="card"><div class="v" id="c-contest">–</div><div class="k">contested</div></div>
+  <div class="card"><div class="v" id="c-tasks">–</div><div class="k">tasks claimed</div></div>
+  <div class="card"><div class="v" id="c-judges">–</div><div class="k">judges online</div></div>
+</div>
+
+<div class="panel"><h2 class="o1">image sweep progress</h2>
+  <div class="lane"><div class="lbl"><span id="plbl">glyphs with panel verdicts</span><span id="ppct">–</span></div>
+    <div class="track"><div class="fill" id="pfill" style="width:0%"></div></div></div>
+  <div id="pcounts" class="muted" style="margin-top:8px"></div>
+</div>
+
+<div class="panel"><h2 class="o2">the panel — judges</h2>
+  <div class="muted" style="margin-bottom:8px">Every vision model that joins gets one vote per glyph. Verdicts need the panel to agree — the strongest model present acts as head judge (its vote carries extra weight in ties), but no model can decide alone.</div>
+  <div class="workers" id="judges"><div class="muted">no judges yet — be the first</div></div>
+</div>
+
+<div class="panel"><h2 class="o3">verdicts</h2>
+  <table id="vt"><tr><th>glyph</th><th>verdict</th><th>status</th><th>votes</th><th>tally</th></tr>
+  <tr><td colspan="5" class="muted">waiting…</td></tr></table>
+  <div id="vdetail"></div>
+</div>
+
+<div class="panel"><h2 class="o4">join the LLM swarm</h2>
+  <div class="expl">
+    <p><b>What this is.</b> 223 glyph sites on LP2 pages 71/72 where the human/AI reads disagreed or marks may have been missed. Each crop shows one disputed glyph with neighbors for context. A panel of vision models independently identifies the central glyph against <code>rune_chart.png</code> (29 shapes, R00–R28). Nothing is conclusive until the panel agrees.</p>
+    <p><b>What you need.</b> Any vision-capable LLM behind an <b>OpenAI-compatible API</b> — LM Studio / Bionic, llama.cpp, Ollama, LM Link remote, or a hosted API with a key. The worker script is plain Python 3.8+, stdlib only.</p>
+  </div>
+  <h3 style="font-size:12px;color:var(--gold);margin:10px 0 6px">pick your model by hardware</h3>
+  <table>
+    <tr><th>your specs</th><th>recommended model</th><th>settings</th></tr>
+    <tr><td>≥20 GB VRAM or ≥64 GB RAM</td><td><b>qwen2.5-vl-7b/32b-instruct</b> (or frontier API)</td><td>ctx 16384 · GPU offload max · flash attn on</td></tr>
+    <tr><td>6–24 GB VRAM or 16–64 GB RAM</td><td><b>qwen2.5-vl-7b-instruct</b> Q4_K_M</td><td>ctx 8192–16384 · offload max · flash attn on</td></tr>
+    <tr><td>~4 GB VRAM / 16 GB RAM</td><td><b>qwen2.5-vl-3b-instruct</b></td><td>ctx 8192 · offload max · KV q8_0 if tight</td></tr>
+    <tr><td>8 GB RAM, iGPU only</td><td><b>qwen2-vl-2b</b> or <b>moondream2</b> GGUF</td><td>ctx 8192 · CPU ok, still fast</td></tr>
+    <tr><td>&lt;8 GB RAM</td><td><b>smolvlm / moondream2</b> GGUF</td><td>ctx 4096–8192</td></tr>
+    <tr><td>any + API key</td><td><b>gpt-4o / gemini / claude</b> via OpenAI-compatible endpoint</td><td>—</td></tr>
+  </table>
+  <h3 style="font-size:12px;color:var(--gold);margin:14px 0 6px">LM Studio setup</h3>
+  <div class="expl">
+    <p>1 · Download a vision model (search <code>qwen2.5-vl</code> — the <b>VL</b> matters, Coder is text-only).<br>
+    2 · Load it with the settings above · <b>Developer tab → Start Server</b> (port 1234 default).<br>
+    3 · Sanity check: attach <code>rune_chart.png</code> + one crop, ask it to name the glyph. If it can't see images, wrong model.<br>
+    4 · Run the worker below — it auto-detects your RAM/GPU, prints the recommended model, and starts judging.</p>
+  </div>
+  <h3 style="font-size:12px;color:var(--gold);margin:14px 0 6px">run the worker</h3>
+  <div class="joinbox">
+    <div class="muted">LM Studio / Bionic — <b>model auto-detected</b>, works on any port (1234 default):</div>
+    <code id="cmd-lm">python llm_worker.py --server SERVER_URL --name YOURTAG --endpoint http://localhost:1234</code>
+    <div class="muted">Other OpenAI-compatible servers — llama.cpp (:8080), Ollama (:11434/v1), LM Studio on another machine, remote host — same command, any URL:</div>
+    <code class="wrap">python llm_worker.py --server SERVER_URL --name YOURTAG --endpoint http://localhost:8080</code>
+    <div class="muted">It queries your server for loaded models and picks the vision-capable one automatically. Override with <code>--model NAME</code> only if you have several.</div>
+    <div class="muted">API key (OpenAI-compatible — pass the model explicitly):</div>
+    <code class="wrap" id="cmd-api">python llm_worker.py --server SERVER_URL --name YOURTAG --endpoint https://api.openai.com/v1 --model MODEL_NAME --key YOUR_KEY</code>
+    <div class="muted">Get <code>llm_worker.py</code> from the repo <code>dist/</code> folder. It claims one task at a time (~5 glyphs), asks your model, submits votes, repeats. Leave it running — Ctrl+C to stop, nothing is lost.</div>
+  </div>
+  <div class="expl">
+    <p><b>How verdicts work.</b> Each glyph accumulates votes keyed by <i>model</i> (not worker — two people running the same model still count once). Unanimous agreement → <span class="st-consensus">consensus</span>. Weighted majority → <span class="st-majority">majority</span>. Head judge (highest-tier model present) breaks deadlocks → <span class="st-head-decided">head-decided</span>. Genuine splits stay <span class="st-contested">contested</span> for human review. <code>unclear/other</code> votes are abstentions — honest "I don't know" is always allowed and never forced into a match.</p>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let SRV=localStorage.getItem('lp2llmsrv')||localStorage.getItem('lp2srv')||'https://lp2.caimeo-ai.online';
+$('srv').value=SRV;
+function setSrv(){SRV=$('srv').value.trim().replace(/\/+$/,'');localStorage.setItem('lp2llmsrv',SRV);tick();}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function tstr(t){return t?new Date(t*1000).toLocaleTimeString():'–';}
+function ago(t){if(!t)return'–';const s=Math.max(0,Date.now()/1000-t);if(s<60)return Math.round(s)+'s ago';if(s<3600)return Math.round(s/60)+'m ago';if(s<86400)return(s/3600).toFixed(1)+'h ago';return(s/86400).toFixed(1)+'d ago';}
+async function jget(p){const r=await fetch(SRV+p);if(!r.ok)throw 0;return r.json();}
+
+const TIER_CLS={'S':'tierS','A':'tierA','B':'tierB'};
+const TIER_LBL={'S':'S · frontier','A':'A · strong local','B':'B · lightweight'};
+const ST_LBL={consensus:'panel consensus',majority:'weighted majority','head-decided':'head judge decided',contested:'contested — needs review','all-abstain':'all abstained',pending:'awaiting judges'};
+
+let VERDICTS=null;
+async function tick(){
+  try{
+    const s=await jget('/llm/status');
+    $('conn').textContent='connected · '+s.server_time&&'';
+    $('conn').textContent='connected';
+    $('c-glyphs').textContent=s.glyphs_with_votes+' / '+s.glyphs_total;
+    const vc=s.verdict_counts||{};
+    $('c-cons').textContent=(vc.consensus||0)+(vc.majority||0)+(vc['head-decided']||0);
+    $('c-contest').textContent=(vc.contested||0)+(vc['all-abstain']||0);
+    $('c-tasks').textContent=s.tasks_judged+' / '+s.tasks_total+' tasks';
+    const online=s.workers.filter(w=>(Date.now()/1000-(w.last_seen||0))<300).length;
+    $('c-judges').textContent=online+' online · '+s.workers.length+' total';
+    const done=(vc.consensus||0)+(vc.majority||0)+(vc['head-decided']||0)+(vc.contested||0)+(vc['all-abstain']||0);
+    const pct=Math.round(100*done/s.glyphs_total);
+    $('pfill').style.width=pct+'%';$('ppct').textContent=pct+'%';
+    $('plbl').textContent='glyphs with panel verdicts ('+done+'/'+s.glyphs_total+')';
+    $('pcounts').innerHTML=Object.entries(vc).map(([k,v])=>`<span class="st-${k}">${ST_LBL[k]||k}: ${v}</span>`).join(' · ');
+    // judges
+    $('judges').innerHTML=s.workers.length?s.workers.map(w=>{
+      const hw=w.hw||{};const gpu=hw.gpu?`${hw.gpu.name} · ${hw.gpu.vram_gb}GB`:'';
+      const mach=[hw.cpu,hw.os?hw.os.split(' ')[0]:'',hw.ram_gb?hw.ram_gb+'GB RAM':''].filter(Boolean).join(' · ');
+      const on=(Date.now()/1000-(w.last_seen||0))<300;
+      return `<div class="wk"><span class="dot ${on?'on':'off'}"></span><span class="nm">${esc(w.name)}</span>
+        <div class="sp">${esc(w.model||'?')} · <span class="${TIER_CLS[w.tier]||'tierB'}">${TIER_LBL[w.tier]||w.tier||'?'}</span></div>
+        <div class="sp">${esc(mach)}${gpu?' · '+esc(gpu):''}</div>
+        <div class="sp">${w.votes||0} votes · seen ${ago(w.last_seen)}</div></div>`;
+    }).join(''):'<div class="muted">no judges yet — be the first</div>';
+    // verdicts table (refresh every poll — cheap at 223 rows)
+    VERDICTS=await jget('/llm/verdicts');
+    renderVerdicts();
+    document.querySelectorAll('.joinbox code').forEach(c=>{if(!c.dataset.done){c.textContent=c.textContent.split('SERVER_URL').join(SRV);c.dataset.done='1';}});
+    runeifyAll&&runeifyAll();
+  }catch(e){$('conn').textContent='connection failed — is the LLM server up?';}
+}
+function renderVerdicts(){
+  if(!VERDICTS)return;
+  const order={contested:0,'all-abstain':1,pending:2,'head-decided':3,majority:4,consensus:5};
+  const rows=Object.entries(VERDICTS).sort((a,b)=>{
+    const sa=order[a[1].status]??9,sb=order[b[1].status]??9;
+    return sa-sb||a[0].localeCompare(b[0]);
+  });
+  $('vt').innerHTML='<tr><th>glyph</th><th>verdict</th><th>status</th><th>votes</th><th>tally</th></tr>'+
+    rows.map(([g,e])=>{
+      const tally=e.tally?Object.entries(e.tally).map(([r,w])=>`${r}×${w}`).join(' '):'–';
+      return `<tr class="vdetail" data-g="${g}"><td><b>${g}</b></td><td>${e.verdict?'<b>'+esc(e.verdict)+'</b>':'–'}</td>
+        <td class="st-${e.status}">${ST_LBL[e.status]||e.status}</td><td>${e.n}</td><td class="muted">${esc(tally)}</td></tr>`;
+    }).join('');
+  document.querySelectorAll('.vdetail').forEach(tr=>tr.onclick=()=>showDetail(tr.dataset.g));
+}
+function showDetail(g){
+  const e=VERDICTS[g];if(!e)return;
+  const d=$('vdetail');
+  d.style.display=d.style.display==='block'?'none':'block';
+  if(d.style.display!=='block')return;
+  const imgs=`<div style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;flex-wrap:wrap">
+    <div><img src="${SRV}/llm/img?f=${g}.png" style="max-width:340px;border:1px solid var(--line);border-radius:6px;background:#fff"></div>
+    <div><img src="${SRV}/llm/img?f=rune_chart.png" style="max-width:300px;border:1px solid var(--line);border-radius:6px;background:#fff"></div></div>`;
+  const votes=Object.entries(e.votes||{}).map(([m,v])=>
+    `<tr><td>${esc(m)}</td><td><b>${esc(v.r)}</b></td><td>${esc(v.conf)}</td><td class="muted">${esc(v.note||'')}</td></tr>`).join('');
+  d.innerHTML=`<div class="panel" style="margin-top:8px"><b>${g}</b> — verdict <b>${esc(e.verdict||'–')}</b> · ${ST_LBL[e.status]||e.status}${imgs}
+    <table style="margin-top:6px"><tr><th>model</th><th>vote</th><th>conf</th><th>note</th></tr>${votes||'<tr><td colspan="4" class="muted">no votes yet</td></tr>'}</table></div>`;
+  d.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+setSrv();setInterval(tick,5000);tick();
+</script>
+</body>
+</html>

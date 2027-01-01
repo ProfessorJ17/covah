@@ -94,6 +94,11 @@
   .donechip{background:#0e1219;border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-size:11px;color:var(--dim)}
   .donechip::before{content:'✓ ';color:var(--grn)}
   @media(max-width:700px){.ck{columns:1}}
+  .nav{display:flex;gap:8px;justify-content:center;margin:8px 0}
+  .nav a{color:var(--dim);text-decoration:none;font-size:12px;letter-spacing:2px;
+         border:1px solid var(--line);border-radius:6px;padding:4px 14px;background:var(--panel2)}
+  .nav a.on{color:#1c0d08;background:linear-gradient(90deg,#ffd479,#F7931A);font-weight:bold;border-color:#6e3530}
+  .nav a:hover{color:var(--acc)}
   /* ===== swarm chat — collapsible right-side panel ===== */
   #chatTab{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:60;
     width:34px;height:88px;border-radius:10px 0 0 10px;border:1px solid var(--line);
@@ -140,6 +145,11 @@
   <button id="runeTgl" data-norune onclick="runeTgl()" title="toggle runic text">runes: ON</button>
   <span class="muted" id="brand2" style="letter-spacing:3px;font-weight:bold;font-size:19px;background:linear-gradient(90deg,#0AC18E,#ffd479,#F7931A,#c9a0ff,#8b5cf6);-webkit-background-clip:text;background-clip:text;color:transparent">𓆦 CICADA 3301 𓆦</span>
   <span class="muted" id="conn">not connected</span>
+</div>
+
+<div class="nav">
+  <a href="solver.html" class="on">SEED SWARM ●</a>
+  <a href="llm.html">LLM SWARM ⇄</a>
 </div>
 
 <div id="hitbar" style="display:none;background:#14181f;border:1px solid #2a3340;color:var(--dim);padding:8px 12px;border-radius:8px;margin:10px 0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">· swarm chat ·</div>
