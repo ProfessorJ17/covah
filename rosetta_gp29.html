@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Liber Primus — Rosetta GP29 Cross-Language Bridge</title>
+  <style>
+    :root{--bg:#000;--panel:#0a0a0a;--card:#0f0f0f;--fg:#e6eef2;--muted:#8a98a5;--accent:#00ffcc;--accent2:#0ac18e;--border:#1f2a2a;--warn:#ffb84d}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:20px}
+    header{border:1px solid var(--border);background:var(--panel);padding:16px 20px;margin-bottom:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+    h1{margin:0;font-size:16px;color:var(--accent);letter-spacing:.04em}
+    .sub{color:var(--muted);font-size:12px;margin-top:4px}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    button,select,input,textarea{background:#0b0b0b;color:var(--fg);border:1px solid var(--border);padding:7px 10px;border-radius:4px;font:inherit}
+    button{cursor:pointer;border-color:var(--accent2);color:var(--accent)}
+    button:hover{background:#0e1d19}
+    .grid{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-bottom:16px}
+    @media(max-width:960px){.grid{grid-template-columns:1fr}}
+    .card{background:var(--panel);border:1px solid var(--border);padding:14px 16px}
+    .card h2{margin:0 0 10px;font-size:13px;color:var(--accent2);text-transform:uppercase;letter-spacing:.06em}
+    textarea{width:100%;min-height:76px;resize:vertical}
+    .out-box{margin-top:10px;background:#050505;border:1px solid #182222;padding:10px;white-space:pre-wrap;word-break:break-word;min-height:54px}
+    .stats{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;color:var(--muted);font-size:12px}
+    .stats strong{color:var(--accent)}
+    table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--border);font-size:12px}
+    th,td{border-bottom:1px solid #162020;padding:7px 8px;text-align:left;vertical-align:top}
+    th{background:#070b0b;color:var(--accent);position:sticky;top:0;z-index:1}
+    tr:hover td{background:#0c1313}
+    .rune{font-size:16px}
+    .null{color:#55606b;font-style:italic}
+    .tag{display:inline-block;padding:1px 6px;border:1px solid #223535;border-radius:3px;font-size:11px;color:var(--accent2)}
+    .note{margin-top:12px;color:var(--muted);font-size:12px;border-left:2px solid var(--warn);padding-left:10px}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>☦︎ LIBER PRIMUS — ROSETTA GP29 BRIDGE</h1>
+      <div class="sub">Canonical GP table (Gemini-vision verified) · R00–R28 chart IDs · private R→GP map (UNVERIFIED — swarm adjudicating) · sidecar projections</div>
+    </div>
+    <div class="actions">
+      <button id="exportJson" type="button">Export rosetta_gp29.json</button>
+      <button id="exportCsv" type="button">Export CSV</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Live Token Projector (R00–R28)</h2>
+      <div class="controls">
+        <label for="langSelect">Target Projection:</label>
+        <select id="langSelect">
+          <option value="en">Direct GP (Runeglish)</option>
+          <option value="ang">Old English (Futhorc)</option>
+          <option value="non">Old Norse (Negative Control)</option>
+          <option value="la">Ecclesiastical / Neo-Latin</option>
+          <option value="es">Spanish (Romance)</option>
+          <option value="ru">Russian (Cyrillic IPA Pivot)</option>
+          <option value="ja">Japanese (Romaji / Mora)</option>
+        </select>
+        <button id="loadSample" type="button">Load Sample</button>
+      </div>
+      <textarea id="tokenInput" placeholder="Space-separated R00–R28 tokens">R00 R01 R02 R03 R04 R16 R17 R18 R23</textarea>
+      <div class="out-box" id="projOutput"></div>
+      <div class="stats" id="projStats"></div>
+    </section>
+
+    <section class="card">
+      <h2>Evidence &amp; Scope Summary</h2>
+      <ul style="margin:0;padding-left:18px">
+        <li><strong>Canonical table:</strong> GP index 0–28 = F,U,TH,O,R,C,G,W,H,N,I,J,EO,P,X,S,T,B,E,M,L,NG,OE,D,A,AE,Y,IA,EA with primes 2–109 (Gemini-vision read, matches lpknife data.py).</li>
+        <li><strong>R00–R28 chart IDs:</strong> the labels on rune_chart.png are <em>not</em> confirmed to be GP order — scratch/rid_to_gp_private.json is the working hypothesis under swarm adjudication. Rows below show gp_idx via that map.</li>
+        <li><strong>Primary fit:</strong> Anglo-Saxon Futhorc / Old English matches GP digraphs (TH, NG, OE, AE, IA, EA).</li>
+        <li><strong>Negative control:</strong> Old Norse — kept as control, not a decode target.</li>
+        <li><strong>Rule:</strong> R00–R28 stays sacred in lp2-swarm ledgers; projections are scoring views, never ground truth. Run shuffled/null calibration before promoting any non-English hit.</li>
+      </ul>
+      <div class="note">Unicode runes shown are approximate stand-ins (digraph slots have no single codepoint). Authoritative glyph ID stays with real LP2 crops + panel consensus.</div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="controls" style="justify-content:space-between">
+      <h2 style="margin:0">Canonical Table &amp; Projections (R-id → GP idx via private map)</h2>
+      <input id="filterInput" type="search" placeholder="Filter by Rxx, Latin, prime, IPA..." style="min-width:240px">
+    </div>
+    <div style="overflow:auto;max-height:70vh">
+      <table id="rosettaTable">
+        <thead><tr>
+          <th>R-id</th><th>GP idx</th><th>Rune*</th><th>Prime</th><th>IPA</th>
+          <th>EN (GP)</th><th>Old English</th><th>Old Norse (Ctrl)</th>
+          <th>Latin</th><th>Spanish</th><th>Russian</th><th>Japanese (Mora)</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <script>
+    // GP canonical order (idx -> rune/prime/ipa/en) — Gemini-verified
+    const GP=[
+      ["ᚠ",2,"f","F"],["ᚢ",3,"u/v","U/V"],["ᚦ",5,"θ/ð","TH"],["ᚩ",7,"o","O"],
+      ["ᚱ",11,"r","R"],["ᚳ",13,"k","C/K"],["ᚷ",17,"g","G"],["ᚹ",19,"w","W"],
+      ["ᚻ",23,"h","H"],["ᚾ",29,"n","N"],["ᛁ",31,"i","I"],["ᛄ",37,"j","J"],
+      ["ᛇ",41,"eo","EO"],["ᛈ",43,"p","P"],["ᛉ",47,"ks","X"],["ᛋ",53,"s/z","S/Z"],
+      ["ᛏ",59,"t","T"],["ᛒ",61,"b","B"],["ᛖ",67,"e","E"],["ᛗ",71,"m","M"],
+      ["ᛚ",73,"l","L"],["ᛝ",79,"ŋ","NG/ING"],["ᛟ",83,"ø/oe","OE"],["ᛞ",89,"d","D"],
+      ["ᚪ",97,"a","A"],["ᚫ",101,"æ","AE"],["ᚣ",103,"y","Y"],["ᛡ",107,"ia/io","IA/IO"],
+      ["ᛠ",109,"ea","EA"]];
+    // per-GP-idx language projections (ang, non, la, es, ru, ja)
+    const PROJ=[
+      ["f","f","f","f","ф","fu/f"],["u","u","u/v","u/v","у/в","u/bu"],["þ/ð","þ",null,"null","т/з",null],["o","o","ą/o","o","о","o"],
+      ["r","r","r","r","р","r"],["c","k","c/k","c/k","к","k"],["g","g","g","g","г","g"],["ƿ","v",null,"hu/w","в/у","w"],
+      ["h","h","h","h","х","h"],["n","n","n","n","н","n"],["i","i","i","i","и","i"],["j","j","i/j","y","й","y"],
+      ["eo","eo",null,null,"ео","eo"],["p","p","p","p","п","p"],["x","ʀ/z","x","x","кс","kusu"],["s","s","s","s/z","с/з","s/z"],
+      ["t","t","t","t","т","t"],["b","b","b","b","б","b"],["e","e","e","e","е","e"],["m","m","m","m","м","m"],
+      ["l","l","l","l","л","r/l"],["ŋ",null,null,null,"нг","ng"],["œ","o/ø","oe",null,"ё/оэ","oe"],["d","d","d","d","д","d"],
+      ["a","a","a","a","а","a"],["æ","æ","ae",null,"э","ae"],["y","y","y","i/y","ы/ю","y"],["io",null,"ia/io","ia/io","я/ё","ya/yo"],
+      ["ea","ea",null,"ea","эа","ea"]];
+    // R-id -> GP idx (scratch/rid_to_gp_private.json — UNVERIFIED working map)
+    const RID2GP={R00:0,R01:1,R02:13,R03:26,R04:2,R05:16,R06:10,R07:11,R08:4,R09:20,R10:15,R11:9,R12:8,R13:12,R14:24,R15:28,R16:3,R17:19,R18:27,R19:25,R20:14,R21:5,R22:21,R23:7,R24:22,R25:17,R26:18,R27:6,R28:23};
+    const ROWS=Object.keys(RID2GP).sort().map(id=>{
+      const gi=RID2GP[id], g=GP[gi], p=PROJ[gi];
+      return {id, gi, rune:g[0], prime:g[1], ipa:g[2], en:g[3],
+        ang:p[0],non:p[1],la:p[2],es:p[3],ru:p[4],ja:p[5]};
+    });
+    const byId=Object.fromEntries(ROWS.map(r=>[r.id,r]));
+    const cell=v=>v==null?'<span class="null">null</span>':v;
+    function renderTable(filter=""){
+      const q=filter.trim().toLowerCase();
+      const tb=document.querySelector("#rosettaTable tbody");
+      tb.innerHTML="";
+      for(const r of ROWS){
+        const hay=`${r.id} ${r.gi} ${r.prime} ${r.ipa} ${r.en} ${r.ang} ${r.non||""} ${r.la||""} ${r.es||""} ${r.ru||""} ${r.ja||""}`.toLowerCase();
+        if(q&&!hay.includes(q))continue;
+        const tr=document.createElement("tr");
+        tr.innerHTML=`<td><span class="tag">${r.id}</span></td><td>${r.gi}</td>
+          <td class="rune">${r.rune}</td><td>${r.prime}</td><td><code>${r.ipa}</code></td>
+          <td>${r.en}</td><td>${cell(r.ang)}</td><td>${cell(r.non)}</td>
+          <td>${cell(r.la)}</td><td>${cell(r.es)}</td><td>${cell(r.ru)}</td><td>${cell(r.ja)}</td>`;
+        tb.appendChild(tr);
+      }
+    }
+    function project(){
+      const lang=document.getElementById("langSelect").value;
+      const raw=document.getElementById("tokenInput").value.trim();
+      const toks=raw?raw.split(/[\s,/]+/).filter(Boolean):[];
+      let sum=0,valid=0,nulls=0;
+      const mapped=toks.map(t=>{
+        const key=t.toUpperCase();const r=byId[key];
+        if(!r)return `[?${t}]`;
+        valid++;sum+=r.prime;
+        if(r[lang]==null){nulls++;return `∅(${key})`;}
+        return r[lang];
+      });
+      document.getElementById("projOutput").textContent=mapped.join(" · ");
+      document.getElementById("projStats").innerHTML=
+        `<span>Tokens: <strong>${toks.length}</strong></span>`+
+        `<span>Matched: <strong>${valid}</strong></span>`+
+        `<span>Unmapped (null): <strong>${nulls}</strong></span>`+
+        `<span>Prime Sum: <strong>${sum}</strong></span>`+
+        `<span>Mod 29: <strong>${sum%29}</strong></span>`;
+    }
+    function download(name,text,type){
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(new Blob([text],{type}));
+      a.download=name;a.click();
+    }
+    document.getElementById("exportJson").onclick=()=>{
+      download("rosetta_gp29.json",JSON.stringify({schema:"gp29-rosetta-v1",rid_to_gp_unverified:RID2GP,entries:ROWS},null,2),"application/json");
+    };
+    document.getElementById("exportCsv").onclick=()=>{
+      const cols=["id","gi","rune","prime","ipa","en","ang","non","la","es","ru","ja"];
+      const lines=[cols.join(",")].concat(ROWS.map(r=>cols.map(c=>JSON.stringify(r[c]??"")).join(",")));
+      download("rosetta_gp29.csv",lines.join("\n"),"text/csv");
+    };
+    document.getElementById("filterInput").oninput=e=>renderTable(e.target.value);
+    document.getElementById("langSelect").onchange=project;
+    document.getElementById("tokenInput").oninput=project;
+    document.getElementById("loadSample").onclick=()=>{
+      document.getElementById("tokenInput").value="R00 R01 R02 R03 R04 R05 R12 R21 R22 R25 R27 R28";project();
+    };
+    renderTable();project();
+  </script>
+</body>
+</html>
