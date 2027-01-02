@@ -335,7 +335,7 @@ lag-IoC 1–64, second-difference statistics inside null envelope. The
       <button id="bwgo" onclick="bwStart()">▶ start browser worker</button>
       <button id="bwstop" onclick="bwStop()" disabled>■ stop</button>
       <label class="muted" for="bwauto" style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer">
-        <input type="checkbox" id="bwauto"> auto-start on visit
+        <input type="checkbox" id="bwauto"> auto-start on visit <span class="muted" style="font-size:10px">(default: mobile only)</span>
       </label>
     </div>
     <div id="bwlog" class="muted" style="font-size:12px;max-height:140px;overflow:auto;white-space:pre-wrap"></div>
@@ -541,9 +541,13 @@ drawSp();
 let BWS=[], BWCHUNKS=0;
 try{const _bt=parseInt(localStorage.getItem('lp2bwthreads')||'1',10);if([1,2,4,8].includes(_bt))$('bwthreads').value=String(_bt);}catch(e){}
 $('bwthreads').addEventListener('change',()=>{try{localStorage.setItem('lp2bwthreads',$('bwthreads').value);}catch(e){}});
-// auto-start is opt-in — desktop users running the native worker.py shouldn't
-// get a redundant WASM worker spawned every visit
-try{$('bwauto').checked=localStorage.getItem('lp2bwauto')==='1';}catch(e){}
+// auto-start defaults ON for phones/tablets (their only worker path) and OFF
+// for desktop (native worker.py is faster). An explicit checkbox choice in
+// localStorage always wins over the device default.
+const _bwautoSaved=localStorage.getItem('lp2bwauto');
+const _isMobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+  ||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent)); // iPadOS desktop-UA
+$('bwauto').checked=_bwautoSaved!==null?_bwautoSaved==='1':_isMobile;
 $('bwauto').addEventListener('change',()=>{try{localStorage.setItem('lp2bwauto',$('bwauto').checked?'1':'0');}catch(e){}});
 function bwLog(m){const el=$('bwlog');el.textContent=(el.textContent+m+'\n').slice(-6000);el.scrollTop=el.scrollHeight;}
 function bwStatus(){const n=BWS.filter(w=>w).length;$('bwstatus').textContent=n?('running · '+n+' worker'+(n>1?'s':'')+' · '+BWCHUNKS+' chunks this session'):'idle';}
@@ -910,9 +914,9 @@ setInterval(runeifyAll,3000);   // safety net: catches anything tick() re-render
 
 setSrv(); setInterval(tick,5000);
 if(SRV) tick();
-// returning solvers: auto-start the browser worker only if they opted in —
-// anyone running native worker.py gets a faster CPU path and doesn't need a
-// redundant WASM worker competing for the same identity.
+// returning solvers: auto-start the browser worker when the checkbox is on —
+// default ON for mobile devices (phones/tablets have no native path), OFF
+// for desktop so native worker.py users don't get a redundant WASM worker.
 setTimeout(()=>{ if(MY&&MY.token&&$('bwauto').checked&&!BWS.some(x=>x)){ bwLog('welcome back '+MY.name+' — auto-starting browser worker'); bwStart(); } },1500);
 </script>
 </body>
