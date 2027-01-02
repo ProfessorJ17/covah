@@ -34,6 +34,7 @@
     .tier.primary{background:#0e3a2f;color:var(--accent)}
     .tier.control{background:#3a2f0e;color:var(--warn)}
     .tier.gate{background:#2a1e4a;color:var(--gate)}
+    .tier.exp{background:#3a1414;color:#ff7a6b}
     .note{margin-top:12px;color:var(--muted);font-size:12px;border-left:2px solid var(--warn);padding-left:10px}
     .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
     .ro{overflow:auto;max-height:70vh}
@@ -69,6 +70,9 @@
           <option value="ru">Russian (Cyrillic IPA Pivot)</option>
           <option value="ja">Japanese (Romaji / Mora)</option>
           <option value="non">Old Norse (Negative Control)</option>
+          <option value="enm">Middle English · experimental</option>
+          <option value="phon_cmu">CMU Phonemes · experimental</option>
+          <option value="got">Gothic (Wulfila) · experimental</option>
         </select>
         <button id="loadSample" type="button">Load Sample</button>
       </div>
@@ -88,7 +92,7 @@
       <ul style="margin:0;padding-left:18px">
         <li><strong>Canonical table:</strong> GP idx 0–28 = F,U,TH,O,R,C,G,W,H,N,I,J,EO,P,X,S,T,B,E,M,L,NG,OE,D,A,AE,Y,IA,EA · primes 2–109 (Gemini-verified, matches lpknife).</li>
         <li><strong>R00–R28:</strong> chart labels, NOT confirmed GP order — mapped via <code>rid_to_gp_private.json</code> (unverified, swarm adjudicating).</li>
-        <li><strong>Tiers:</strong> <span class="tier primary">primary</span> run every candidate · <span class="tier control">control</span> Old Norse · <span class="tier gate">gated</span> sco/fy/nl/de/la — post-filter only after statistical gates pass.</li>
+        <li><strong>Tiers:</strong> <span class="tier primary">primary</span> en/ang/sco · <span class="tier control">control</span> non · <span class="tier gate">gated</span> fy/nl/de/la/es/ru/ja · <span class="tier exp">experimental</span> enm/phon_cmu/got — post-filter only after statistical gates pass. <code>isopsephy</code> is a numeric check (prime sum / mod-29), not a letter projection.</li>
         <li><strong>Rule:</strong> projections are scoring views, never ground truth. Run shuffled/null baselines before promoting any non-English hit to the ledger.</li>
       </ul>
       <div class="note">Unicode runes are approximate stand-ins (digraph slots have no single codepoint). Null slots stay null — a language that can't represent a slot is penalized, never guessed.</div>
@@ -104,8 +108,8 @@
       <thead><tr>
         <th>R-id</th><th>GP idx</th><th>Rune*</th><th>Prime</th><th>IPA</th>
         <th>EN (GP)</th><th>Old English</th><th>Scots</th><th>West Frisian</th>
-        <th>Dutch</th><th>German</th><th>Latin</th><th>Spanish</th>
-        <th>Russian</th><th>Japanese (Mora)</th><th>Old Norse</th>
+        <th>Dutch</th><th>German</th><th>Mid. English</th><th>CMU Phon</th><th>Gothic</th>
+        <th>Latin</th><th>Spanish</th><th>Russian</th><th>Japanese (Mora)</th><th>Old Norse</th>
       </tr></thead>
       <tbody></tbody>
     </table></div>
@@ -124,8 +128,8 @@
       ["ᛠ",109,"ea","EA"]];
     // v2 lattice projections per GP idx: lang -> string[] | null
     // tiers: primary=[en,ang] control=[non] gated=[sco,fy,nl,de,la,es,ru,ja]
-    const LANGS=["en","ang","sco","fy","nl","de","la","es","ru","ja","non"];
-    const TIER={en:"primary",ang:"primary",non:"control",sco:"primary",fy:"gate",nl:"gate",de:"gate",la:"gate",es:"gate",ru:"gate",ja:"gate"};
+    const LANGS=["en","ang","sco","fy","nl","de","la","es","ru","ja","non","enm","phon_cmu","got"];
+    const TIER={en:"primary",ang:"primary",sco:"primary",non:"control",fy:"gate",nl:"gate",de:"gate",la:"gate",es:"gate",ru:"gate",ja:"gate",enm:"exp",phon_cmu:"exp",got:"exp"};
     const P=[
       // idx0 F
       {en:["f"],ang:["f"],sco:["f"],fy:["f"],nl:["f"],de:["f"],la:["f"],es:["f"],ru:["ф"],ja:["fu/f"],non:["f"]},
@@ -186,12 +190,52 @@
       // idx28 EA (digraph)
       {en:["ea"],ang:["ea"],sco:null,fy:null,nl:null,de:null,la:["ea"],es:["ea"],ru:["эа"],ja:["ea"],non:null}
     ];
+    // experimental-tier projections per GP idx (merged over P above)
+    // enm = Middle English phonetic/orthographic (thorn+yogh, Ormulum-style)
+    // phon_cmu = reduced English phoneme inventory (CMUdict-style; score vs
+    //   pronouncing dict, not spelling — silent letters collapse)
+    // got = Gothic Wulfila letters (alphanumeric-gematria cousin; digraph
+    //   slots mostly null — Gothic has no th/ng/oe units)
+    const EXP=[
+      {enm:["f"],phon_cmu:["f"],got:["f"]},                                  // 0 F
+      {enm:["u","v"],phon_cmu:["ʌ","ə"],got:["u"]},                          // 1 U/V
+      {enm:["þ","ð"],phon_cmu:["θ","ð"],got:["þ"]},                          // 2 TH
+      {enm:["o"],phon_cmu:["ɑ","ɔ"],got:["o"]},                              // 3 O
+      {enm:["r"],phon_cmu:["r"],got:["r"]},                                  // 4 R
+      {enm:["c","k"],phon_cmu:["k"],got:["k"]},                              // 5 C/K
+      {enm:["g"],phon_cmu:["g"],got:["g"]},                                  // 6 G
+      {enm:["w"],phon_cmu:["w"],got:["w"]},                                  // 7 W
+      {enm:["h"],phon_cmu:["h"],got:["h"]},                                  // 8 H
+      {enm:["n"],phon_cmu:["n"],got:["n"]},                                  // 9 N
+      {enm:["i"],phon_cmu:["ɪ","i"],got:["i"]},                              // 10 I
+      {enm:["j","ȝ"],phon_cmu:["dʒ","j"],got:["j"]},                         // 11 J
+      {enm:["eo"],phon_cmu:["i","oʊ"],got:null},                             // 12 EO
+      {enm:["p"],phon_cmu:["p"],got:["p"]},                                  // 13 P
+      {enm:["ks","x"],phon_cmu:["ks"],got:["x"]},                            // 14 X
+      {enm:["s","z"],phon_cmu:["s","z"],got:["s"]},                          // 15 S/Z
+      {enm:["t"],phon_cmu:["t"],got:["t"]},                                  // 16 T
+      {enm:["b"],phon_cmu:["b"],got:["b"]},                                  // 17 B
+      {enm:["e"],phon_cmu:["ɛ","eɪ"],got:["e"]},                             // 18 E
+      {enm:["m"],phon_cmu:["m"],got:["m"]},                                  // 19 M
+      {enm:["l"],phon_cmu:["l"],got:["l"]},                                  // 20 L
+      {enm:["ŋ","ng"],phon_cmu:["ŋ"],got:null},                              // 21 NG
+      {enm:["oe"],phon_cmu:["oʊ"],got:null},                                 // 22 OE
+      {enm:["d"],phon_cmu:["d"],got:["d"]},                                  // 23 D
+      {enm:["a"],phon_cmu:["æ","ɑ"],got:["a"]},                              // 24 A
+      {enm:["æ","ai"],phon_cmu:["eɪ"],got:null},                             // 25 AE
+      {enm:["y"],phon_cmu:["j"],got:null},                                   // 26 Y (no Gothic y)
+      {enm:["ia"],phon_cmu:["aɪ"],got:null},                                 // 27 IA/IO
+      {enm:["ea"],phon_cmu:["i"],got:null}                                   // 28 EA
+    ];
+    const NUMERIC_CHECKS=["isopsephy_prime_sum","mod29_residue","gp_index_sequence"];
+
     // R-id -> GP idx (scratch/rid_to_gp_private.json — UNVERIFIED working map)
     const RID2GP={R00:0,R01:1,R02:13,R03:26,R04:2,R05:16,R06:10,R07:11,R08:4,R09:20,R10:15,R11:9,R12:8,R13:12,R14:24,R15:28,R16:3,R17:19,R18:27,R19:25,R20:14,R21:5,R22:21,R23:7,R24:22,R25:17,R26:18,R27:6,R28:23};
 
     const ROWS=Object.keys(RID2GP).sort().map(id=>{
       const gi=RID2GP[id], g=GP[gi];
-      return {id, gi, rune:g[0], prime:g[1], ipa:g[2], en:g[3], projections:P[gi]};
+      return {id, gi, rune:g[0], prime:g[1], ipa:g[2], en:g[3],
+        projections:Object.assign({},P[gi],EXP[gi],{isopsephy:null})};
     });
     const byId=Object.fromEntries(ROWS.map(r=>[r.id,r]));
 
@@ -242,6 +286,7 @@
           <td class="rune">${r.rune}</td><td>${r.prime}</td><td><code>${r.ipa}</code></td>
           <td>${cell(p.en)}</td><td>${projCell(p.ang)}</td><td>${projCell(p.sco)}</td>
           <td>${projCell(p.fy)}</td><td>${projCell(p.nl)}</td><td>${projCell(p.de)}</td>
+          <td>${projCell(p.enm)}</td><td>${projCell(p.phon_cmu)}</td><td>${projCell(p.got)}</td>
           <td>${projCell(p.la)}</td><td>${projCell(p.es)}</td><td>${projCell(p.ru)}</td>
           <td>${projCell(p.ja)}</td><td>${projCell(p.non)}</td>`;
         tb.appendChild(tr);
@@ -256,7 +301,7 @@
       tb.innerHTML="";
       for(const r of rows){
         const tr=document.createElement("tr");
-        const tcls=TIER[r.lang]==="primary"?"primary":TIER[r.lang]==="control"?"control":"gate";
+        const tcls=TIER[r.lang]==="primary"?"primary":TIER[r.lang]==="control"?"control":TIER[r.lang]==="exp"?"exp":"gate";
         tr.innerHTML=`<td><b>${r.lang}</b></td><td><span class="tier ${tcls}">${TIER[r.lang]}</span></td>
           <td>${r.nulls}</td><td>${r.missing}</td><td>${r.variants}</td>
           <td><strong>${r.score.toFixed(2)}</strong></td>
@@ -297,11 +342,12 @@
       const entries=ROWS.map(r=>({id:r.id,gi:r.gi,rune:r.rune,prime:r.prime,ipa:r.ipa,en:r.en,projections:r.projections}));
       download("rosetta_gp29.json",JSON.stringify({
         schema:"gp29-rosetta-v2",
-        tiers:{primary:["en","ang","sco"],control:["non"],gated_cognate:["fy","nl","de","la","es","ru","ja"]},
+        tiers:{primary:["en","ang","sco"],control:["non"],gated_cognate:["fy","nl","de","la","es","ru","ja"],experimental:["enm","phon_cmu","got"]},
+        numeric_checks:NUMERIC_CHECKS,
         rid_to_gp_unverified:RID2GP,entries},null,2),"application/json");
     };
     document.getElementById("exportCsv").onclick=()=>{
-      const cols=["id","gi","rune","prime","ipa","en","ang","sco","fy","nl","de","la","es","ru","ja","non"];
+      const cols=["id","gi","rune","prime","ipa","en","ang","sco","fy","nl","de","enm","phon_cmu","got","la","es","ru","ja","non"];
       const lines=[cols.join(",")].concat(ROWS.map(r=>{
         const row={id:r.id,gi:r.gi,rune:r.rune,prime:r.prime,ipa:r.ipa,en:r.en};
         for(const l of cols.slice(6)) row[l]=r.projections[l]==null?null:r.projections[l].join("/");
