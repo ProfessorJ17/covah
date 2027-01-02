@@ -363,10 +363,15 @@
       document.getElementById("tokenInput").value="R00 R01 R02 R03 R04 R05 R12 R21 R22 R25 R27 R28";project();
     };
     renderTable();project();
-    // coverage ranking: full-coverage projections are tested first
+    // coverage ranking: full-coverage projections are tested first.
+    // SCORED = views that had FOLD entries in dist/lang_score_sweep.py
+    // (en via en_identity). Unscored views are marked — they are the
+    // queue if the language lane reopens.
+    const SCORED=new Set(['en','ang','sco','de','nl','fy','enm','got']);
     const cov=LANGS.map(l=>({l,n:ROWS.filter(r=>Array.isArray(r.projections[l])&&r.projections[l].length).length}))
       .sort((a,b)=>b.n-a.n||a.l.localeCompare(b.l));
-    document.getElementById('covLine').textContent=cov.map(c=>`${c.l} ${c.n}/29`).join(' · ');
+    document.getElementById('covLine').textContent=cov.map(c=>
+      `${c.l} ${c.n}/29${SCORED.has(c.l)?' ✓':' ·unscored'}`).join('  |  ');
   </script>
 </body>
 </html>
