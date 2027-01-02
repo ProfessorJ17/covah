@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Liber Primus — Rosetta GP29 Cross-Language Bridge</title>
   <style>
-    :root{--bg:#000;--panel:#0a0a0a;--card:#0f0f0f;--fg:#e6eef2;--muted:#8a98a5;--accent:#00ffcc;--accent2:#0ac18e;--border:#1f2a2a;--warn:#ffb84d}
+    :root{--bg:#000;--panel:#0a0a0a;--card:#0f0f0f;--fg:#e6eef2;--muted:#8a98a5;--accent:#00ffcc;--accent2:#0ac18e;--border:#1f2a2a;--warn:#ffb84d;--gate:#8a6dff}
     *{box-sizing:border-box}
     body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:20px}
     header{border:1px solid var(--border);background:var(--panel);padding:16px 20px;margin-bottom:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
@@ -30,15 +30,21 @@
     .rune{font-size:16px}
     .null{color:#55606b;font-style:italic}
     .tag{display:inline-block;padding:1px 6px;border:1px solid #223535;border-radius:3px;font-size:11px;color:var(--accent2)}
+    .tier{display:inline-block;padding:0 5px;border-radius:3px;font-size:10px;margin-left:4px}
+    .tier.primary{background:#0e3a2f;color:var(--accent)}
+    .tier.control{background:#3a2f0e;color:var(--warn)}
+    .tier.gate{background:#2a1e4a;color:var(--gate)}
     .note{margin-top:12px;color:var(--muted);font-size:12px;border-left:2px solid var(--warn);padding-left:10px}
     .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+    .ro{overflow:auto;max-height:70vh}
+    .langs-readout td{font-size:11px}
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>☦︎ LIBER PRIMUS — ROSETTA GP29 BRIDGE</h1>
-      <div class="sub">Canonical GP table (Gemini-vision verified) · R00–R28 chart IDs · private R→GP map (UNVERIFIED — swarm adjudicating) · sidecar projections</div>
+      <h1>☦︎ LIBER PRIMUS — ROSETTA GP29 BRIDGE <span class="tier gate">v2</span></h1>
+      <div class="sub">Canonical GP table (Gemini-vision verified) · R00–R28 chart IDs · private R→GP map (UNVERIFIED) · lattice projections + gated cognate tiers</div>
     </div>
     <div class="actions">
       <button id="exportJson" type="button">Export rosetta_gp29.json</button>
@@ -53,12 +59,16 @@
         <label for="langSelect">Target Projection:</label>
         <select id="langSelect">
           <option value="en">Direct GP (Runeglish)</option>
-          <option value="ang">Old English (Futhorc)</option>
-          <option value="non">Old Norse (Negative Control)</option>
-          <option value="la">Ecclesiastical / Neo-Latin</option>
+          <option value="ang">Old English (Futhorc) · primary</option>
+          <option value="sco">Scots (Secondary Crib)</option>
+          <option value="fy">West Frisian (Cognate Gate)</option>
+          <option value="nl">Dutch (Cognate Gate)</option>
+          <option value="de">German (Cognate Gate)</option>
+          <option value="la">Ecclesiastical / Neo-Latin (Cognate Gate)</option>
           <option value="es">Spanish (Romance)</option>
           <option value="ru">Russian (Cyrillic IPA Pivot)</option>
           <option value="ja">Japanese (Romaji / Mora)</option>
+          <option value="non">Old Norse (Negative Control)</option>
         </select>
         <button id="loadSample" type="button">Load Sample</button>
       </div>
@@ -68,33 +78,37 @@
     </section>
 
     <section class="card">
-      <h2>Evidence &amp; Scope Summary</h2>
+      <h2>All-Langs Readout — structural score per view</h2>
+      <div class="muted" style="margin-bottom:8px">Every token expands to a <b>candidate lattice</b> (variant arrays, never a single forced string). Score = lexicon hits − null penalty − missing penalty − branch factor. No lexicon loaded → structural view only; plug one in before trusting any non-English hit.</div>
+      <div class="ro"><table class="langs-readout" id="langsTable">
+        <thead><tr><th>lang</th><th>tier</th><th>nulls</th><th>unmapped</th><th>variants</th><th>score</th><th>preview</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <h2 style="margin-top:14px">Evidence &amp; Scope</h2>
       <ul style="margin:0;padding-left:18px">
-        <li><strong>Canonical table:</strong> GP index 0–28 = F,U,TH,O,R,C,G,W,H,N,I,J,EO,P,X,S,T,B,E,M,L,NG,OE,D,A,AE,Y,IA,EA with primes 2–109 (Gemini-vision read, matches lpknife data.py).</li>
-        <li><strong>R00–R28 chart IDs:</strong> the labels on rune_chart.png are <em>not</em> confirmed to be GP order — scratch/rid_to_gp_private.json is the working hypothesis under swarm adjudication. Rows below show gp_idx via that map.</li>
-        <li><strong>Primary fit:</strong> Anglo-Saxon Futhorc / Old English matches GP digraphs (TH, NG, OE, AE, IA, EA).</li>
-        <li><strong>Negative control:</strong> Old Norse — kept as control, not a decode target.</li>
-        <li><strong>Rule:</strong> R00–R28 stays sacred in lp2-swarm ledgers; projections are scoring views, never ground truth. Run shuffled/null calibration before promoting any non-English hit.</li>
+        <li><strong>Canonical table:</strong> GP idx 0–28 = F,U,TH,O,R,C,G,W,H,N,I,J,EO,P,X,S,T,B,E,M,L,NG,OE,D,A,AE,Y,IA,EA · primes 2–109 (Gemini-verified, matches lpknife).</li>
+        <li><strong>R00–R28:</strong> chart labels, NOT confirmed GP order — mapped via <code>rid_to_gp_private.json</code> (unverified, swarm adjudicating).</li>
+        <li><strong>Tiers:</strong> <span class="tier primary">primary</span> run every candidate · <span class="tier control">control</span> Old Norse · <span class="tier gate">gated</span> sco/fy/nl/de/la — post-filter only after statistical gates pass.</li>
+        <li><strong>Rule:</strong> projections are scoring views, never ground truth. Run shuffled/null baselines before promoting any non-English hit to the ledger.</li>
       </ul>
-      <div class="note">Unicode runes shown are approximate stand-ins (digraph slots have no single codepoint). Authoritative glyph ID stays with real LP2 crops + panel consensus.</div>
+      <div class="note">Unicode runes are approximate stand-ins (digraph slots have no single codepoint). Null slots stay null — a language that can't represent a slot is penalized, never guessed.</div>
     </section>
   </div>
 
   <section class="card">
     <div class="controls" style="justify-content:space-between">
-      <h2 style="margin:0">Canonical Table &amp; Projections (R-id → GP idx via private map)</h2>
+      <h2 style="margin:0">Canonical Table &amp; Lattice Projections (R-id → GP idx via private map)</h2>
       <input id="filterInput" type="search" placeholder="Filter by Rxx, Latin, prime, IPA..." style="min-width:240px">
     </div>
-    <div style="overflow:auto;max-height:70vh">
-      <table id="rosettaTable">
-        <thead><tr>
-          <th>R-id</th><th>GP idx</th><th>Rune*</th><th>Prime</th><th>IPA</th>
-          <th>EN (GP)</th><th>Old English</th><th>Old Norse (Ctrl)</th>
-          <th>Latin</th><th>Spanish</th><th>Russian</th><th>Japanese (Mora)</th>
-        </tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
+    <div class="ro"><table id="rosettaTable">
+      <thead><tr>
+        <th>R-id</th><th>GP idx</th><th>Rune*</th><th>Prime</th><th>IPA</th>
+        <th>EN (GP)</th><th>Old English</th><th>Scots</th><th>West Frisian</th>
+        <th>Dutch</th><th>German</th><th>Latin</th><th>Spanish</th>
+        <th>Russian</th><th>Japanese (Mora)</th><th>Old Norse</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table></div>
   </section>
 
   <script>
@@ -108,71 +122,191 @@
       ["ᛚ",73,"l","L"],["ᛝ",79,"ŋ","NG/ING"],["ᛟ",83,"ø/oe","OE"],["ᛞ",89,"d","D"],
       ["ᚪ",97,"a","A"],["ᚫ",101,"æ","AE"],["ᚣ",103,"y","Y"],["ᛡ",107,"ia/io","IA/IO"],
       ["ᛠ",109,"ea","EA"]];
-    // per-GP-idx language projections (ang, non, la, es, ru, ja)
-    const PROJ=[
-      ["f","f","f","f","ф","fu/f"],["u","u","u/v","u/v","у/в","u/bu"],["þ/ð","þ",null,"null","т/з",null],["o","o","ą/o","o","о","o"],
-      ["r","r","r","r","р","r"],["c","k","c/k","c/k","к","k"],["g","g","g","g","г","g"],["ƿ","v",null,"hu/w","в/у","w"],
-      ["h","h","h","h","х","h"],["n","n","n","n","н","n"],["i","i","i","i","и","i"],["j","j","i/j","y","й","y"],
-      ["eo","eo",null,null,"ео","eo"],["p","p","p","p","п","p"],["x","ʀ/z","x","x","кс","kusu"],["s","s","s","s/z","с/з","s/z"],
-      ["t","t","t","t","т","t"],["b","b","b","b","б","b"],["e","e","e","e","е","e"],["m","m","m","m","м","m"],
-      ["l","l","l","l","л","r/l"],["ŋ",null,null,null,"нг","ng"],["œ","o/ø","oe",null,"ё/оэ","oe"],["d","d","d","d","д","d"],
-      ["a","a","a","a","а","a"],["æ","æ","ae",null,"э","ae"],["y","y","y","i/y","ы/ю","y"],["io",null,"ia/io","ia/io","я/ё","ya/yo"],
-      ["ea","ea",null,"ea","эа","ea"]];
+    // v2 lattice projections per GP idx: lang -> string[] | null
+    // tiers: primary=[en,ang] control=[non] gated=[sco,fy,nl,de,la,es,ru,ja]
+    const LANGS=["en","ang","sco","fy","nl","de","la","es","ru","ja","non"];
+    const TIER={en:"primary",ang:"primary",non:"control",sco:"primary",fy:"gate",nl:"gate",de:"gate",la:"gate",es:"gate",ru:"gate",ja:"gate"};
+    const P=[
+      // idx0 F
+      {en:["f"],ang:["f"],sco:["f"],fy:["f"],nl:["f"],de:["f"],la:["f"],es:["f"],ru:["ф"],ja:["fu/f"],non:["f"]},
+      // idx1 U/V
+      {en:["u","v"],ang:["u","v"],sco:["u","v"],fy:["u"],nl:["u","v"],de:["u","v"],la:["u","v"],es:["u","v"],ru:["у","в"],ja:["u/bu"],non:["u","v"]},
+      // idx2 TH
+      {en:["th"],ang:["þ","ð"],sco:["th"],fy:["t","d"],nl:["t","d"],de:["t","d"],la:null,es:null,ru:["т","з"],ja:null,non:["þ"]},
+      // idx3 O
+      {en:["o"],ang:["o"],sco:["o"],fy:["o"],nl:["o"],de:["o"],la:["o"],es:["o"],ru:["о"],ja:["o"],non:["ą","o"]},
+      // idx4 R
+      {en:["r"],ang:["r"],sco:["r"],fy:["r"],nl:["r"],de:["r"],la:["r"],es:["r"],ru:["р"],ja:["r"],non:["r"]},
+      // idx5 C/K
+      {en:["c","k"],ang:["c","k"],sco:["c","k"],fy:["k"],nl:["c","k"],de:["c","k"],la:["c","k"],es:["c","k"],ru:["к"],ja:["k"],non:["k"]},
+      // idx6 G
+      {en:["g"],ang:["g"],sco:["g"],fy:["g","y"],nl:["g","ch"],de:["g","ch"],la:["g"],es:["g"],ru:["г"],ja:["g"],non:["g"]},
+      // idx7 W
+      {en:["w"],ang:["ƿ"],sco:["wh","w"],fy:["w"],nl:["w","v"],de:["w","v"],la:null,es:["hu","w"],ru:["в","у"],ja:["w"],non:["v"]},
+      // idx8 H
+      {en:["h"],ang:["h"],sco:["h"],fy:["h"],nl:["h"],de:["h"],la:["h"],es:["h"],ru:["х"],ja:["h"],non:["h"]},
+      // idx9 N
+      {en:["n"],ang:["n"],sco:["n"],fy:["n"],nl:["n"],de:["n"],la:["n"],es:["n"],ru:["н"],ja:["n"],non:["n"]},
+      // idx10 I
+      {en:["i"],ang:["i"],sco:["i"],fy:["i"],nl:["i"],de:["i"],la:["i"],es:["i"],ru:["и"],ja:["i"],non:["i"]},
+      // idx11 J
+      {en:["j"],ang:["j"],sco:["j"],fy:["j"],nl:["j"],de:["j"],la:["i","j"],es:["y"],ru:["й"],ja:["y"],non:["j"]},
+      // idx12 EO (digraph)
+      {en:["eo"],ang:["eo"],sco:null,fy:null,nl:null,de:null,la:null,es:null,ru:["ео"],ja:["eo"],non:null},
+      // idx13 P
+      {en:["p"],ang:["p"],sco:["p"],fy:["p"],nl:["p"],de:["p"],la:["p"],es:["p"],ru:["п"],ja:["p"],non:["p"]},
+      // idx14 X
+      {en:["x"],ang:["x"],sco:["x"],fy:["ks","x"],nl:["ks","x"],de:["ks","x"],la:["x"],es:["x"],ru:["кс"],ja:["kusu"],non:["ʀ","z"]},
+      // idx15 S/Z
+      {en:["s","z"],ang:["s","z"],sco:["s"],fy:["s"],nl:["s","z"],de:["s","ss"],la:["s"],es:["s","z"],ru:["с","з"],ja:["s","z"],non:["s"]},
+      // idx16 T
+      {en:["t"],ang:["t"],sco:["t"],fy:["t"],nl:["t"],de:["t"],la:["t"],es:["t"],ru:["т"],ja:["t"],non:["t"]},
+      // idx17 B
+      {en:["b"],ang:["b"],sco:["b"],fy:["b"],nl:["b"],de:["b"],la:["b"],es:["b"],ru:["б"],ja:["b"],non:["b"]},
+      // idx18 E
+      {en:["e"],ang:["e"],sco:["e"],fy:["e"],nl:["e"],de:["e"],la:["e"],es:["e"],ru:["е"],ja:["e"],non:["e"]},
+      // idx19 M
+      {en:["m"],ang:["m"],sco:["m"],fy:["m"],nl:["m"],de:["m"],la:["m"],es:["m"],ru:["м"],ja:["m"],non:["m"]},
+      // idx20 L
+      {en:["l"],ang:["l"],sco:["l"],fy:["l"],nl:["l"],de:["l"],la:["l"],es:["l"],ru:["л"],ja:["r","l"],non:["l"]},
+      // idx21 NG
+      {en:["ng"],ang:["ŋ","ng"],sco:["ng"],fy:["ng"],nl:["ng"],de:["ng","nk"],la:null,es:null,ru:["нг"],ja:["ng"],non:null},
+      // idx22 OE
+      {en:["oe"],ang:["œ","oe"],sco:["oi","oe"],fy:["oe","u"],nl:["oe","u"],de:["oe","o"],la:["oe"],es:null,ru:["ё","оэ"],ja:["oe"],non:["o","ø"]},
+      // idx23 D
+      {en:["d"],ang:["d"],sco:["d"],fy:["d"],nl:["d"],de:["d","t"],la:["d"],es:["d"],ru:["д"],ja:["d"],non:["d"]},
+      // idx24 A
+      {en:["a"],ang:["a"],sco:["a"],fy:["a"],nl:["a"],de:["a"],la:["a"],es:["a"],ru:["а"],ja:["a"],non:["a"]},
+      // idx25 AE
+      {en:["ae"],ang:["æ"],sco:["ai","ae"],fy:["a","e"],nl:["a","e"],de:["ae","ä"],la:["ae"],es:null,ru:["э"],ja:["ae"],non:["æ"]},
+      // idx26 Y
+      {en:["y"],ang:["y"],sco:["y"],fy:["y","j"],nl:["y","ij"],de:["y"],la:["y"],es:["i","y"],ru:["ы","ю"],ja:["y"],non:["y"]},
+      // idx27 IA/IO (digraph)
+      {en:["ia","io"],ang:["io","ia"],sco:null,fy:null,nl:null,de:null,la:["ia","io"],es:["ia","io"],ru:["я","ё"],ja:["ya","yo"],non:null},
+      // idx28 EA (digraph)
+      {en:["ea"],ang:["ea"],sco:null,fy:null,nl:null,de:null,la:["ea"],es:["ea"],ru:["эа"],ja:["ea"],non:null}
+    ];
     // R-id -> GP idx (scratch/rid_to_gp_private.json — UNVERIFIED working map)
     const RID2GP={R00:0,R01:1,R02:13,R03:26,R04:2,R05:16,R06:10,R07:11,R08:4,R09:20,R10:15,R11:9,R12:8,R13:12,R14:24,R15:28,R16:3,R17:19,R18:27,R19:25,R20:14,R21:5,R22:21,R23:7,R24:22,R25:17,R26:18,R27:6,R28:23};
+
     const ROWS=Object.keys(RID2GP).sort().map(id=>{
-      const gi=RID2GP[id], g=GP[gi], p=PROJ[gi];
-      return {id, gi, rune:g[0], prime:g[1], ipa:g[2], en:g[3],
-        ang:p[0],non:p[1],la:p[2],es:p[3],ru:p[4],ja:p[5]};
+      const gi=RID2GP[id], g=GP[gi];
+      return {id, gi, rune:g[0], prime:g[1], ipa:g[2], en:g[3], projections:P[gi]};
     });
     const byId=Object.fromEntries(ROWS.map(r=>[r.id,r]));
-    const cell=v=>v==null?'<span class="null">null</span>':v;
+
+    function lattice(tokens, lang){
+      return tokens.map(raw=>{
+        const key=raw.trim().toUpperCase();
+        const r=byId[key];
+        if(!r) return {id:key, missing:true};
+        const alts=r.projections[lang];
+        if(!Array.isArray(alts)||alts.length===0) return {id:key, unmapped:true};
+        return {id:key, alts};
+      });
+    }
+    function scoreView(lat){
+      let nulls=0,missing=0,variants=0; const flat=[];
+      for(const n of lat){
+        if(n.missing){missing++;flat.push("?");continue;}
+        if(n.unmapped){nulls++;flat.push("∅");continue;}
+        variants+=n.alts.length-1;
+        flat.push(n.alts.length>1?"("+n.alts.join("/")+")":n.alts[0]);
+      }
+      // structural score: penalize gaps + ambiguity; no lexicon loaded
+      const score=-(nulls*1.5+missing*3.0)-variants*0.25;
+      return {preview:flat.join(" "),nulls,missing,variants,score};
+    }
+    function readAll(tokens){
+      const out=[];
+      for(const lang of LANGS){
+        const s=scoreView(lattice(tokens,lang));
+        out.push({lang,tier:TIER[lang],...s});
+      }
+      return out.sort((a,b)=>b.score-a.score);
+    }
+
+    const cell=v=>v==null?'<span class="null">null</span>':(Array.isArray(v)?v.join("/"):v);
+    function projCell(v){return cell(v);}
+
     function renderTable(filter=""){
       const q=filter.trim().toLowerCase();
       const tb=document.querySelector("#rosettaTable tbody");
       tb.innerHTML="";
       for(const r of ROWS){
-        const hay=`${r.id} ${r.gi} ${r.prime} ${r.ipa} ${r.en} ${r.ang} ${r.non||""} ${r.la||""} ${r.es||""} ${r.ru||""} ${r.ja||""}`.toLowerCase();
+        const p=r.projections;
+        const hay=`${r.id} ${r.gi} ${r.prime} ${r.ipa} ${r.en} ${LANGS.map(l=>(p[l]||[]).join(" ")).join(" ")}`.toLowerCase();
         if(q&&!hay.includes(q))continue;
         const tr=document.createElement("tr");
         tr.innerHTML=`<td><span class="tag">${r.id}</span></td><td>${r.gi}</td>
           <td class="rune">${r.rune}</td><td>${r.prime}</td><td><code>${r.ipa}</code></td>
-          <td>${r.en}</td><td>${cell(r.ang)}</td><td>${cell(r.non)}</td>
-          <td>${cell(r.la)}</td><td>${cell(r.es)}</td><td>${cell(r.ru)}</td><td>${cell(r.ja)}</td>`;
+          <td>${cell(p.en)}</td><td>${projCell(p.ang)}</td><td>${projCell(p.sco)}</td>
+          <td>${projCell(p.fy)}</td><td>${projCell(p.nl)}</td><td>${projCell(p.de)}</td>
+          <td>${projCell(p.la)}</td><td>${projCell(p.es)}</td><td>${projCell(p.ru)}</td>
+          <td>${projCell(p.ja)}</td><td>${projCell(p.non)}</td>`;
         tb.appendChild(tr);
       }
     }
+
+    function renderLangs(){
+      const raw=document.getElementById("tokenInput").value.trim();
+      const toks=raw?raw.split(/[\s,/]+/).filter(Boolean):[];
+      const rows=readAll(toks);
+      const tb=document.querySelector("#langsTable tbody");
+      tb.innerHTML="";
+      for(const r of rows){
+        const tr=document.createElement("tr");
+        const tcls=TIER[r.lang]==="primary"?"primary":TIER[r.lang]==="control"?"control":"gate";
+        tr.innerHTML=`<td><b>${r.lang}</b></td><td><span class="tier ${tcls}">${TIER[r.lang]}</span></td>
+          <td>${r.nulls}</td><td>${r.missing}</td><td>${r.variants}</td>
+          <td><strong>${r.score.toFixed(2)}</strong></td>
+          <td style="max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.preview.replace(/"/g,'&quot;')}">${r.preview.slice(0,120)}</td>`;
+        tb.appendChild(tr);
+      }
+    }
+
     function project(){
       const lang=document.getElementById("langSelect").value;
       const raw=document.getElementById("tokenInput").value.trim();
       const toks=raw?raw.split(/[\s,/]+/).filter(Boolean):[];
-      let sum=0,valid=0,nulls=0;
+      let sum=0,valid=0,gaps=0;
       const mapped=toks.map(t=>{
         const key=t.toUpperCase();const r=byId[key];
         if(!r)return `[?${t}]`;
         valid++;sum+=r.prime;
-        if(r[lang]==null){nulls++;return `∅(${key})`;}
-        return r[lang];
+        const alts=r.projections[lang];
+        if(!Array.isArray(alts)||alts.length===0){gaps++;return `∅(${key})`;}
+        return alts.join("/");
       });
       document.getElementById("projOutput").textContent=mapped.join(" · ");
       document.getElementById("projStats").innerHTML=
         `<span>Tokens: <strong>${toks.length}</strong></span>`+
         `<span>Matched: <strong>${valid}</strong></span>`+
-        `<span>Unmapped (null): <strong>${nulls}</strong></span>`+
+        `<span>Gaps (null): <strong>${gaps}</strong></span>`+
         `<span>Prime Sum: <strong>${sum}</strong></span>`+
         `<span>Mod 29: <strong>${sum%29}</strong></span>`;
+      renderLangs();
     }
+
     function download(name,text,type){
       const a=document.createElement("a");
       a.href=URL.createObjectURL(new Blob([text],{type}));
       a.download=name;a.click();
     }
     document.getElementById("exportJson").onclick=()=>{
-      download("rosetta_gp29.json",JSON.stringify({schema:"gp29-rosetta-v1",rid_to_gp_unverified:RID2GP,entries:ROWS},null,2),"application/json");
+      const entries=ROWS.map(r=>({id:r.id,gi:r.gi,rune:r.rune,prime:r.prime,ipa:r.ipa,en:r.en,projections:r.projections}));
+      download("rosetta_gp29.json",JSON.stringify({
+        schema:"gp29-rosetta-v2",
+        tiers:{primary:["en","ang","sco"],control:["non"],gated_cognate:["fy","nl","de","la","es","ru","ja"]},
+        rid_to_gp_unverified:RID2GP,entries},null,2),"application/json");
     };
     document.getElementById("exportCsv").onclick=()=>{
-      const cols=["id","gi","rune","prime","ipa","en","ang","non","la","es","ru","ja"];
-      const lines=[cols.join(",")].concat(ROWS.map(r=>cols.map(c=>JSON.stringify(r[c]??"")).join(",")));
+      const cols=["id","gi","rune","prime","ipa","en","ang","sco","fy","nl","de","la","es","ru","ja","non"];
+      const lines=[cols.join(",")].concat(ROWS.map(r=>{
+        const row={id:r.id,gi:r.gi,rune:r.rune,prime:r.prime,ipa:r.ipa,en:r.en};
+        for(const l of cols.slice(6)) row[l]=r.projections[l]==null?null:r.projections[l].join("/");
+        return cols.map(c=>JSON.stringify(row[c]??"")).join(",");
+      }));
       download("rosetta_gp29.csv",lines.join("\n"),"text/csv");
     };
     document.getElementById("filterInput").oninput=e=>renderTable(e.target.value);
