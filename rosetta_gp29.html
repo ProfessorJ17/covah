@@ -94,6 +94,7 @@
         <li><strong>R00–R28:</strong> chart labels, NOT confirmed GP order — mapped via <code>rid_to_gp_private.json</code> (unverified, swarm adjudicating).</li>
         <li><strong>Tiers:</strong> <span class="tier primary">primary</span> en/ang/sco · <span class="tier control">control</span> non · <span class="tier gate">gated</span> fy/nl/de/la/es/ru/ja · <span class="tier exp">experimental</span> enm/phon_cmu/got — post-filter only after statistical gates pass. <code>isopsephy</code> is a numeric check (prime sum / mod-29), not a letter projection.</li>
         <li><strong>Rule:</strong> projections are scoring views, never ground truth. Run shuffled/null baselines before promoting any non-English hit to the ledger.</li>
+        <li><strong>Coverage (zero-nulls first):</strong> <span id="covLine"></span></li>
       </ul>
       <div class="note">Unicode runes are approximate stand-ins (digraph slots have no single codepoint). Null slots stay null — a language that can't represent a slot is penalized, never guessed.</div>
     </section>
@@ -362,6 +363,10 @@
       document.getElementById("tokenInput").value="R00 R01 R02 R03 R04 R05 R12 R21 R22 R25 R27 R28";project();
     };
     renderTable();project();
+    // coverage ranking: full-coverage projections are tested first
+    const cov=LANGS.map(l=>({l,n:ROWS.filter(r=>Array.isArray(r.projections[l])&&r.projections[l].length).length}))
+      .sort((a,b)=>b.n-a.n||a.l.localeCompare(b.l));
+    document.getElementById('covLine').textContent=cov.map(c=>`${c.l} ${c.n}/29`).join(' · ');
   </script>
 </body>
 </html>
