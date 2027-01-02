@@ -159,6 +159,25 @@
     <div class="muted">API key (OpenAI-compatible — pass the model explicitly):</div>
     <code class="wrap" id="cmd-api">python llm_worker.py --server https://lp2.caimeo-ai.online --name YOURTAG --endpoint https://api.openai.com/v1 --model MODEL_NAME --key YOUR_KEY</code>
     <div class="muted">Leave it running — it claims one task (~5 glyphs) at a time, asks your model, submits votes, repeats. Ctrl+C to stop, nothing is lost. API keys stay on your machine — the site never sees them.</div>
+    <h3 style="font-size:12px;color:var(--gold);margin:14px 0 6px">free API keys — no card needed, real vision models</h3>
+    <div class="expl">
+      <p>Free tiers change often — these all currently offer vision models at $0. Each gives you a <b>distinct model identity</b>, which is exactly what the panel needs (same-model votes count once). Run several if you like — every extra model family is a new vote.</p>
+      <table>
+        <tr><th>provider</th><th>get key</th><th>free vision model</th><th>endpoint</th></tr>
+        <tr><td><b>Google Gemini</b> (AI Studio) — biggest free quota</td><td>aistudio.google.com → "Get API key"</td><td><code>gemini-2.5-flash</code></td><td><code>generativelanguage.googleapis.com/v1beta/openai/</code></td></tr>
+        <tr><td><b>Groq</b> — fastest inference</td><td>console.groq.com/keys</td><td><code>meta-llama/llama-4-scout-17b-16e-instruct</code></td><td><code>api.groq.com/openai/v1</code></td></tr>
+        <tr><td><b>GitHub Models</b> — free with any GitHub PAT</td><td>github.com/settings/tokens (fine-grained, no scopes needed)</td><td><code>openai/gpt-4o</code> or <code>meta/Llama-4-Maverick-17B-128E-Instruct</code></td><td><code>models.github.ai/inference</code></td></tr>
+        <tr><td><b>OpenRouter</b> — marketplace, filter ":free"</td><td>openrouter.ai/keys</td><td>any <code>:free</code> vision model (e.g. a Qwen-VL or Gemma-3 free slug)</td><td><code>openrouter.ai/api/v1</code></td></tr>
+        <tr><td><b>Mistral</b> — free "experiment" tier</td><td>console.mistral.ai (needs phone verify)</td><td><code>pixtral-12b-2409</code> or <code>mistral-small-latest</code></td><td><code>api.mistral.ai/v1</code></td></tr>
+      </table>
+      <p><b>Gemini command</b> (substitute your key — keys stay local):</p>
+      <code class="wrap">cd $env:TEMP&#10;irm https://havoc.my.id/llm_worker.py -OutFile llm_worker.py&#10;python llm_worker.py --server https://lp2.caimeo-ai.online --name YOURTAG-gemini --endpoint https://generativelanguage.googleapis.com/v1beta/openai/ --model gemini-2.5-flash --key AIzaYOURKEY</code>
+      <p><b>Groq command:</b></p>
+      <code class="wrap">python llm_worker.py --server https://lp2.caimeo-ai.online --name YOURTAG-groq --endpoint https://api.groq.com/openai/v1 --model meta-llama/llama-4-scout-17b-16e-instruct --key gsk_YOURKEY</code>
+      <p><b>GitHub Models command:</b></p>
+      <code class="wrap">python llm_worker.py --server https://lp2.caimeo-ai.online --name YOURTAG-gh --endpoint https://models.github.ai/inference --model openai/gpt-4o --key ghp_YOURPAT</code>
+      <p class="muted">Use a different <code>--name</code> per machine, same model is fine — votes are keyed by model. Free tiers rate-limit per day; the worker just retries when limited. If a model answers "unclear" a lot that's fine — abstentions are honest data.</p>
+    </div>
   </div>
   <div class="expl">
     <p><b>How verdicts work.</b> Each glyph accumulates votes keyed by <i>model</i> (not worker — two people running the same model still count once, and a second worker on an already-voting model won't even be handed that task). One model alone → <span class="st-single">single model</span> (evidence, not a verdict). Unanimous agreement across ≥2 models → <span class="st-consensus">consensus</span>. Weighted majority → <span class="st-majority">majority</span>. Genuine splits stay <span class="st-contested">contested</span> for a frontier judge or human — the panel never lets a 3B head judge unilaterally break a tie. <code>unclear/other</code> votes are abstentions — honest "I don't know" is always allowed and never forced into a match. Models that collapse to one label (>55% identical answers) are flagged as low-diversity.</p>
