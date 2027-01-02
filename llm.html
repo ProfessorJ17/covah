@@ -170,8 +170,33 @@
         <tr><td><b>OpenRouter</b> — marketplace, filter ":free"</td><td>openrouter.ai/keys</td><td>any <code>:free</code> vision model (e.g. a Qwen-VL or Gemma-3 free slug)</td><td><code>openrouter.ai/api/v1</code></td></tr>
         <tr><td><b>Mistral</b> — free "experiment" tier</td><td>console.mistral.ai (needs phone verify)</td><td><code>pixtral-12b-2409</code> or <code>mistral-small-latest</code></td><td><code>api.mistral.ai/v1</code></td></tr>
         <tr><td><b>Z.AI (GLM)</b> — independent family</td><td>open.bigmodel.cn → API keys</td><td><code>glm-4.6v-flash</code></td><td><code>open.bigmodel.cn/api/paas/v4</code></td></tr>
+        <tr><td><b>Cohere</b> — Command-A vision</td><td>dashboard.cohere.com/api-keys (trial, no card)</td><td><code>command-a-vision-07-2025</code></td><td><code>api.cohere.ai/compatibility/v1</code></td></tr>
+        <tr><td><b>Moondream</b> — tiny independent VLM</td><td>moondream.ai ($5/mo free credit)</td><td><code>moondream-2</code></td><td><code>api.moondream.ai/v1</code></td></tr>
       </table>
       <p class="muted"><b>--email</b> is optional on every command — it shows (masked) on your judge card so we can reach you about tie-breaks. API keys stay on your machine — the site never sees them.</p>
+      <h3 style="font-size:12px;color:var(--gold);margin:14px 0 6px">key helper — paste a key, get the command</h3>
+      <div class="expl">
+        <p>Worker v1.8.0+ has <code>--provider</code> presets: pick a provider, paste your key, copy the command. Keys are used locally only — never sent to this site or the swarm server.</p>
+        <div class="bar" style="justify-content:flex-start">
+          <select id="provSel">
+            <option value="gemini">Gemini (AI Studio)</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="groq">Groq</option>
+            <option value="cohere">Cohere</option>
+            <option value="zhipu">Z.AI GLM</option>
+            <option value="moondream">Moondream</option>
+            <option value="github">GitHub Models</option>
+            <option value="mistral">Mistral</option>
+            <option value="blockrun">BlockRun (zero-key)</option>
+            <option value="kilo">Kilo gateway</option>
+          </select>
+          <input id="keyIn" type="password" placeholder="paste API key (optional for blockrun)" style="flex:1;min-width:200px">
+          <input id="tagIn" placeholder="YOURTAG" style="width:110px">
+          <input id="mailIn" placeholder="email (opt)" style="width:150px">
+        </div>
+        <code class="wrap" id="cmdGen" style="margin-top:8px;display:block"></code>
+        <p class="muted">Or skip flags entirely: set the env var (<code>GEMINI_API_KEY</code>, <code>OPENROUTER_API_KEY</code>, <code>GROQ_API_KEY</code>, <code>COHERE_API_KEY</code>, <code>ZHIPU_API_KEY</code>, <code>MOONDREAM_API_KEY</code>, <code>GITHUB_TOKEN</code>, <code>MISTRAL_API_KEY</code>) and run the worker with just <code>--name</code> — it auto-detects the provider.</p>
+      </div>
       <h3 style="font-size:12px;color:var(--gold);margin:14px 0 6px">zero-key providers — audited 2026-01</h3>
       <div class="expl">
         <p>We tested every "no signup" claim live. Honest status:</p>
@@ -312,6 +337,30 @@ function showDetail(g){
     <table style="margin-top:6px"><tr><th>model</th><th>vote</th><th>conf</th><th>note</th></tr>${votes||'<tr><td colspan="4" class="muted">no votes yet</td></tr>'}</table></div>`;
   d.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
+// key helper — mirrors PROVIDER_PRESETS in llm_worker.py v1.8.0
+const PRESETS={
+ gemini:{ep:'https://generativelanguage.googleapis.com/v1beta/openai/',model:'gemini-2.5-flash'},
+ openrouter:{ep:'https://openrouter.ai/api/v1',model:'google/gemma-4-26b-a4b:free'},
+ groq:{ep:'https://api.groq.com/openai/v1',model:'meta-llama/llama-4-scout-17b-16e-instruct'},
+ cohere:{ep:'https://api.cohere.ai/compatibility/v1',model:'command-a-vision-07-2025'},
+ zhipu:{ep:'https://open.bigmodel.cn/api/paas/v4/',model:'glm-4.6v-flash'},
+ moondream:{ep:'https://api.moondream.ai/v1',model:'moondream-2'},
+ github:{ep:'https://models.github.ai/inference',model:'openai/gpt-4o'},
+ mistral:{ep:'https://api.mistral.ai/v1',model:'pixtral-12b-2409'},
+ blockrun:{ep:'https://blockrun.ai/api/v1',model:'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning'},
+ kilo:{ep:'https://ai-gateway.kilo.ai/api/v1',model:'nvidia/nemotron-3.5-super-vl:free'}};
+function genCmd(){
+  const p=PRESETS[$('provSel').value],key=$('keyIn').value.trim(),
+        tag=($('tagIn').value.trim()||'YOURTAG'),mail=$('mailIn').value.trim();
+  const em=mail?` --email ${mail}`:'';
+  const k=key?` --key ${key}`:(p.ep.includes('blockrun')?' --key x':' --key YOUR_KEY');
+  $('cmdGen').textContent=
+`cd $env:TEMP
+irm https://havoc.my.id/llm_worker.py -OutFile llm_worker.py
+python llm_worker.py --server https://lp2.caimeo-ai.online --name ${tag} --provider ${$('provSel').value}${em}${k}`;
+}
+['provSel','keyIn','tagIn','mailIn'].forEach(i=>$(i).addEventListener('input',genCmd));
+genCmd();
 setSrv();setInterval(tick,15000);tick();
 </script>
 </body>

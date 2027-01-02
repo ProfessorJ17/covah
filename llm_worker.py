@@ -22,6 +22,55 @@ Flags: --once (one task then exit)  --group N not used (server-side tasking)
 """
 import argparse, base64, json, os, platform, re, subprocess, sys, threading, time
 import urllib.request, urllib.error, urllib.parse
+from pathlib import Path
+
+# ---------- provider presets (mirrors llm_providers.json) ----------
+# --provider NAME fills endpoint + default model; key comes from --key or env.
+PROVIDER_PRESETS = {
+    'gemini':    {'endpoint': 'https://generativelanguage.googleapis.com/v1beta/openai/',
+                  'model': 'gemini-2.5-flash', 'key_env': 'GEMINI_API_KEY'},
+    'openrouter': {'endpoint': 'https://openrouter.ai/api/v1',
+                   'model': 'google/gemma-4-26b-a4b:free', 'key_env': 'OPENROUTER_API_KEY'},
+    'groq':      {'endpoint': 'https://api.groq.com/openai/v1',
+                  'model': 'meta-llama/llama-4-scout-17b-16e-instruct', 'key_env': 'GROQ_API_KEY'},
+    'cohere':    {'endpoint': 'https://api.cohere.ai/compatibility/v1',
+                  'model': 'command-a-vision-07-2025', 'key_env': 'COHERE_API_KEY'},
+    'zhipu':     {'endpoint': 'https://open.bigmodel.cn/api/paas/v4/',
+                  'model': 'glm-4.6v-flash', 'key_env': 'ZHIPU_API_KEY'},
+    'moondream': {'endpoint': 'https://api.moondream.ai/v1',
+                  'model': 'moondream-2', 'key_env': 'MOONDREAM_API_KEY'},
+    'github':    {'endpoint': 'https://models.github.ai/inference',
+                  'model': 'openai/gpt-4o', 'key_env': 'GITHUB_TOKEN'},
+    'mistral':   {'endpoint': 'https://api.mistral.ai/v1',
+                  'model': 'pixtral-12b-2409', 'key_env': 'MISTRAL_API_KEY'},
+    'blockrun':  {'endpoint': 'https://blockrun.ai/api/v1',
+                  'model': 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
+                  'key_env': None},
+    'kilo':      {'endpoint': 'https://ai-gateway.kilo.ai/api/v1',
+                  'model': 'nvidia/nemotron-3.5-super-vl:free',
+                  'key_env': 'KILO_API_KEY'},
+}
+
+# ---------- usage tracking (shared with provider_scanner.py) ----------
+_USAGE_FILE = Path(__file__).resolve().parent / 'provider_usage.json'
+_usage_lock = threading.Lock()
+
+def _record_usage(provider_id, model, prompt_tokens=0, completion_tokens=0):
+    try:
+        with _usage_lock:
+            u = json.loads(_USAGE_FILE.read_text()) if _USAGE_FILE.exists() else {}
+            now = time.gmtime()
+            dh = time.strftime('%Y-%m-%dT%H', now)
+            dd = time.strftime('%Y-%m-%d', now)
+            for key in (dh, dd):
+                b = u.setdefault(key, {}).setdefault(provider_id, {}).setdefault(
+                    model, {'prompt': 0, 'completion': 0, 'calls': 0})
+                b['prompt'] += prompt_tokens
+                b['completion'] += completion_tokens
+                b['calls'] += 1
+            _USAGE_FILE.write_text(json.dumps(u))
+    except Exception:
+        pass
 
 PROMPT_FALLBACK = """rune_chart.png shows 29 distinct glyph shapes labeled R00 through R28.
 For each of the following images, the CENTRAL mark is a single glyph
@@ -163,7 +212,7 @@ def tier_of(model):
 
 
 # ---------- http helpers ----------
-VER = '1.7.0'
+VER = '1.8.0'
 UA = {'User-Agent': f'llm-swarm-worker/{VER} (+https://havoc.my.id/llm.html)'}
 
 
@@ -204,8 +253,35 @@ def main():
                     help='OpenAI-compatible base (LM Studio default :1234)')
     ap.add_argument('--model', default='', help='model id as the endpoint knows it')
     ap.add_argument('--key', default='', help='API key if needed')
+    ap.add_argument('--provider', default='',
+                    choices=[''] + list(PROVIDER_PRESETS),
+                    help='preset provider — fills endpoint/model/key-env')
     ap.add_argument('--once', action='store_true')
     a = ap.parse_args()
+
+    # provider preset / env-key auto-detect: --provider NAME or a known
+    # *_API_KEY env var configures endpoint+model without extra flags
+    if a.provider:
+        p = PROVIDER_PRESETS[a.provider]
+        if not a.endpoint or a.endpoint == 'http://localhost:1234':
+            a.endpoint = p['endpoint']
+        if not a.model:
+            a.model = p['model']
+        if not a.key and p.get('key_env'):
+            a.key = os.environ.get(p['key_env'], '')
+        log(f'provider preset: {a.provider} -> {a.endpoint} / {a.model}')
+    if not a.model and a.endpoint == 'http://localhost:1234':
+        # env-key fallback: first known provider key wins — only when the
+        # endpoint is still the local default (won't hijack custom endpoints)
+        for pid, p in PROVIDER_PRESETS.items():
+            ke = p.get('key_env')
+            if ke and os.environ.get(ke):
+                a.endpoint = p['endpoint']
+                if not a.key:
+                    a.key = os.environ[ke]
+                a.model = p['model']
+                log(f'env key detected: {ke} -> provider preset {pid}')
+                break
 
     server = a.server.rstrip('/')
     endpoint = a.endpoint.rstrip('/')
@@ -334,6 +410,12 @@ def main():
         try:
             resp = jpost(chat_url, body, timeout=3600, headers=hdrs)
             text = resp['choices'][0]['message']['content']
+            u = resp.get('usage') or {}
+            if u:
+                host = urllib.parse.urlparse(endpoint).hostname or endpoint
+                _record_usage(host, a.model,
+                              u.get('prompt_tokens', 0),
+                              u.get('completion_tokens', 0))
         except Exception as e:
             log(f'{tid}: model call failed: {e} — releasing claim')
             try:
