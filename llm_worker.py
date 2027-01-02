@@ -163,7 +163,7 @@ def tier_of(model):
 
 
 # ---------- http helpers ----------
-VER = '1.5.0'
+VER = '1.6.0'
 UA = {'User-Agent': f'llm-swarm-worker/{VER} (+https://havoc.my.id/llm.html)'}
 
 
@@ -281,7 +281,8 @@ def main():
     consec_fail = 0
     while True:
         try:
-            cl = jget(f'{server}/llm/claim?name={urllib.parse.quote(a.name)}',
+            cl = jget(f'{server}/llm/claim?name={urllib.parse.quote(a.name)}'
+                      f'&model={urllib.parse.quote(a.model or "")}',
                       timeout=30)
         except Exception as e:
             log('claim error:', e); time.sleep(15); continue

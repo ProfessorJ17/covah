@@ -66,6 +66,7 @@
   .st-head-decided{color:var(--pur)}
   .st-contested{color:var(--red)}
   .st-pending{color:var(--dim)}
+  .st-single{color:var(--amb)}
   .st-all-abstain{color:var(--amb)}
   .nav{display:flex;gap:8px;justify-content:center;margin:8px 0}
   .nav a{color:var(--dim);text-decoration:none;font-size:12px;letter-spacing:2px;
@@ -160,7 +161,7 @@
     <div class="muted">Leave it running — it claims one task (~5 glyphs) at a time, asks your model, submits votes, repeats. Ctrl+C to stop, nothing is lost. API keys stay on your machine — the site never sees them.</div>
   </div>
   <div class="expl">
-    <p><b>How verdicts work.</b> Each glyph accumulates votes keyed by <i>model</i> (not worker — two people running the same model still count once). Unanimous agreement → <span class="st-consensus">consensus</span>. Weighted majority → <span class="st-majority">majority</span>. Head judge (highest-tier model present) breaks deadlocks → <span class="st-head-decided">head-decided</span>. Genuine splits stay <span class="st-contested">contested</span> for human review. <code>unclear/other</code> votes are abstentions — honest "I don't know" is always allowed and never forced into a match.</p>
+    <p><b>How verdicts work.</b> Each glyph accumulates votes keyed by <i>model</i> (not worker — two people running the same model still count once, and a second worker on an already-voting model won't even be handed that task). One model alone → <span class="st-single">single model</span> (evidence, not a verdict). Unanimous agreement across ≥2 models → <span class="st-consensus">consensus</span>. Weighted majority → <span class="st-majority">majority</span>. Genuine splits stay <span class="st-contested">contested</span> for a frontier judge or human — the panel never lets a 3B head judge unilaterally break a tie. <code>unclear/other</code> votes are abstentions — honest "I don't know" is always allowed and never forced into a match. Models that collapse to one label (>55% identical answers) are flagged as low-diversity.</p>
   </div>
 </div>
 
@@ -180,7 +181,7 @@ async function jget(p){
 
 const TIER_CLS={'S':'tierS','A':'tierA','B':'tierB'};
 const TIER_LBL={'S':'S · frontier','A':'A · strong local','B':'B · lightweight'};
-const ST_LBL={consensus:'panel consensus',majority:'weighted majority','head-decided':'head judge decided',contested:'contested — needs review','all-abstain':'all abstained',pending:'awaiting judges'};
+const ST_LBL={consensus:'panel consensus',majority:'weighted majority','head-decided':'head judge decided',single:'single model — needs panel',contested:'contested — needs review','all-abstain':'all abstained',pending:'awaiting judges'};
 
 let VERDICTS=null, CONN_FAILS=0, TICKING=false;
 async function tick(){
@@ -191,16 +192,19 @@ async function tick(){
     $('conn').textContent='connected';
     $('c-glyphs').textContent=s.glyphs_with_votes+' / '+s.glyphs_total;
     const vc=s.verdict_counts||{};
-    $('c-cons').textContent=(vc.consensus||0)+(vc.majority||0)+(vc['head-decided']||0);
+    $('c-cons').textContent=(vc.consensus||0)+(vc.majority||0);
     $('c-contest').textContent=(vc.contested||0)+(vc['all-abstain']||0);
     $('c-tasks').textContent=s.tasks_judged+' / '+s.tasks_total+' tasks';
     const online=s.workers.filter(w=>(Date.now()/1000-(w.last_seen||0))<300).length;
     $('c-judges').textContent=online+' online · '+s.workers.length+' total';
-    const done=(vc.consensus||0)+(vc.majority||0)+(vc['head-decided']||0)+(vc.contested||0)+(vc['all-abstain']||0);
+    const done=s.glyphs_total-(vc.pending||0);
     const pct=Math.round(100*done/s.glyphs_total);
     $('pfill').style.width=pct+'%';$('ppct').textContent=pct+'%';
     $('plbl').textContent='glyphs with panel verdicts ('+done+'/'+s.glyphs_total+')';
-    $('pcounts').innerHTML=Object.entries(vc).map(([k,v])=>`<span class="st-${k}">${ST_LBL[k]||k}: ${v}</span>`).join(' · ');
+    const mf=s.model_flags||{};
+    const mfw=Object.keys(mf).length?` · <span class="st-contested">⚠ low-diversity models: `+
+      Object.entries(mf).map(([m,f])=>`${esc(m)} (${Math.round(f.top_frac*100)}% ${esc(f.top_label)})`).join(', ')+`</span>`:'';
+    $('pcounts').innerHTML=Object.entries(vc).map(([k,v])=>`<span class="st-${k}">${ST_LBL[k]||k}: ${v}</span>`).join(' · ')+mfw;
     // judges
     $('judges').innerHTML=s.workers.length?s.workers.map(w=>{
       const hw=w.hw||{};const gpu=hw.gpu?`${hw.gpu.name} · ${hw.gpu.vram_gb}GB`:'';
@@ -245,7 +249,7 @@ async function tick(){
 }
 function renderVerdicts(){
   if(!VERDICTS)return;
-  const order={contested:0,'all-abstain':1,pending:2,'head-decided':3,majority:4,consensus:5};
+  const order={contested:0,'all-abstain':1,pending:2,single:3,'head-decided':4,majority:5,consensus:6};
   const rows=Object.entries(VERDICTS).sort((a,b)=>{
     const sa=order[a[1].status]??9,sb=order[b[1].status]??9;
     return sa-sb||a[0].localeCompare(b[0]);
