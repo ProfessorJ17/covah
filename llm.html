@@ -152,12 +152,12 @@
     <div class="muted"><b>1 · get the worker</b> — PowerShell, any folder (downloads the latest version every time):</div>
     <code class="wrap">cd $env:TEMP&#10;irm https://havoc.my.id/llm_worker.py -OutFile llm_worker.py</code>
     <div class="muted"><b>2 · run it</b> — LM Studio / Bionic, model auto-detected, works on any port (1234 default). Replace YOURTAG with your name:</div>
-    <code class="wrap" id="cmd-lm">cd $env:TEMP&#10;python llm_worker.py --server https://lp2.caimeo-ai.online --name YOURTAG --endpoint http://localhost:1234</code>
+    <code class="wrap" id="cmd-lm">cd $env:TEMP&#10;python llm_worker.py --server https://lp2.caimeo-ai.online --name YOURTAG --email you@example.com --endpoint http://localhost:1234</code>
     <div class="muted">Other OpenAI-compatible servers — llama.cpp (:8080), Ollama (:11434/v1), LM Studio on another machine, remote host — same command, any URL:</div>
     <code class="wrap">python llm_worker.py --server https://lp2.caimeo-ai.online --name YOURTAG --endpoint http://localhost:8080</code>
     <div class="muted">It queries your server for loaded models and picks the vision-capable one automatically — no <code>--model</code> needed. Override only if you have several loaded.</div>
     <div class="muted">API key (OpenAI-compatible — pass the model explicitly):</div>
-    <code class="wrap" id="cmd-api">python llm_worker.py --server https://lp2.caimeo-ai.online --name YOURTAG --endpoint https://api.openai.com/v1 --model MODEL_NAME --key YOUR_KEY</code>
+    <code class="wrap" id="cmd-api">python llm_worker.py --server https://lp2.caimeo-ai.online --name YOURTAG --email you@example.com --endpoint https://api.openai.com/v1 --model MODEL_NAME --key YOUR_KEY</code>
     <div class="muted">Leave it running — it claims one task (~5 glyphs) at a time, asks your model, submits votes, repeats. Ctrl+C to stop, nothing is lost. API keys stay on your machine — the site never sees them.</div>
     <h3 style="font-size:12px;color:var(--gold);margin:14px 0 6px">free API keys — no card needed, real vision models</h3>
     <div class="expl">
@@ -169,9 +169,23 @@
         <tr><td><b>GitHub Models</b> — free with any GitHub PAT</td><td>github.com/settings/tokens (fine-grained, no scopes needed)</td><td><code>openai/gpt-4o</code> or <code>meta/Llama-4-Maverick-17B-128E-Instruct</code></td><td><code>models.github.ai/inference</code></td></tr>
         <tr><td><b>OpenRouter</b> — marketplace, filter ":free"</td><td>openrouter.ai/keys</td><td>any <code>:free</code> vision model (e.g. a Qwen-VL or Gemma-3 free slug)</td><td><code>openrouter.ai/api/v1</code></td></tr>
         <tr><td><b>Mistral</b> — free "experiment" tier</td><td>console.mistral.ai (needs phone verify)</td><td><code>pixtral-12b-2409</code> or <code>mistral-small-latest</code></td><td><code>api.mistral.ai/v1</code></td></tr>
+        <tr><td><b>Z.AI (GLM)</b> — independent family</td><td>open.bigmodel.cn → API keys</td><td><code>glm-4.6v-flash</code></td><td><code>open.bigmodel.cn/api/paas/v4</code></td></tr>
       </table>
+      <p class="muted"><b>--email</b> is optional on every command — it shows (masked) on your judge card so we can reach you about tie-breaks. API keys stay on your machine — the site never sees them.</p>
+      <h3 style="font-size:12px;color:var(--gold);margin:14px 0 6px">zero-key providers — audited 2026-01</h3>
+      <div class="expl">
+        <p>We tested every "no signup" claim live. Honest status:</p>
+        <table>
+          <tr><th>provider</th><th>status</th><th>verdict</th></tr>
+          <tr><td><b>BlockRun</b> (<code>blockrun.ai/api/v1</code>)</td><td>endpoint live, models listed, but free pool returns <b>429 capacity exhausted</b> right now</td><td>opportunistic only — worker retries, may catch free slots</td></tr>
+          <tr><td><b>Kilo gateway</b> (<code>ai-gateway.kilo.ai/api/v1</code>)</td><td><code>kilo-free</code> bearer rejected (401) — needs a real free account key now</td><td>sign up free → use as normal keyed provider</td></tr>
+          <tr><td><b>OVHcloud Kepler</b></td><td>anonymous tier dead — OAuth required (403)</td><td>skip unless you already have an OVH account</td></tr>
+          <tr><td><b>Pollinations</b></td><td>no vision models currently listed</td><td>text-only today, recheck later</td></tr>
+        </table>
+        <p class="muted">Bottom line: true zero-key vision is effectively gone. The free <i>key</i> providers above (Gemini especially) are the reliable path — 2 minutes of signup each.</p>
+      </div>
       <p><b>Gemini command</b> (substitute your key — keys stay local):</p>
-      <code class="wrap">cd $env:TEMP&#10;irm https://havoc.my.id/llm_worker.py -OutFile llm_worker.py&#10;python llm_worker.py --server https://lp2.caimeo-ai.online --name YOURTAG-gemini --endpoint https://generativelanguage.googleapis.com/v1beta/openai/ --model gemini-2.5-flash --key AIzaYOURKEY</code>
+      <code class="wrap">cd $env:TEMP&#10;irm https://havoc.my.id/llm_worker.py -OutFile llm_worker.py&#10;python llm_worker.py --server https://lp2.caimeo-ai.online --name YOURTAG-gemini --email you@example.com --endpoint https://generativelanguage.googleapis.com/v1beta/openai/ --model gemini-2.5-flash --key AIzaYOURKEY</code>
       <p><b>Groq command:</b></p>
       <code class="wrap">python llm_worker.py --server https://lp2.caimeo-ai.online --name YOURTAG-groq --endpoint https://api.groq.com/openai/v1 --model meta-llama/llama-4-scout-17b-16e-instruct --key gsk_YOURKEY</code>
       <p><b>GitHub Models command:</b></p>
@@ -191,6 +205,8 @@ $('srv').value=SRV;
 function setSrv(){SRV=$('srv').value.trim().replace(/\/+$/,'');localStorage.setItem('lp2llmsrv',SRV);tick();}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function tstr(t){return t?new Date(t*1000).toLocaleTimeString():'–';}
+function maskMail(e){e=String(e);const at=e.indexOf('@');if(at<1)return e;
+  return e[0]+'•'.repeat(Math.min(8,at-1))+'@'+e.slice(at+1);}
 function ago(t){if(!t)return'–';const s=Math.max(0,Date.now()/1000-t);if(s<60)return Math.round(s)+'s ago';if(s<3600)return Math.round(s/60)+'m ago';if(s<86400)return(s/3600).toFixed(1)+'h ago';return(s/86400).toFixed(1)+'d ago';}
 async function jget(p){
   const c=new AbortController();const to=setTimeout(()=>c.abort(),20000);
@@ -234,6 +250,7 @@ async function tick(){
         <span class="sp" style="float:right">${on?'working':'offline'}</span>
         <div class="sp">${esc(w.model||'?')} · <span class="${TIER_CLS[w.tier]||'tierB'}">${TIER_LBL[w.tier]||w.tier||'?'}</span></div>
         <div class="sp">${esc(mach)}${gpu?' · '+esc(gpu):''}</div>
+        ${w.email?`<div class="sp">${esc(maskMail(w.email))}</div>`:''}
         <div class="sp">${w.votes||0} votes · seen ${ago(w.last_seen)}</div></div>`;
     }).join(''):'<div class="muted">no judges yet — be the first</div>';
     // swarm work — phase tracks + ledger + extract consensus

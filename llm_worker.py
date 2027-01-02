@@ -163,7 +163,7 @@ def tier_of(model):
 
 
 # ---------- http helpers ----------
-VER = '1.6.0'
+VER = '1.7.0'
 UA = {'User-Agent': f'llm-swarm-worker/{VER} (+https://havoc.my.id/llm.html)'}
 
 
@@ -199,6 +199,7 @@ def main():
     ap.add_argument('--server', required=True,
                     help='swarm server URL e.g. https://lp2.caimeo-ai.online')
     ap.add_argument('--name', required=True, help='your judge tag')
+    ap.add_argument('--email', default='', help='contact email (optional, shown on dashboard)')
     ap.add_argument('--endpoint', default='http://localhost:1234',
                     help='OpenAI-compatible base (LM Studio default :1234)')
     ap.add_argument('--model', default='', help='model id as the endpoint knows it')
@@ -260,7 +261,7 @@ def main():
     # register with the panel
     jpost(server + '/llm/worker', {
         'name': a.name, 'model': a.model, 'tier': tier_of(a.model),
-        'v': VER, 'hw': hw, 'endpoint': endpoint})
+        'v': VER, 'hw': hw, 'endpoint': endpoint, 'email': a.email})
     log(f'registered as judge: {a.name} (worker v{VER})')
 
     # heartbeat — keeps the judge 'working'/green on the dashboard even
@@ -270,7 +271,8 @@ def main():
             try:
                 jpost(server + '/llm/worker', {
                     'name': a.name, 'model': a.model, 'tier': tier_of(a.model),
-                    'v': VER, 'hw': hw, 'endpoint': endpoint}, timeout=15)
+                    'v': VER, 'hw': hw, 'endpoint': endpoint,
+                    'email': a.email}, timeout=15)
             except Exception:
                 pass
             time.sleep(60)
